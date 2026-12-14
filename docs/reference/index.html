@@ -3,7 +3,7 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGTF</a>
 
@@ -15,13 +15,11 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/examples.html">Examples &amp; Workflows</a></li>
-    <li><a class="dropdown-item" href="../articles/theory.html">Mathematical Theory &amp; Calibration</a></li>
-    <li><a class="dropdown-item" href="../articles/benchmarks.html">Benchmarks &amp; Applications</a></li>
-  </ul></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGTF/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -37,9 +35,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="core-factorisation-families">Core Factorisation &amp; Families<a class="anchor" aria-label="anchor" href="#core-factorisation-families"></a></h2>
+      <h2 id="core-unified-tensor-factorisation-engine">Core Unified Tensor Factorisation Engine<a class="anchor" aria-label="anchor" href="#core-unified-tensor-factorisation-engine"></a></h2>
 
-
+      <div class="section-desc"><p>Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, Bregman NTF, and ordered 3-way PARAFAC with automatic rank recovery.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -59,10 +57,31 @@
 
         </dt>
         <dd>Negative-binomial family with optional pilot size estimation</dd>
+
+        <dt>
+
+          <code><a href="predict.bestrankGTF.html">predict(<i>&lt;bestrankGTF&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Reconstruct fitted values or linear predictors from a bestrankGTF object</dd>
+
+        <dt>
+
+          <code><a href="print.bestrankGTF.html">print(<i>&lt;bestrankGTF&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print a fitted bestrankGTF tensor factorisation</dd>
+
+        <dt>
+
+          <code><a href="summary.bestrankGTF.html">summary(<i>&lt;bestrankGTF&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Summarise a fitted bestrankGTF tensor factorisation</dd>
       </dl></div><div class="section level2">
-      <h2 id="calibration-validation">Calibration &amp; Validation<a class="anchor" aria-label="anchor" href="#calibration-validation"></a></h2>
+      <h2 id="random-tensor-calibration-independent-validation">Random-Tensor Calibration &amp; Independent Validation<a class="anchor" aria-label="anchor" href="#random-tensor-calibration-independent-validation"></a></h2>
 
-
+      <div class="section-desc"><p>Evaluate Sudakov-Fernique / Fisher-information component penalties, run OpenMP white-tensor Monte Carlo calibration, and test fitted components on held-out tensors.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -89,36 +108,6 @@
 
         </dt>
         <dd>Split-sample likelihood-ratio deletion tests for fitted tensor components</dd>
-      </dl></div><div class="section level2">
-      <h2 id="s-methods">S3 Methods<a class="anchor" aria-label="anchor" href="#s-methods"></a></h2>
-
-
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="predict.bestrankGTF.html">predict(<i>&lt;bestrankGTF&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Reconstruct fitted values or linear predictors from a bestrankGTF object</dd>
-
-        <dt>
-
-          <code><a href="print.bestrankGTF.html">print(<i>&lt;bestrankGTF&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print a fitted bestrankGTF tensor factorisation</dd>
-
-        <dt>
-
-          <code><a href="summary.bestrankGTF.html">summary(<i>&lt;bestrankGTF&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Summarise a fitted bestrankGTF tensor factorisation</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

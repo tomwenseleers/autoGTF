@@ -1,8 +1,8 @@
 ---
-title: "Mathematical Theory & Calibration"
+title: "Theory & Complexity"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Mathematical Theory & Calibration}
+  %\VignetteIndexEntry{Theory & Complexity}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

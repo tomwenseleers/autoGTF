@@ -1,0 +1,8 @@
+# bestrankGTF 0.1.0
+
+* Initial release of `bestrankGTF`: unified generalised exponential-family tensor factorisation for arbitrary order $M \ge 2$ with automatic best rank recovery in a single warm-started pass.
+* Implemented compiled OpenMP-parallelised C++17 arbitrary-order cyclic scoring (`tensor_coordinate_sweep`) using left/right Kronecker factorisation with $O(Nk)$ per-sweep complexity, zero Khatri–Rao inversions, exact closed-form Gaussian HALS, self-bounded log-curvature one-step monotone Newton descent, safeguarded backtracking, and bit-for-bit thread determinism (`ncores` argument, default half of detected cores).
+* Derived and implemented finite-sample Sudakov–Fernique and Borell–TIS random-tensor noise calibration (`tensor_component_price()`, `tensor_noise_edge()`), recovering exact Gavish–Donoho hard thresholding at $M = 2$ and providing optional OpenMP white-tensor Monte Carlo calibration (`null_draws`).
+* Added native missing-entry (`NA`) support across CP, GCP, and Bregman NTF with an information-fraction slice guard preventing unobserved-corner spikes under block-structured missingness (e.g. fluorescence EEM Rayleigh scatter bands).
+* Added automatic multilinear-rank Tucker / HOSVD / HOOI (`model = "tucker"`) with Bro–Smilde across-mode centring (`center`), mode-wise additive slab main effects (`main_effects`), mode-wise Kraft-coded $\ell_0$ sparsity (`sparse`), and compiled 3-way windowed ordered-mode nonnegative CP (`ordered_mode`) for simultaneous multi-sample GC/MS PARAFAC deconvolution.
+* Added split-sample likelihood-ratio deletion confirmation tests (`validate_terms()`) supporting missing entries in held-out tensors.
