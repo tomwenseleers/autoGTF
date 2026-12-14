@@ -1,0 +1,111 @@
+\section{Random-Tensor Calibration and Theory}
+\label{sec:theory}
+
+\subsection{Finite-Sample Tensor Noise Envelope}
+Let $\T{E} \in \R^{n_1 \times \dots \times n_M}$ have i.i.d.\ $\mathcal{N}(0,1)$ entries. Fitting a single unconstrained rank-one component to $\T{E}$ reduces the squared residual norm by the squared \emph{injective tensor norm}
+\begin{equation}
+  \norm{\T{E}}_\sigma^2 = \sup_{u^{(m)} \in \mathbb{S}^{n_m-1}} \left\langle \T{E},\, u^{(1)} \otimes \dots \otimes u^{(M)} \right\rangle^2.
+  \label{eq:inj}
+\end{equation}
+While computing $\norm{\T{E}}_\sigma$ is NP-hard for $M \ge 3$ and its exact asymptotic value in balanced $n^{\otimes M}$ tensors involves the spherical $p$-spin ground-state energy~\cite{benarous2019,jagannath2020}, an elementary Gaussian comparison yields a remarkably sharp finite-sample bound for \emph{every} order $M \ge 2$ and \emph{every} rectangular shape.
+
+\begin{theorem}[Sudakov--Fernique \& Borell--TIS Tensor Noise Envelope]
+\label{thm:sf}
+For every order $M \ge 2$, every tuple of dimensions $(n_1,\dots,n_M) \in \mathbb{N}_+^M$, and every $\alpha \in (0,1)$,
+\begin{equation}
+  \E\norm{\T{E}}_\sigma \le \sum_{m=1}^{M} \sqrt{n_m},
+  \label{eq:sf_mean}
+\end{equation}
+and
+\begin{equation}
+  \Prob\!\left(\norm{\T{E}}_\sigma \ge \sum_{m=1}^{M}\sqrt{n_m} + \sqrt{2\log(1/\alpha)}\right) \le \alpha.
+  \label{eq:btis}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Index the product of unit spheres $\T{U} = \mathbb{S}^{n_1-1}\times\dots\times\mathbb{S}^{n_M-1}$ and define the centred Gaussian processes $X(u) = \langle \T{E}, \bigotimes_{m=1}^M u^{(m)}\rangle$ and $Y(u) = \sum_{m=1}^M \langle g^{(m)}, u^{(m)}\rangle$, where $g^{(m)} \sim \mathcal{N}(0, I_{n_m})$ are mutually independent. For any $u, v \in \T{U}$, let $a_m = \langle u^{(m)}, v^{(m)}\rangle \in [-1,1]$. We claim that
+\begin{equation}
+  1 - \prod_{m=1}^{M} a_m \le \sum_{m=1}^{M} (1 - a_m)
+  \label{eq:induct}
+\end{equation}
+for all $M \ge 1$ and all $a_1,\dots,a_M \in [-1,1]$. For $M=1$, \eqref{eq:induct} holds with equality. Assuming \eqref{eq:induct} holds for $M-1$, set $P = \prod_{m=1}^{M-1} a_m \in [-1,1]$. Since $1 - P \ge 0$ and $1 - a_M \ge 0$, their product satisfies $(1 - P)(1 - a_M) \ge 0$, which rearranges to $1 - P a_M \le (1 - P) + (1 - a_M) \le \sum_{m=1}^M (1 - a_m)$, completing the induction. Consequently,
+\begin{align*}
+  \E\bigl[(X(u)-X(v))^2\bigr]
+  &= 2\!\left(1 - \prod_{m=1}^M a_m\right) \\
+  &\le \sum_{m=1}^M 2(1 - a_m) \\
+  &= \E\bigl[(Y(u)-Y(v))^2\bigr].
+\end{align*}
+By the Sudakov--Fernique inequality~\cite{vershynin2018},
+\begin{align*}
+  \E\norm{\T{E}}_\sigma &= \E\sup_{u\in\T{U}} X(u) \le \E\sup_{u\in\T{U}} Y(u) \\
+  &= \sum_{m=1}^M \E\norm{g^{(m)}}_2 \le \sum_{m=1}^M \sqrt{n_m},
+\end{align*}
+where the final step uses Jensen's inequality. Furthermore, for any tensors $\T{A},\T{B}$ and any $u \in \T{U}$, $|\langle \T{A}-\T{B},\bigotimes_m u^{(m)}\rangle| \le \norm{\T{A}-\T{B}}_F$, so $\T{E} \mapsto \norm{\T{E}}_\sigma$ is $1$-Lipschitz in Frobenius norm. Applying the Borell--TIS concentration inequality~\cite{vershynin2018} yields $\Prob(\norm{\T{E}}_\sigma \ge \E\norm{\T{E}}_\sigma + t) \le e^{-t^2/2}$; setting $t = \sqrt{2\log(1/\alpha)}$ and substituting \eqref{eq:sf_mean} proves \eqref{eq:btis}.
+\end{proof}
+
+Notice how sharp Theorem~\ref{thm:sf} is compared with standard $\varepsilon$-net bounds $\sqrt{2\ln(2M)\sum_m n_m}$~\cite{tomioka2014}: for $M=2$ it recovers Gordon's exact matrix edge $\sqrt{n_1}+\sqrt{n_2}$; for balanced 3-way tensors ($n^{\otimes 3}$) it gives $3\sqrt{n}$ versus the exact spin-glass ground state $2.84\sqrt{n}$~\cite{benarous2019} (within $5.6\%$), while remaining exact for strongly rectangular tensors (e.g., $8 \times 20 \times 100$).
+
+\subsection{Generalised Prediction Risk and Support Penalties}
+Let $a_1,\dots,a_M > 0$ be the effective mode dimensions of component $q$ (defined below), and set
+\[
+  d_1 = \sum_{m=1}^{M} a_m, \qquad E_0 = \left(\sum_{m=1}^{M}\sqrt{a_m}\right)^2, \qquad R_0 = E_0 - d_1.
+\]
+For modes with entrywise $\ell_0$ sparsity ($\T{S} \subseteq \{1,\dots,M\}$) and active support sizes $s_{m,q} = \nnz(u^{(m)}_{\cdot,q})$, define the prefix-free Kraft combinatorial code length~\cite{birge2001}
+\begin{equation}
+  C_q = \sum_{m \in \T{S}} \left(\log n_m + \log\binom{n_m}{s_{m,q}}\right).
+  \label{eq:kraft}
+\end{equation}
+Given squared Fisher strength $S_q \ge 0$, we define two criteria:
+\begin{align}
+  \Qp(a, S_q, C_q) &= 2\!\left(d_1 + \frac{R_0^2}{2\tau_q} + C_q\right),
+  \label{eq:qpred}\\
+  \Qs(a, C_q; \alpha) &= \left(\sqrt{E_0} + \sqrt{2\bigl(C_q + \log(1/\alpha)\bigr)}\right)^2,
+  \label{eq:qsup}
+\end{align}
+where $\tau_q = \frac{1}{2}\bigl(g_q + \sqrt{\max(0, g_q^2 - R_0^2)}\bigr)$ and $g_q = \max(R_0, S_q - d_1)$.
+
+\begin{proposition}[Matrix Equivalence, High-SNR Limit, and Null Control]
+\label{prop:equiv}
+\begin{enumerate}
+  \item At $M=2$ with $C_q=0$, $R_0 = 2\sqrt{a_1 a_2}$ and the fixed point $S^* = \Qp(a_1,a_2; S^*, 0)$ equals the exact Gavish--Donoho optimal squared hard threshold~\cite{gavish2014}.
+  \item For every $M \ge 2$, $\Qp(a, S_q, C_q) \ge d_1 + E_0 > E_0$ for all $S_q \ge 0$, and as $S_q \to \infty$, $\Qp \to 2(d_1 + C_q)$, matching Mallows' $C_p$ / AIC for the rank-one tensor tangent dimension $df_1 = \sum_{m=1}^M a_m - (M-1)$.
+  \item Under white Gaussian noise with known $\phi$ and arbitrary order $M \ge 2$, retaining components only when $S_q > \Qs$ guarantees $\Prob(\hat{k} > 0 \mid \text{null}) \le \alpha$ for both dense ($C_q = 0$) and sparse ($C_q > 0$, by union bound over all $\sum_{s} \binom{n_m}{s}$ supports) factors.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) Substituting $R_0^2 = 4a_1 a_2$ into \eqref{eq:qpred} yields $2(a_1 + a_2 + 2a_1 a_2 / \tau_q)$ with $\tau_q = \frac{1}{2}(g_q + \sqrt{g_q^2 - 4a_1 a_2})$, which is identical to the matrix Gavish--Donoho risk penalty in~\cite{wenseleers2026}. (2) Since $\tau_q \ge R_0 / 2$ attains its minimum when $g_q = R_0$, $\Qp \ge 2(d_1 + R_0/2 + C_q) \ge d_1 + E_0 > E_0$; as $S_q \to \infty$, $\tau_q \sim S_q \to \infty$, so $R_0^2/(2\tau_q) \to 0$. (3) By Theorem~\ref{thm:sf} and the Kraft inequality $\sum_{\text{supports}} e^{-C_q} \le 1$, a union bound over all active index subsets gives $\Prob(\exists \text{ support}: \norm{\T{E}_{\text{sub}}}_\sigma^2 > \Qs) \le \sum e^{-C_q} \cdot \alpha e^{-C_q} \le \alpha$.
+\end{proof}
+
+Because Theorem~\ref{thm:sf} upper-bounds the \emph{global} injective norm, for $M \ge 3$ the empirical maximum reached by local rank-one alternating least squares sits $8\text{--}19\%$ below $\sum_m \sqrt{n_m}$. When tighter detection power is desired on dense tensors, \pkg\ provides finite-sample white-tensor Monte Carlo calibration (\code{null\_draws} $= B \ge \alpha^{-1}-1$), replacing $\Qs$ by the $\lceil(1-\alpha)(B+1)\rceil$ order statistic of $B$ independent white-Gaussian tensor runs of the same solver, which preserves exact finite-sample exchangeability $\Prob(\hat{k} > 0 \mid \text{null}) \le \alpha$~\cite{besag1989}.
+
+\subsection{Mode-Wise Fisher Participation and Missing-Data Invariance}
+For non-Gaussian families or missing observations ($w_{\bm{i}} = 0$ on $\bm{i} \notin \Omega$), let $\T{W}_{\bm{i}} = w_{\bm{i}} h'(\eta^0_{\bm{i}})^2 / (\phi V(h(\eta^0_{\bm{i}})))$ be the frozen Fisher information evaluated at the nuisance-only fit $\eta^0$. For component $q$ with mode-$m$ active indicator $a^{(m)}_{j,q}$ of size $s_{m,q}$, the conditional Fisher information along mode $m$ is
+\begin{equation}
+  d^{(m)}_{i_m, q} = \sum_{\bm{i}_{-m}} \T{W}_{\bm{i}} \prod_{\ell \ne m} \bigl(u^{(\ell)}_{i_\ell, q}\bigr)^2,
+  \quad S_q = d_q^2 \sum_{i_m} d^{(m)}_{i_m,q} \bigl(u^{(m)}_{i_m,q}\bigr)^2,
+  \label{eq:fisher_mode}
+\end{equation}
+with mode-$m$ participation fraction $\rho_{m,q} = \bigl(\sum_{j} d^{(m)}_{j,q}\bigr)^2 / \bigl(s_{m,q}\sum_{j} (d^{(m)}_{j,q})^2\bigr) \in [s_{m,q}^{-1}, 1]$. Applying the participation adjustment only above the nominal edge $E_{\mathrm{nom}} = (\sum_m \sqrt{\tilde{s}_{m,q}})^2$ via $\omega_q = (1 - E_{\mathrm{nom}}/S_q)_+$ gives $a_{m,q} = \tilde{s}_{m,q}\bigl(1 - \omega_q(1 - \rho_{m,q})\bigr)$.
+
+\begin{proposition}[Missing-Entry Calibration Invariance]
+\label{prop:na}
+Suppose entries are observed on $\Omega$ with fraction $\rho = |\Omega|/N$ (MCAR, above the connectivity regime). Under a pure null EDF model with constant cell information $W_0$, the second-order deviance reduction of a rank-one noise projection on $\Omega$ is
+\[
+  \Delta D_{\mathrm{noise}} = \sup_{u\in\T{U}} \frac{\bigl(\sum_{\bm{i}\in\Omega} S_{\bm{i}} \prod_m u^{(m)}_{i_m}\bigr)^2}{\sum_{\bm{i}\in\Omega} W_0 \prod_m (u^{(m)}_{i_m})^2},
+\]
+whose numerator variance and denominator both equal $\sum_{\bm{i}\in\Omega} W_0 \prod_m (u^{(m)}_{i_m})^2 \approx \rho W_0$. Hence the normalised noise edge remains invariant to $\rho$ (governed by $E_0$), whereas the signal Fisher strength $S_q = d_q^2 \sum_{\bm{i}\in\Omega} W_0 \prod_m (u^{(m)}_{i_m,q})^2 \approx \rho W_0 d_q^2$ automatically reflects the reduced sample size.
+\end{proposition}
+
+\subsection{Why Naive Tensor Chen--Li Overfits Moderate Tensors}
+\begin{proposition}[Breakdown of Naive Matrix-Style Penalties for $M \ge 3$]
+\label{prop:cl}
+Consider a balanced order-$M$ Gaussian tensor $n^{\otimes M}$. Extending the matrix Chen--Li penalty $\max(n_1,n_2)\log\min(n_1,n_2)$~\cite{chen2022} as $P_{\mathrm{CL}} = \max_m(n_m)\log(N/\max_m n_m) = (M-1)n\log n$ yields $P_{\mathrm{CL}} < \E\norm{\T{E}}_\sigma^2 \approx c_M^2 M^2 n$ whenever $\log n < c_M^2 M^2 / (M-1)$. For $M=3$ ($c_3 \approx 0.90$) this holds for all $n \le 38$, and for $M=4$ ($c_4 \approx 0.81$) for all $n \le 33$, causing systematic rank overestimation on pure noise; conversely, tensor BIC $(Mn - M + 1)\log(n^M) \approx M^2 n \log n$ exceeds the noise floor by a factor $\log n$, severely underfitting weak and moderate signals.
+\end{proposition}
+
+\subsection{Multilinear Tucker, Border-Rank Guards, and Deletion Tests}
+\begin{proposition}[Multilinear Tucker Joint Null Control]
+\label{prop:tucker}
+In \code{model="tucker"} with \code{ic="support"}, thresholding each mode-$m$ unfolding singular value against $\sigma^2\bigl(\sqrt{n_m} + \sqrt{N_{-m}} + \sqrt{2\log(M/\alpha)}\bigr)^2$ guarantees $\Prob(\exists m : \hat{r}_m > 0 \mid \text{null}) \le \alpha$ by Gordon's inequality and a union bound over $m=1,\dots,M$.
+\end{proposition}
+
+Unconstrained real CP ($M \ge 3$) admits non-closed sets of rank-$k$ tensors (border rank $< k$), allowing diverging opposing pairs~\cite{kolda2009}. \pkg\ monitors maximum Kruskal congruence $\max_{p<q}\prod_m|\langle u^{(m)}_p, u^{(m)}_q\rangle|$ and rejects refit or birth steps where congruence exceeds $0.995$ alongside $\sum_q d_q^2 > 10\norm{\eta - \eta^0}_F^2$. Under \code{nonnegative=TRUE}, Lim and Comon~\cite{lim2009} proved that a best nonnegative rank-$k$ approximation always exists, so Bregman NTF is free of border-rank degeneracy. Finally, \code{validate\_terms()} evaluates the held-out scaled deviance increase when deleting each fixed component $q$ on an independent test tensor $\T{Y}_{\mathrm{val}}$ (allowing \code{NA} entries), yielding valid Holm-adjusted $1$-df $\chi^2$ confirmation tests free of selection bias.

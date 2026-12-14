@@ -1,0 +1,7 @@
+"setting","criterion","exact","mse"
+"null","bic",1,0
+"signal","bic",0,0.5102
+"null","prediction",1,0
+"signal","prediction",1,0.0161132264242003
+"null","support",1,0
+"signal","support",1,0.0161132264242003

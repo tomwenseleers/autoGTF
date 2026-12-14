@@ -1,0 +1,60 @@
+\section{Introduction}
+\label{sec:intro}
+
+Higher-order arrays, or tensors, preserve the natural multi-way structure of modern scientific measurements: samples $\times$ retention scans $\times$ mass-to-charge channels in hyphenated chromatography (GC/MS and LC/MS)~\cite{bro1997}, samples $\times$ emission $\times$ excitation wavelengths in fluorescence spectroscopy~\cite{bro1997,kolda2009}, subjects $\times$ time $\times$ frequency $\times$ electrodes in neuroimaging~\cite{cichocki2015}, and users $\times$ items $\times$ contexts in recommender and count arrays~\cite{chi2012,hong2020}. Unlike matrices, whose rank-$k$ factorisations are rotationally non-unique unless orthogonality or strong sparsity is imposed, the Canonical Polyadic (CP / PARAFAC) decomposition of an order-$M$ ($M \ge 3$) tensor is generically unique up to permutation and scaling under Kruskal's condition~\cite{kruskal1977}.
+
+Despite this identifiability advantage, selecting the tensor rank $k$ (or multilinear Tucker rank tuple $(r_1,\dots,r_M)$) remains one of the hardest open problems in practical multi-way analysis~\cite{kolda2009,bro2003corcondia}. Determining the exact CP rank of a general tensor is NP-hard~\cite{haastad1990}, and existing software separates both the statistical loss and the rank-selection mechanism across incompatible tools: Gaussian CP and Tucker libraries (e.g., Tensor Toolbox, TensorLy) fit a user-supplied fixed rank and rely on heuristic core-consistency diagnostics (CORCONDIA)~\cite{bro2003corcondia} or repeated $V$-fold cross-validation; Hong, Kolda, and Duersch~\cite{hong2020} unified arbitrary exponential-family losses under Generalised Canonical Polyadic (GCP) decomposition, and Chi and Kolda~\cite{chi2012} developed Poisson nonnegative CP, yet both require the rank $k$ to be fixed in advance; similarly, Euclidean, Kullback--Leibler (KL), and Itakura--Saito nonnegative tensor factorisations (NTF)~\cite{cichocki2009,gillis2020} rarely provide statistically calibrated rank selection.
+
+Building on the matrix Fisher-information penalised deviance framework of \texttt{bestrankGMF}~\cite{wenseleers2026}, we develop \pkg, a unified exponential-family tensor factorisation framework with automatic best rank recovery for arbitrary tensor orders $M \ge 2$. Extending matrix rank selection to order-$M$ tensors is far from mechanical. Four genuinely tensor-specific phenomena must be addressed:
+\begin{enumerate}
+  \item \emph{Random-tensor noise edge:} For $M \ge 3$, the Marchenko--Pastur law no longer governs rank-one noise projections; instead, the white-noise deviance drop is controlled by the squared \emph{injective tensor norm} $\norm{\T{E}}_\sigma^2$~\cite{tomioka2014,benarous2019,jagannath2020}.
+  \item \emph{Failure of naive matrix penalties:} Directly extending the matrix joint-likelihood penalty of Chen and Li~\cite{chen2022} scales as $(M-1)n\log n$, which falls strictly below the order-$M$ noise floor $\approx c_M^2 M^2 n$ across almost all realistic tensor sizes and causes severe rank overestimation.
+  \item \emph{Border-rank degeneracy vs.\ nonnegative well-posedness:} Unconstrained real CP can exhibit diverging cancelling component pairs (swamps) approximating a lower border rank, whereas nonnegative CP (NTF) is provably free of border-rank degeneracy~\cite{lim2009}.
+  \item \emph{Block-structured missingness and multi-way locality:} Real multi-way data routinely contain structured missing bands (e.g., physical Rayleigh and Raman scatter triangles in fluorescence EEM tensors) or contiguous localised profiles along an ordered mode (e.g., chromatographic elution in multi-sample GC/MS).
+\end{enumerate}
+
+Our contributions are fourfold: (i) a single penalised-deviance formulation unifying Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, exponential-family GCP with missing entries and additive mode main effects, Bregman NTF, and ordered-mode 3-way PARAFAC; (ii) an exact finite-sample Sudakov--Fernique and Borell--TIS noise envelope for arbitrary rectangular order-$M$ tensors, yielding a generalised Gavish--Donoho prediction penalty $\Qp$ and a support penalty $\Qs$ (plus OpenMP white-tensor Monte Carlo calibration); (iii) a compiled OpenMP C++17 arbitrary-order cyclic scoring solver with $O(k\prod_m n_m)$ per-sweep cost, zero Khatri--Rao inversions, an information-fraction guard against block-masked corner spikes, and bit-for-bit thread determinism; and (iv) comprehensive reproducible benchmarks and realistic chemometric applications.
+
+\section{Unified Exponential-Family Tensor Model}
+\label{sec:model}
+
+Let $\T{Y} \in (\R \cup \{\mathrm{NA}\})^{n_1 \times \dots \times n_M}$ be an order-$M$ tensor ($M \ge 2$) with $N = \prod_{m=1}^M n_m$ cells, indexed by $\bm{i} = (i_1,\dots,i_M)$. Let $\Omega \subseteq \prod_{m=1}^M \{1,\dots,n_m\}$ be the set of observed cells, and define observation weights $w_{\bm{i}} = 0$ for $\bm{i} \notin \Omega$ and $w_{\bm{i}} \in \mathbb{N}_+$ for $\bm{i} \in \Omega$ (equal to $1$ for non-binomial families and trial totals for binomial or quasi-binomial observations).
+
+\subsection{Structured Linear Predictor and Exponential Dispersion Families}
+Each observed entry $\T{Y}_{\bm{i}}$ is modelled by an exponential dispersion family (EDF) or quasi-likelihood with mean $\mu_{\bm{i}} = h(\eta_{\bm{i}})$ (inverse link $h = g^{-1}$), variance function $V(\mu_{\bm{i}})$, dispersion $\phi > 0$, and unit deviance $d(y,\mu)$~\cite{mccullagh1989,hong2020}. The Generalised CP (GCP) linear predictor takes the canonical Kruskal form
+\begin{equation}
+  \eta_{\bm{i}} = O_{\bm{i}} + c_0 + \sum_{m \in \T{M}} \beta^{(m)}_{i_m} + \sum_{q=1}^{k} d_q \prod_{m=1}^{M} u^{(m)}_{i_m, q},
+  \label{eq:gcp}
+\end{equation}
+where $O$ is a known offset tensor, $c_0 \in \R$ is an optional scalar intercept, $\beta^{(m)} \in \R^{n_m}$ ($m \in \T{M} \subseteq \{1,\dots,M\}$) are optional additive mode-wise slab main effects, $d_q > 0$ are component weights, and each factor column is normalised to $\norm{u^{(m)}_{\cdot,q}}_2 = 1$ for $m = 1,\dots,M$. For complete Gaussian identity tensors, we additionally support Bro--Smilde across-mode centring~\cite{bro2003} along any subset of modes $\T{C} \subseteq \{1,\dots,M\}$, which applies commuting orthogonal projections $P_m^\perp = I_{n_m} - n_m^{-1}\mathbf{1}\mathbf{1}^\top$ along each $m \in \T{C}$ and reduces effective mode dimension $n_m \mapsto n_m - 1$.
+
+Given optional nonnegativity ($u^{(m)}_{i_m,q} \ge 0$) and optional entrywise $\ell_0$ sparsity on a subset of modes $\T{S} \subseteq \{1,\dots,M\}$, \pkg\ minimises the penalised scaled deviance
+\begin{equation}
+  Q(\Theta) = \frac{1}{\phi}\sum_{\bm{i} \in \Omega} w_{\bm{i}}\, d\!\bigl(\T{Y}_{\bm{i}},\, h(\eta_{\bm{i}})\bigr) + \sum_{q=1}^{k} P_q(\Theta).
+  \label{eq:obj}
+\end{equation}
+Table~\ref{tab:families} summarises the five broad tensor factorisation classes recovered as special cases of \eqref{eq:gcp}--\eqref{eq:obj}.
+
+\begin{table*}[t]
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Five Broad Tensor Factorisation Families Unified Within \pkg\ (Order $M \ge 2$)}
+\label{tab:families}
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} p{2.9cm} p{2.8cm} p{2.1cm} X@{}}
+\toprule
+\textbf{Tensor Family} & \textbf{EDF / Link} & \textbf{Constraints} & \textbf{Rank / Order} & \textbf{Representative Special Cases}\\
+\midrule
+1. Gaussian CP \& Tucker & \code{gaussian("identity")} & Dense, signed, opt.\ \code{center} & CP $k$ or Tucker $(r_1,\dots,r_M)$ & Standard CP / PARAFAC, Bro--Smilde centred CP, automatic multilinear-rank HOSVD / HOOI\\
+2. Sparse CP \& Co-clustering & \code{gaussian("identity")} & \code{sparse} on $\T{S}\subseteq\{1..M\}$ & Sparse CP $k$ & Mode-sparse CP, tensor biclustering / co-clustering, sub-edge sparse tensor PCA\\
+3. Generalised EDF CP (GCP) & Any EDF / \code{gtf\_nb()} / quasi & Signed, opt.\ \code{sparse}, \code{main\_effects}, \code{NA} & CP $k$ & Poisson CP, Bernoulli / binomial logistic CP, NB2 CP (auto $\theta$), Gamma CP, missing-data tensor completion\\
+4. Bregman NTF (NCP) & Gaussian, Poisson, Gamma, NB2, Bin. & \code{nonnegative=TRUE}, opt.\ \code{sparse}, \code{NA} & Nonnegative $k$ & Euclidean NTF, generalised KL NTF, Itakura--Saito NTF, NB2 NTF, logistic binary NTF\\
+5. Ordered-Mode CP (PARAFAC) & 8 native identity EDFs & \code{nonnegative=TRUE}, \code{ordered\_mode}=$m$ & Localised $k$ & Multi-sample 3-way GC/MS \& LC/MS deconvolution with sparse contiguous elution windows\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Bregman NTF, Multilinear Tucker, and Ordered 3-Way PARAFAC}
+Setting \code{nonnegative=TRUE} on the identity link equates $\frac{1}{2}\sum_{\bm{i}\in\Omega} d(\T{Y}_{\bm{i}},\mu_{\bm{i}})$ directly to the classical Bregman divergences used in NTF~\cite{cichocki2009,chi2012,gillis2020}: squared Frobenius error (\code{gaussian}), generalised KL / I-divergence (\code{poisson("identity")}), Itakura--Saito divergence (\code{Gamma("identity")}), negative-binomial deviance (\code{gtf\_nb(link="identity")}), and logistic cross-entropy (\code{binomial("logit")}).
+
+For complete Gaussian tensors with \code{model="tucker"}, \pkg\ fits the multilinear Tucker model $\T{Y} \approx \T{G} \times_1 U^{(1)} \times_2 \dots \times_M U^{(M)}$ with orthonormal $U^{(m)} \in \R^{n_m \times r_m}$ and core $\T{G} \in \R^{r_1 \times \dots \times r_M}$, selecting $(r_1,\dots,r_M)$ automatically from the mode unfoldings $Y_{(m)} \in \R^{n_m \times N_{-m}}$ ($N_{-m} = N/n_m$) followed by Higher-Order Orthogonal Iteration (HOOI)~\cite{delathauwer2000}.
+
+Finally, for 3-way chromatographic or spatiotemporal tensors with \code{ordered\_mode}=$m$, each nonnegative component $q$ is restricted to a contiguous local window $[s_q, e_q]$ along mode $m$ of half-width $R$, sharing sparse channel loadings and nonnegative sample abundances across all replicates simultaneously.

@@ -1,0 +1,450 @@
+#' Negative-binomial family with optional pilot size estimation
+#'
+#' @param theta Positive NB2 size parameter. Leave \code{NULL} to estimate one
+#'   common size parameter from a provisional pilot fit.
+#' @param link Link function accepted by \code{\link[MASS]{negative.binomial}}.
+#' @return An ordinary GLM family object tagged for use in \code{\link{bestrankGTF}}.
+#' @export
+gtf_nb <- function(theta = NULL, link = "log") {
+  if (!is.null(theta)) stopifnot(length(theta) == 1L, is.finite(theta), theta > 0)
+  f <- MASS::negative.binomial(if (is.null(theta)) 1 else theta, link = link)
+  attr(f, "gtf_auto") <- is.null(theta)
+  f
+}
+
+#' Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery
+#'
+#' Fits low-rank tensor factorisations of arbitrary order \eqn{M \ge 2} under
+#' arbitrary exponential dispersion families, differentiable link functions,
+#' and quasi-likelihoods while automatically recovering the optimal rank (CP
+#' rank \eqn{k}, Tucker multilinear rank \eqn{(r_1,\dots,r_M)}, or active
+#' sparse/nonnegative/localised component count) in a single adaptive pass
+#' without cross-validation grids or cubic \eqn{O(k^3)} Khatri--Rao inversions.
+#'
+#' Five broad tensor factorisation families arise as special cases of one
+#' Fisher-information penalised-deviance objective:
+#' \enumerate{
+#'   \item \strong{Gaussian CP & Multilinear Tucker / HOSVD / HOOI}:
+#'     \code{family = gaussian("identity")} with \code{model = "cp"} (automatic
+#'     CP rank via Sudakov--Fernique / white-tensor calibration) or
+#'     \code{model = "tucker"} (automatic multilinear rank via unfolding
+#'     Gavish--Donoho / Gordon--Bonferroni thresholds + HOOI), with optional
+#'     Bro--Smilde across-mode centring (\code{center}).
+#'   \item \strong{Sparse CP & Tensor Biclustering / Co-clustering}:
+#'     entrywise \eqn{\ell_0} sparsity on any subset of modes via \code{sparse}
+#'     (logical scalar, length-\eqn{M} logical vector, or mode indices) with
+#'     Kraft-coded combinatorial support penalties.
+#'   \item \strong{Generalised Exponential-Family CP (GCP) & Missing-Data Tensor
+#'     Completion}: arbitrary exponential dispersion families or
+#'     quasi-likelihoods---including Poisson CP (\code{poisson("log")}),
+#'     Bernoulli/binomial logistic CP (\code{binomial("logit")}), negative-binomial
+#'     CP (\code{\link{gtf_nb}()}), Gamma CP (\code{Gamma("log")}), and
+#'     inverse-Gaussian CP---with optional additive mode main effects
+#'     (\code{main_effects}), binomial \code{trials}, \code{offset}s, entrywise
+#'     sparsity, and native missing-entry (\code{NA}) handling.
+#'   \item \strong{Nonnegative & Sparse Nonnegative Tensor Factorisation (NTF /
+#'     Bregman NCP)}: \code{nonnegative = TRUE} under Euclidean (\code{gaussian}),
+#'     generalised KL (\code{poisson("identity")}), Itakura--Saito
+#'     (\code{Gamma("identity")}), negative-binomial
+#'     (\code{gtf_nb(link = "identity")}), or logistic binary
+#'     (\code{binomial("logit")}) losses, provably free of CP border-rank
+#'     degeneracy.
+#'   \item \strong{Ordered-Mode Localised Nonnegative CP (Automatic-Rank
+#'     PARAFAC)}: \code{ordered_mode = m} with \code{nonnegative = TRUE} on the
+#'     identity link across 8 native exponential families for 3-way
+#'     chromatographic or spatiotemporal tensors with localised overlapping
+#'     profiles along mode \code{m}.
+#' }
+#'
+#' @param y Numeric array of order \eqn{M \ge 2}. Missing entries (\code{NA})
+#'   are supported natively on the CP/GCP/NTF path (treated as zero-weight cells).
+#' @param family A scalar R GLM family object or constructor, or
+#'   \code{\link{gtf_nb}()}.
+#' @param model Either \code{"cp"} (Canonical Polyadic / PARAFAC, default) or
+#'   \code{"tucker"} (multilinear HOSVD/HOOI for complete Gaussian identity
+#'   tensors).
+#' @param nonnegative Logical; constrain all factor matrices to be nonnegative.
+#' @param sparse Entrywise \eqn{\ell_0} sparsity specification: \code{FALSE} for
+#'   dense factors, \code{TRUE} for sparsity on all modes, a length-\eqn{M}
+#'   logical vector, or integer mode indices in \code{1..M}.
+#' @param max_rank Positive integer search ceiling (or length-\eqn{M} vector for
+#'   \code{model = "tucker"}). Defaults to \code{min(20L, floor(prod(dims) / (2 * sum(dims))))}
+#'   for general CP, \code{dims} for Tucker, or \code{ceiling(dims[ordered_mode] / 3)}
+#'   for ordered-mode fits.
+#' @param intercept Logical or \code{NULL}. Include a scalar intercept. Defaults
+#'   to \code{TRUE} for non-Gaussian or non-identity CP fits without offsets or
+#'   main effects, and \code{FALSE} for Gaussian identity and ordered fits.
+#' @param offset Scalar or array matching \code{dim(y)} on the link scale (mean
+#'   scale for ordered identity-link fits).
+#' @param trials Positive integer binomial trial totals (scalar or matching array).
+#' @param dispersion Positive dispersion scale \eqn{\phi}. If \code{NULL},
+#'   estimated automatically via balanced-matricisation spectral median
+#'   (complete Gaussian) or a provisional pilot fit.
+#' @param ic Information criterion: \code{"prediction"} (mean-tensor
+#'   reconstruction error, matching Gavish--Donoho at \eqn{M=2}),
+#'   \code{"support"} (component detection with Sudakov--Fernique / Borell--TIS
+#'   or white-tensor Monte Carlo control), \code{"bic"}, or \code{"chen_li"}.
+#' @param alpha Upper tail level in \code{(0, 1)} for \code{ic = "support"}.
+#' @param center Bro--Smilde across-mode centring for signed Gaussian identity
+#'   fits without missing values: \code{FALSE} (none), \code{TRUE} (mode 1),
+#'   length-\eqn{M} logical vector, or integer mode indices.
+#' @param main_effects Mode-wise additive slab intercepts \eqn{\beta^{(m)}_{i_m}}
+#'   for arbitrary exponential-family CP fits: \code{NULL}/\code{FALSE} (none),
+#'   length-\eqn{M} logical vector, or integer mode indices.
+#' @param ordered_mode Optional mode index in \code{1..3} for 3-way localised
+#'   nonnegative identity-link CP (automatic-rank PARAFAC).
+#' @param scope Penalty scope for \code{ordered_mode}: \code{"local"} (windowed)
+#'   or \code{"global"}.
+#' @param radius Half-width in slices along \code{ordered_mode} for local windows.
+#' @param peak_cutoff Positive Pearson-score proposal threshold for ordered fits.
+#' @param null_draws Number of white-Gaussian tensor Monte Carlo draws for
+#'   empirical \code{ic = "support"} calibration (0 uses the analytic
+#'   Sudakov--Fernique / Borell--TIS envelope).
+#' @param sweeps Maximum joint cyclic refit passes per stage.
+#' @param cycles Mode-update cycles per cyclic sweep.
+#' @param anchors Number of additional starting directions in each birth step.
+#' @param rounds Proposal rounds for \code{ordered_mode} fits.
+#' @param init Optional starting list with \code{factors} (list of \eqn{M}
+#'   matrices), optional \code{d}, and optional scalar \code{a}.
+#' @param tol Relative convergence tolerance.
+#' @param ridge_guard Logical; reject border-rank collinear degeneracy swaps in
+#'   unconstrained real CP (\eqn{M \ge 3}).
+#' @param materialize Logical or \code{NULL}; store full reconstructed
+#'   \code{eta} and \code{mu} arrays in the returned object.
+#' @param compiled Logical; use compiled C++17 OpenMP kernels when available.
+#' @param bounds Optional length-2 numeric predictor range \code{c(lo, hi)}.
+#' @param ncores Positive integer number of OpenMP threads. Leave \code{NULL}
+#'   to use \code{max(1L, round(parallel::detectCores() / 2))}.
+#' @return An object of class \code{"bestrankGTF"}.
+#' @export
+bestrankGTF <- function(y, family = gaussian(), model = c("cp", "tucker"),
+                        nonnegative = FALSE, sparse = FALSE, max_rank = NULL,
+                        intercept = NULL, offset = NULL, trials = 1,
+                        dispersion = NULL,
+                        ic = c("prediction", "support", "bic", "chen_li"),
+                        alpha = 0.05, center = FALSE, main_effects = NULL,
+                        ordered_mode = NULL, scope = c("local", "global"),
+                        radius = 40L, peak_cutoff = 6, null_draws = 0L,
+                        sweeps = NULL, cycles = 2L, anchors = 3L, rounds = 1L,
+                        init = NULL, tol = 1e-6, ridge_guard = TRUE,
+                        materialize = NULL, compiled = TRUE, bounds = NULL,
+                        ncores = NULL) {
+  model <- match.arg(model)
+  ic <- match.arg(ic)
+  scope <- match.arg(scope)
+  stopifnot(length(alpha) == 1L, alpha > 0, alpha < 1)
+  if (is.null(ncores)) ncores <- .default_ncores()
+  if (!is.numeric(ncores) || length(ncores) != 1L || !is.finite(ncores) ||
+      ncores < 1 || ncores != floor(ncores)) {
+    stop("ncores must be a positive integer.")
+  }
+  ncores <- as.integer(ncores)
+  if (is.function(family)) family <- family()
+  if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or gtf_nb().")
+  if (!is.function(family$valideta)) family$valideta <- function(x) TRUE
+  if (!is.function(family$validmu)) family$validmu <- function(x) TRUE
+
+  dims <- dim(y)
+  if (is.null(dims) || length(dims) < 2L || any(dims < 2L)) {
+    stop("Supply a numeric array of order >= 2 with every mode dimension >= 2.")
+  }
+  M <- length(dims)
+  N <- prod(dims)
+  y <- array(as.numeric(y), dim = dims)
+  if (any(is.infinite(y) | is.nan(y))) stop("Observed tensor entries must be finite (use NA for missing).")
+  has_na <- anyNA(y)
+
+  nn <- isTRUE(nonnegative)
+  sparse_modes <- .parse_modes_arg(sparse, M, "sparse")
+  any_sparse <- any(sparse_modes)
+  center_modes <- if (is.logical(center) && length(center) == 1L && isTRUE(center)) {
+    1L
+  } else {
+    which(.parse_modes_arg(center, M, "center"))
+  }
+  main_modes <- .parse_modes_arg(main_effects, M, "main_effects")
+  any_main <- any(main_modes)
+
+  gauss_id <- (family$family == "gaussian" && family$link == "identity")
+  if (is.null(materialize)) materialize <- (N <= 2e6)
+
+  finish <- function(ans, f = family) {
+    ans$family <- f
+    ans$criterion <- ic
+    ans$alpha <- alpha
+    ans$trials <- trials
+    ans$ncores <- ncores
+    if (is.null(ans$sparse)) ans$sparse <- sparse_modes
+    class(ans) <- "bestrankGTF"
+    ans
+  }
+
+  # Path 1: Multilinear Tucker / HOSVD / HOOI
+  if (model == "tucker") {
+    if (!gauss_id || nn || any_sparse || any_main || !is.null(ordered_mode) || has_na) {
+      stop("model='tucker' currently supports complete signed dense Gaussian identity tensors.")
+    }
+    if (is.null(max_rank)) max_rank <- dims
+    ans <- .tucker_fit(y, max_rank, dispersion, ic, alpha, center_modes,
+                       materialize, tol)
+    ans$offset <- 0
+    return(finish(ans))
+  }
+
+  # Prepare trials & offset arrays
+  if (length(trials) == 1L) {
+    w_arr <- array(as.numeric(trials), dim = dims)
+  } else {
+    stopifnot(identical(as.integer(dim(trials)), as.integer(dims)))
+    w_arr <- array(as.numeric(trials), dim = dims)
+  }
+  stopifnot(all(is.finite(w_arr)), all(w_arr > 0), all(w_arr == floor(w_arr)))
+  if (has_na) w_arr[is.na(y)] <- 0
+
+  user_off <- !is.null(offset)
+  if (is.null(offset)) {
+    off_arr <- array(0, dim = dims)
+  } else if (length(offset) == 1L) {
+    off_arr <- array(as.numeric(offset), dim = dims)
+  } else {
+    stopifnot(identical(as.integer(dim(offset)), as.integer(dims)))
+    off_arr <- array(as.numeric(offset), dim = dims)
+  }
+  stopifnot(all(is.finite(off_arr)))
+  if (user_off) attr(off_arr, "user_supplied") <- TRUE
+
+  # Path 2: Ordered-mode localised nonnegative CP (3-way automatic-rank PARAFAC)
+  if (!is.null(ordered_mode)) {
+    stopifnot(length(ordered_mode) == 1L, ordered_mode %in% seq_len(M))
+    ordered_mode <- as.integer(ordered_mode)
+    if (!nn || family$link != "identity" || length(center_modes) > 0L || any_main || !compiled) {
+      stop("ordered_mode requires nonnegative=TRUE, identity link, no centring/main_effects, and compiled=TRUE.")
+    }
+    if (is.null(max_rank)) max_rank <- as.integer(ceiling(dims[ordered_mode] / 3))
+    if (is.null(sweeps)) sweeps <- 8L
+    P <- .model_gtf(family, y, w_arr, off_arr, dims, TRUE, ic, sparse_modes,
+                    FALSE, rep(FALSE, M), dispersion, TRUE, sweeps, cycles,
+                    anchors, tol, bounds, FALSE, ncores)
+    P$alpha <- alpha
+    if (P$autoNB) stop("Specify negative-binomial size theta for ordered_mode fits.")
+    if (P$autoPhi && P$id != 1L) stop("Supply dispersion for ordered non-Poisson fits.")
+    ans <- .ordered_gtf(y, w_arr, off_arr, P, ordered_mode, max_rank,
+                        as.integer(radius), as.integer(sweeps), as.integer(rounds),
+                        peak_cutoff, scope, sparse_modes, materialize, ncores)
+    ans$dispersion <- P$phi
+    ans$dispersion_method <- "fixed"
+    ans$scope <- scope
+    return(finish(ans, P$f))
+  }
+
+  # Path 3: General arbitrary-order CP / GCP / NTF / Sparse CP
+  if (length(center_modes) > 0L) {
+    if (!gauss_id || nn || has_na || any_main) {
+      stop("Bro-Smilde across-mode centring (center) requires complete signed Gaussian identity tensors without main_effects. Use main_effects for exponential-family models.")
+    }
+    cen <- .center_tensor_gaussian(y - off_arr, center_modes)
+    y_work <- cen$Y
+    off_work <- array(0, dim = dims)
+    mode_df_adj <- integer(M)
+    mode_df_adj[center_modes] <- 1L
+  } else {
+    cen <- NULL
+    y_work <- y
+    off_work <- off_arr
+    mode_df_adj <- as.integer(main_modes)
+  }
+
+  if (is.null(intercept)) {
+    intercept <- !gauss_id && !any_main && !user_off && length(center_modes) == 0L
+  }
+  if (is.null(max_rank)) {
+    max_rank <- max(2L, min(20L, as.integer(floor(sum(w_arr > 0) / (2 * sum(dims))))))
+  }
+  if (is.null(sweeps)) {
+    sweeps <- if (nn && !any_sparse) 12L else 8L
+  }
+
+  if (!intercept && family$link == "identity" &&
+      family$family %in% c("poisson", "quasipoisson") && nn) {
+    off_work[off_work == 0] <- 1e-10
+  }
+
+  P <- .model_gtf(family, y_work, w_arr, off_work, dims, nn, ic, sparse_modes,
+                  isTRUE(intercept), main_modes, dispersion, compiled,
+                  as.integer(sweeps), as.integer(cycles), as.integer(anchors),
+                  tol, bounds, isTRUE(ridge_guard), ncores)
+  P$alpha <- alpha
+  P$mode_df_adj <- mode_df_adj
+
+  # Optional white-tensor Monte Carlo calibration for ic = "support"
+  mc_draws <- numeric(0)
+  if (null_draws > 0L) {
+    if (ic != "support" || any_sparse || alpha * (1 + null_draws) < 1 - 1e-12) {
+      stop("null_draws requires ic='support', dense factors, and at least 1/alpha - 1 draws.")
+    }
+    mc_seed <- as.integer(sample.int(1e7L, 1L))
+    ne <- tensor_noise_edge(dims - mode_df_adj, alpha = alpha, draws = as.integer(null_draws),
+                            n_starts = max(12L, anchors + 4L), seed = mc_seed, ncores = ncores)
+    P$mc_threshold <- ne$support_threshold
+    mc_draws <- ne$draws
+  }
+
+  if (P$autoPhi || P$autoNB) {
+    P <- .estimate_gtf(P, max_rank)
+  } else {
+    P$disp_method <- "fixed"
+  }
+
+  z <- .search_gtf(P, as.integer(max_rank), init = init)
+  z$model <- "cp"
+  z$dims <- dims
+  z$center_info <- cen
+  z$main_modes <- main_modes
+  z$offset <- if (length(unique(as.numeric(off_arr))) == 1L) off_arr[1L] else off_arr
+  z$dispersion <- P$phi
+  z$dispersion_method <- P$disp_method
+  if (P$id == 5L) { z$theta <- P$theta; z$theta_estimated <- P$autoNB }
+  z$pilot_rank <- P$pilot_rank
+  z$constrained <- nn
+  z$sparse <- sparse_modes
+  z$solver <- if (is.null(P$native)) "R Fisher CP" else "compiled Fisher CP"
+  z$null_draws <- mc_draws
+  z$missing_fraction <- mean(!P$obs)
+
+  # Restore centring & original offset for materialised predictions
+  if (materialize) {
+    eta_arr <- array(z$eta, dim = dims)
+    if (!is.null(cen)) eta_arr <- .uncenter_tensor_gaussian(eta_arr, cen) + off_arr
+    z$eta <- eta_arr
+    z$mu <- array(P$f$linkinv(as.numeric(eta_arr)), dim = dims)
+  } else {
+    z$eta <- NULL
+    z$mu <- NULL
+  }
+  finish(z, P$f)
+}
+
+#' Reconstruct fitted values or linear predictors from a bestrankGTF object
+#'
+#' @param object A fitted \code{bestrankGTF} object.
+#' @param indices Optional list of length \eqn{M} specifying index subsets along
+#'   each mode (use \code{NULL} elements to include all indices in that mode).
+#' @param type Either \code{"response"} (fitted means) or \code{"link"} (linear
+#'   predictors).
+#' @param ... Reserved for S3 compatibility.
+#' @return A numeric array of reconstructed values.
+#' @export
+predict.bestrankGTF <- function(object, indices = NULL,
+                                type = c("response", "link"), ...) {
+  type <- match.arg(type)
+  dims <- object$dims
+  M <- length(dims)
+  if (identical(object$model, "tucker")) {
+    if (!is.null(object$eta) && is.null(indices)) return(object$eta)
+    fit_c <- if (any(object$ranks == 0L)) array(0, dim = dims) else
+      .tucker_reconstruct(object$core, object$factors)
+    out <- .uncenter_tensor_gaussian(fit_c, object$center_info)
+    if (!is.null(indices)) {
+      stopifnot(is.list(indices), length(indices) == M)
+      idx <- lapply(seq_len(M), function(m) if (is.null(indices[[m]])) seq_len(dims[m]) else indices[[m]])
+      out <- do.call(`[`, c(list(out), idx, list(drop = FALSE)))
+    }
+    return(out)
+  }
+
+  # CP / ordered CP reconstruction
+  if (is.null(indices)) {
+    idx <- lapply(dims, seq_len)
+  } else {
+    stopifnot(is.list(indices), length(indices) == M)
+    idx <- lapply(seq_len(M), function(m) if (is.null(indices[[m]])) seq_len(dims[m]) else as.integer(indices[[m]]))
+  }
+  sub_dims <- lengths(idx)
+  sub_factors <- lapply(seq_len(M), function(m) object$factors[[m]][idx[[m]], , drop = FALSE])
+  e <- if (object$k > 0L) {
+    tensor_reconstruct(sub_factors, object$d, as.integer(sub_dims), object$ncores)
+  } else {
+    array(0, dim = sub_dims)
+  }
+  e <- e + object$a
+  if (length(object$main_beta)) {
+    for (m in seq_len(M)) {
+      bm <- object$main_beta[[m]]
+      if (length(bm)) {
+        bm_s <- bm[idx[[m]]]
+        inner <- if (m == 1L) 1L else prod(sub_dims[seq_len(m - 1L)])
+        outer <- if (m == M) 1L else prod(sub_dims[(m + 1L):M])
+        e <- e + array(rep(rep(bm_s, each = inner), times = outer), dim = sub_dims)
+      }
+    }
+  }
+  if (!is.null(object$center_info) && length(object$center_info$modes)) {
+    # Add back Bro-Smilde centring on full tensor then slice if needed
+    full_e <- if (is.null(indices)) {
+      .uncenter_tensor_gaussian(e, object$center_info)
+    } else {
+      fe <- if (object$k > 0L) tensor_reconstruct(object$factors, object$d, dims, object$ncores) else array(0, dim = dims)
+      fe <- .uncenter_tensor_gaussian(fe + object$a, object$center_info)
+      do.call(`[`, c(list(fe), idx, list(drop = FALSE)))
+    }
+    e <- full_e
+  }
+  off <- object$offset
+  if (length(off) == 1L) {
+    e <- e + off
+  } else {
+    off_sub <- do.call(`[`, c(list(off), idx, list(drop = FALSE)))
+    e <- e + off_sub
+  }
+  if (type == "link") return(e)
+  array(object$family$linkinv(as.numeric(e)), dim = sub_dims)
+}
+
+#' Print a fitted bestrankGTF tensor factorisation
+#'
+#' @param x A fitted \code{bestrankGTF} object.
+#' @param ... Reserved for S3 compatibility.
+#' @return The fitted object, invisibly.
+#' @export
+print.bestrankGTF <- function(x, ...) {
+  cat("bestrankGTF  ", toupper(x$model), " | ", x$family$family, " / ", x$family$link,
+      " | dims = ", paste(x$dims, collapse = " x "), "\n", sep = "")
+  if (identical(x$model, "tucker")) {
+    cat("Multilinear rank (", paste(x$ranks, collapse = ", "), ") | ",
+        x$criterion, " | ", x$solver, "\n", sep = "")
+  } else {
+    cat(x$k, " components | ", x$criterion, " | ", x$solver, sep = "")
+    if (!is.null(x$missing_fraction) && x$missing_fraction > 0) {
+      cat(sprintf(" | %.1f%% missing", 100 * x$missing_fraction))
+    }
+    cat("\n")
+  }
+  cat("Scaled deviance ", format(x$loss), "  penalty ", format(x$penalty),
+      "  criterion ", format(x$gic), "\n", sep = "")
+  if (isTRUE(x$cap_reached)) cat("Search ceiling reached. Check max_rank.\n")
+  invisible(x)
+}
+
+#' Summarise a fitted bestrankGTF tensor factorisation
+#'
+#' @param object A fitted \code{bestrankGTF} object.
+#' @param ... Reserved for S3 compatibility.
+#' @return The fitted object, invisibly.
+#' @export
+summary.bestrankGTF <- function(object, ...) {
+  print.bestrankGTF(object)
+  cat("Dispersion:", format(object$dispersion), paste0("(", object$dispersion_method, ")"),
+      " | OpenMP threads:", object$ncores, "\n")
+  if (identical(object$model, "cp") && object$k > 0L) {
+    df <- data.frame(component = seq_len(object$k), weight = object$d)
+    for (m in seq_len(length(object$dims))) {
+      df[[paste0("nnz_m", m)]] <- colSums(object$factors[[m]] != 0)
+    }
+    if (!is.null(object$calibration)) {
+      df$strength <- object$calibration$strength
+      df$penalty <- object$calibration$component
+    }
+    print(df, digits = 4, row.names = FALSE)
+  }
+  invisible(object)
+}

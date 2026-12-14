@@ -1,0 +1,15 @@
+sandbox/
+.Rproj.user/
+.Rhistory
+.RData
+*.o
+*.so
+*.dll
+*.tar.gz
+*.Rcheck/
+*.aux
+*.out
+*.log
+*.toc
+*.synctex.gz
+Rplots.pdf

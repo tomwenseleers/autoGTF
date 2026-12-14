@@ -1,0 +1,37 @@
+Package: bestrankGTF
+Type: Package
+Title: Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery
+Version: 0.1.0
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+    email = "tom.wenseleers@kuleuven.be")
+Description: A unified, scalable framework for low-rank tensor factorisation
+    with automatic rank recovery across arbitrary exponential dispersion
+    families, differentiable link functions, and quasi-likelihoods. Gaussian
+    CP decomposition and multilinear Tucker/HOSVD/HOOI, sparse CP and tensor
+    biclustering, generalised exponential-family CP (GCP, including Poisson,
+    Bernoulli, binomial, negative-binomial, Gamma, and inverse-Gaussian CP
+    with optional mode-wise additive main effects and missing-data tensor
+    completion), dense and sparse nonnegative tensor factorisation (NTF) across
+    Bregman divergences (Euclidean, Kullback-Leibler, Itakura-Saito,
+    negative-binomial, binary logistic), and ordered-mode localised additive
+    nonnegative CP mixtures (automatic-rank PARAFAC) all arise as special cases
+    of one Fisher-information penalised deviance criterion. The rank is
+    selected automatically in a single warm-started pass using separate
+    criteria for mean-tensor prediction error or component and support
+    recovery, powered by OpenMP-parallelised C++17 arbitrary-order linear-in-rank
+    cyclic scoring, Sudakov-Fernique and white-tensor Monte Carlo calibration,
+    border-rank degeneracy guards, and split-sample likelihood-ratio deletion
+    tests.
+Depends: R (>= 4.1.0)
+Imports: Rcpp, MASS, parallel, stats, utils
+Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown, ggplot2
+LinkingTo: Rcpp
+VignetteBuilder: knitr
+SystemRequirements: C++17
+URL: https://tomwenseleers.github.io/bestrankGTF/, https://github.com/tomwenseleers/bestrankGTF
+BugReports: https://github.com/tomwenseleers/bestrankGTF/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Config/testthat/edition: 3
+Config/Needs/website: pkgdown, knitr, rmarkdown, RSpectra
+Config/roxygen2/version: 8.1.1

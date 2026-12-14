@@ -1,0 +1,44 @@
+url: https://tomwenseleers.github.io/bestrankGTF/
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  math-rendering: katex
+  bslib:
+    primary: "#1d4ed8"
+    link-color: "#0d9488"
+  theme: github-dark
+
+home:
+  title: "bestrankGTF — Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery"
+  description: "Automatic best-rank tensor factorisation across exponential dispersion families, Bregman NTF, sparse CP, Tucker/HOSVD, missing-data completion, and 3-way ordered PARAFAC."
+
+navbar:
+  structure:
+    left: [intro, reference, articles]
+    right: [search, github]
+  components:
+    articles:
+      text: Articles
+      menu:
+        - text: "Examples & Workflows"
+          href: articles/examples.html
+        - text: "Mathematical Theory & Calibration"
+          href: articles/theory.html
+        - text: "Benchmarks & Applications"
+          href: articles/benchmarks.html
+
+reference:
+  - title: "Core Factorisation & Families"
+    contents:
+      - bestrankGTF
+      - gtf_nb
+  - title: "Calibration & Validation"
+    contents:
+      - tensor_component_price
+      - tensor_noise_edge
+      - validate_terms
+  - title: "S3 Methods"
+    contents:
+      - predict.bestrankGTF
+      - print.bestrankGTF
+      - summary.bestrankGTF
