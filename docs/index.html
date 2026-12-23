@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>bestrankGTF — Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery • bestrankGTF</title>
+<title>autoGTF — Generalised tensor factorisation with automatic rank selection • autoGTF</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="bestrankGTF — Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery">
-<meta name="description" content="Unifying Gaussian CP and multilinear Tucker/HOSVD/HOOI, sparse CP and tensor biclustering, generalised exponential-family CP with missing-data tensor completion, Bregman nonnegative tensor factorisation, and 3-way ordered-mode PARAFAC under one fast penalised-deviance framework with automatic rank recovery.">
-<meta property="og:description" content="Unifying Gaussian CP and multilinear Tucker/HOSVD/HOOI, sparse CP and tensor biclustering, generalised exponential-family CP with missing-data tensor completion, Bregman nonnegative tensor factorisation, and 3-way ordered-mode PARAFAC under one fast penalised-deviance framework with automatic rank recovery.">
+<meta property="og:title" content="autoGTF — Generalised tensor factorisation with automatic rank selection">
+<meta name="description" content="Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.">
+<meta property="og:description" content="Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -22,9 +22,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="index.html">bestrankGTF</a>
+    <a class="navbar-brand me-2" href="index.html">autoGTF</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@
 <li class="nav-item"><a class="nav-link" href="articles/examples.html">Examples</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
+<li class="nav-item"><a class="nav-link" href="articles/validation.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
@@ -43,7 +44,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGTF/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGTF/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -52,245 +53,78 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="bestrankgtf">bestrankGTF<a class="anchor" aria-label="anchor" href="#bestrankgtf"></a>
+<div class="page-header"><h1 id="autogtf">autoGTF<a class="anchor" aria-label="anchor" href="#autogtf"></a>
 </h1></div>
-<p><strong>Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery</strong></p>
-<p><a href="https://tomwenseleers.github.io/bestrankGTF/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/bestrankGTF/articles/theory.html">Theory &amp; Complexity</a> · <a href="https://tomwenseleers.github.io/bestrankGTF/articles/benchmarks.html">Benchmarks</a> · <a href="https://tomwenseleers.github.io/bestrankGTF/reference/index.html">Function Reference</a> · <a href="https://tomwenseleers.github.io/bestrankGTF/news/index.html">Changelog</a></p>
-<hr>
-<p><code>bestrankGTF</code> unifies classical and generalised multi-way tensor factorisations of arbitrary order <span class="math inline">M \ge 2</span> under a single Fisher-information penalised-deviance framework, selecting the optimal rank (or multilinear rank tuple) automatically in one warm-started pass. The same function covers (1) Gaussian Canonical Polyadic (CP / PARAFAC) decomposition and multilinear Tucker / HOSVD / HOOI with optional Bro–Smilde across-mode centring, (2) sparse CP and tensor biclustering with entrywise <span class="math inline">\ell_0</span> support selection on any subset of modes, (3) generalised exponential-family CP (GCP) across arbitrary dispersion families, link functions, additive mode main effects, and missing-data tensor completion (<code>NA</code>), (4) dense and sparse nonnegative tensor factorisation (NTF) across Bregman divergences, and (5) ordered-mode localised additive nonnegative CP mixtures (automatic-rank 3-way PARAFAC).</p>
-<p>Instead of <span class="math inline">V</span>-fold cross-validation loops over candidate ranks <span class="math inline">k = 1, \dots, K_{\max}</span>, heuristic core-consistency diagnostics (CORCONDIA), or <span class="math inline">O(Nk^2 + k^3)</span> Khatri–Rao normal-equation solves, <code>bestrankGTF</code> combines:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Separate criteria for prediction and detection</strong>: <code>ic = "prediction"</code> targets mean-tensor reconstruction error (reducing algebraically to exact Gavish–Donoho hard thresholding at <span class="math inline">M = 2</span> and approaching <span class="math inline">2\sum_{m=1}^M n_m</span> at high signal-to-noise ratio), while <code>ic = "support"</code> controls null overestimation via a provable finite-sample Sudakov–Fernique / Borell–TIS injective-norm envelope (with optional OpenMP white-tensor Monte Carlo calibration via <code>null_draws</code> and Kraft-coded sparsity).</li>
-<li>
-<strong>Mode-wise Fisher participation &amp; native missing-data invariance</strong>: signal-weighted Fisher participation ratios adjust effective mode dimensions for uneven information across counts, proportions, and missing observations (<code>NA</code> entries carry weight <span class="math inline">w = 0</span>), paired with an information-fraction slice guard against unobserved-corner spikes under block-structured missingness.</li>
-<li>
-<strong>Linear-in-rank OpenMP C++17 computation</strong>: left/right Kronecker factorisation delivers exact 1-D monotone Newton/Fisher cyclic updates costing <span class="math inline">O(Nk)</span> per sweep with zero Khatri–Rao inversions and bit-for-bit deterministic parallelism across CPU cores (<code>ncores</code> argument, default half of detected cores), alongside compiled windowed updates for 3-way ordered-mode PARAFAC.</li>
-</ol>
-<hr>
-<div class="section level2">
-<h2 id="one-objective-five-broad-families-of-tensor-factorisations">One Objective, Five Broad Families of Tensor Factorisations<a class="anchor" aria-label="anchor" href="#one-objective-five-broad-families-of-tensor-factorisations"></a>
-</h2>
-<p>For an order-<span class="math inline">M</span> tensor <span class="math inline">\mathcal{Y} \in (\mathbb{R} \cup \{\mathrm{NA}\})^{n_1 \times \dots \times n_M}</span> (<span class="math inline">N = \prod_{m=1}^M n_m</span>) from any exponential dispersion family or quasi-likelihood with smooth inverse link <span class="math inline">h = g^{-1}</span>, known offset <span class="math inline">\mathcal{O}</span>, observation weights <span class="math inline">w_{\mathbf{i}}</span> (<span class="math inline">w_{\mathbf{i}} = 0</span> on missing <code>NA</code> cells), and optional additive mode-wise main effects <span class="math inline">\beta^{(m)}_{i_m}</span>, <code><a href="reference/bestrankGTF.html">bestrankGTF()</a></code> models</p>
-<p><span class="math display">\mu_{\mathbf{i}} = h(\eta_{\mathbf{i}}), \qquad \eta_{\mathbf{i}} = O_{\mathbf{i}} + c_0 + \sum_{m \in \mathcal{M}} \beta^{(m)}_{i_m} + \sum_{q=1}^{k} d_q \prod_{m=1}^{M} u^{(m)}_{i_m, q}, \qquad \|u^{(m)}_{\cdot, q}\|_2 = 1</span></p>
-<p>and selects the active component set automatically by minimising the scaled unit deviance plus component-wise Fisher-information penalties:</p>
-<p><span class="math display">Q_\bullet(\Theta) = \frac{1}{\phi}\sum_{\mathbf{i} \in \Omega} w_{\mathbf{i}}\, d\!\bigl(\mathcal{Y}_{\mathbf{i}},\, h(\eta_{\mathbf{i}})\bigr) + \sum_{q=1}^{k} Q_{\bullet, q}, \qquad \bullet \in \{\mathrm{pred}, \mathrm{sup}\}.</span></p>
-<p>Five broad families of classical and modern tensor factorisations arise directly from the choice of noise distribution, link, centring, and constraints:</p>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr>
-<th>Tensor Factorisation Family</th>
-<th>Representative Special Cases</th>
-<th>Key <code>bestrankGTF(Y, ...)</code> Arguments</th>
-<th>Solver &amp; Rank Selection</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><strong>1. Gaussian CP &amp; Multilinear Tucker</strong></td>
-<td>Standard CP / PARAFAC (<span class="math inline">M \ge 2</span>), Bro–Smilde across-mode centred CP, automatic multilinear-rank Tucker / HOSVD / HOOI</td>
-<td>
-<code>family = gaussian()</code> with <code>model = "cp"</code> or <code>"tucker"</code>; optional <code>center</code> (mode indices)</td>
-<td>OpenMP C++17 <span class="math inline">O(Nk)</span> HALS + Sudakov–Fernique / MC IC, or unfolding spectral IC + HOOI</td>
-</tr>
-<tr>
-<td><strong>2. Sparse CP &amp; Tensor Biclustering</strong></td>
-<td>Mode-sparse CP, tensor biclustering / co-clustering, sub-edge sparse tensor PCA</td>
-<td>
-<code>family = gaussian()</code> with <code>sparse = TRUE</code>, logical vector, or mode indices</td>
-<td>Exact <span class="math inline">\ell_0</span> Kraft-coded OpenMP C++17 cyclic + diagonal-screened starts</td>
-</tr>
-<tr>
-<td><strong>3. Generalised Exponential-Family CP (GCP) &amp; Completion</strong></td>
-<td>Poisson CP (<code>poisson("log")</code>), Bernoulli / Binomial logistic CP (<code>binomial("logit")</code>), NB2 CP (<code><a href="reference/gtf_nb.html">gtf_nb()</a></code>), Gamma &amp; Inverse-Gaussian CP, missing-data tensor completion</td>
-<td>Any EDF / quasi <code>family</code> + link; optional <code>main_effects</code>, <code>offset</code>, <code>trials</code>, <code>sparse</code>, and <code>NA</code> entries</td>
-<td>OpenMP C++17 1-D Newton/Fisher (<span class="math inline">O(Nk)</span>), 1-step monotone log-curvature descent</td>
-</tr>
-<tr>
-<td><strong>4. Dense &amp; Sparse Bregman NTF (NCP)</strong></td>
-<td>Euclidean NTF (<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code>), Generalised KL NTF (<code>poisson("identity")</code>), Itakura–Saito NTF (<code>Gamma("identity")</code>), NB2 NTF (<code>gtf_nb(link = "identity")</code>), Logistic Binary NTF (<code>binomial("logit")</code>)</td>
-<td>
-<code>nonnegative = TRUE</code> with chosen <code>family</code> &amp; link (plus <code>offset</code> for additive Poisson/Gamma/NB2); optional <code>sparse</code> and <code>NA</code>
-</td>
-<td>Projected 1-D OpenMP C++17 cyclic (provably free of border-rank degeneracy)</td>
-</tr>
-<tr>
-<td><strong>5. Ordered-Mode Localised CP (3-Way PARAFAC)</strong></td>
-<td>Simultaneous multi-sample GC/MS and LC/MS deconvolution with sparse contiguous elution windows across 8 native variance families</td>
-<td>
-<code>ordered_mode = m, nonnegative = TRUE</code> on identity link, <code>scope = "local"\|"global"</code>, <code>radius</code>
-</td>
-<td>Compiled OpenMP windowed 3-way updates + TIC quiet-scan baseline &amp; peak merges</td>
-</tr>
-</tbody>
-</table>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="selected-results-across-benchmarks-and-applications">Selected Results Across Benchmarks and Applications<a class="anchor" aria-label="anchor" href="#selected-results-across-benchmarks-and-applications"></a>
-</h2>
-<div class="section level3">
-<h3 id="id_1-random-tensor-noise-edge-null-control-gaussian-cp-and-sparse-cp">1. Random-Tensor Noise Edge, Null Control, Gaussian CP, and Sparse CP<a class="anchor" aria-label="anchor" href="#id_1-random-tensor-noise-edge-null-control-gaussian-cp-and-sparse-cp"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/fig1_edge_and_snr.png" alt="White-tensor injective norm edge, null control, Gaussian CP SNR sweep, and Sparse CP below the dense edge"><div class="figcaption">White-tensor injective norm edge, null control, Gaussian CP SNR sweep, and Sparse CP below the dense edge</div>
-</div>
+<p><strong>Generalised tensor factorisation with automatic rank selection</strong></p>
+<p><a href="https://tomwenseleers.github.io/autoGTF/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGTF/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link">Paper</a> · <a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source" class="external-link">Source</a></p>
+<p>A gene-by-donor-by-cell-type array keeps three sources of variation separate. <code><a href="reference/gtf.html">gtf()</a></code> can describe it using a sum of products of one profile per mode (CP), or estimate a separate dimension per mode and how these interact (Tucker).</p>
 <ul>
+<li>Fit Gaussian, Poisson, binomial, negative-binomial, Gamma and other generalised CP models, with optional sparsity, nonnegativity, mode effects and missing entries.</li>
+<li>Try <code>model = "tucker"</code> for complete Gaussian arrays. Use <code>ordered_mode</code> for localised additive mixtures.</li>
 <li>
-<strong>Exact finite-sample noise calibration (<span class="math inline">M = 2, 3, 4</span>)</strong>: Across 9 balanced and rectangular tensor shapes, the empirical white-tensor rank-1 norm stays tightly below the Sudakov–Fernique envelope <span class="math inline">\sum_m \sqrt{n_m}</span> and Borell–TIS 95% bound. Across 120 pure white-noise tensors, analytic <code>prediction</code> and <code>support</code> achieve <strong>0.0%</strong> false positives and white-tensor Monte Carlo <code>support</code> averages <strong>3.3%</strong> (<span class="math inline">\le 5\%</span>), whereas naive tensor Chen–Li overfits <strong>77%–100%</strong> of moderate 3-way and 4-way nulls.</li>
-<li>
-<strong>3-way Gaussian CP (<span class="math inline">20 \times 22 \times 24</span>, true <span class="math inline">k = 3</span>)</strong>: At weak amplitude <span class="math inline">d_0 = 14</span>, <code>prediction</code> lowers MSE over 3-fold CV (<code>0.0322</code> vs <code>0.0384</code>) and white-tensor MC <code>support</code> reaches <strong>93.3%</strong> exact rank recovery (<code>100%</code> at <span class="math inline">d_0 \ge 18</span>), while BIC stays at <code>0%</code> through <span class="math inline">d_0 = 22</span>. On 3-way multilinear Tucker (<span class="math inline">25 \times 20 \times 30</span>, rank <span class="math inline">(3, 2, 4)</span>), both <code>prediction</code> and <code>support</code> achieve <strong>20/20</strong> exact null and <strong>20/20</strong> exact signal recovery (vs <code>0/20</code> for BIC).</li>
-<li>
-<strong>Sparse CP below the dense edge (<span class="math inline">24 \times 50 \times 50</span>, 12% nonzero modes 2–3)</strong>: Strictly below the dense Sudakov–Fernique edge (<span class="math inline">d_{\mathrm{SF}} = 19.04</span>) at <span class="math inline">d_0 = 17</span>, dense CP collapses (<code>0%</code> exact, <span class="math inline">R^2 = 0.05</span>) whereas Kraft-coded sparse CP recovers <strong>91.7%</strong> exact rank with <span class="math inline">R^2 = 0.81</span> (<strong>5× lower MSE</strong>).</li>
+<code><a href="reference/cp_error_bound.html">cp_error_bound()</a></code> gives a lower bound on squared approximation error. <code><a href="reference/cp_error_bound.html">cp_rank_lower()</a></code> gives a simultaneous lower bound on signal rank under independent Gaussian noise with known standard deviation.</li>
 </ul>
-</div>
-<div class="section level3">
-<h3 id="id_2-twelve-exponential-family-gcp--bregman-ntf-models-and-missing-data-completion">2. Twelve Exponential-Family GCP &amp; Bregman NTF Models and Missing-Data Completion<a class="anchor" aria-label="anchor" href="#id_2-twelve-exponential-family-gcp--bregman-ntf-models-and-missing-data-completion"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/fig2_families_and_completion.png" alt="12 exponential-family GCP and Bregman NTF models and missing-data tensor completion"><div class="figcaption">12 exponential-family GCP and Bregman NTF models and missing-data tensor completion</div>
-</div>
-<ul>
-<li>
-<strong>Multi-family recovery (216 tensors across 12 families)</strong>: <strong>72/72 (100%)</strong> exact null recovery and <strong>143/144 (99.3%)</strong> exact signal rank recovery across Gaussian (<span class="math inline">M = 3, 4</span>), Centred CP, Poisson-log (with and without additive mode main effects), Binomial-logit, Bernoulli-logit, auto-<span class="math inline">\theta</span> NB2-log, Gamma-log, Euclidean NTF, Poisson-KL NTF, and Itakura–Saito Gamma NTF, all in <strong>0.12–0.46 s</strong> per tensor.</li>
-<li>
-<strong>Missing-data tensor completion (<code>0%–60%</code> <code>NA</code>, 144 tensors)</strong>: <strong>100% exact rank recovery</strong> across Gaussian CP, Poisson-log GCP, and Poisson-KL NTF all the way to <strong>60% missing entries</strong>, achieving held-out completion <span class="math inline">R^2 = 0.920</span> (Gaussian CP), <span class="math inline">0.848</span> (Poisson-log GCP), and <strong><span class="math inline">0.992</span></strong> (Poisson-KL NTF) at 60% missingness.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="id_3-multi-sample-3-way-gcms-simultaneous-parafac--fluorescence-eem-spectroscopy">3. Multi-Sample 3-Way GC/MS Simultaneous PARAFAC &amp; Fluorescence EEM Spectroscopy<a class="anchor" aria-label="anchor" href="#id_3-multi-sample-3-way-gcms-simultaneous-parafac--fluorescence-eem-spectroscopy"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/fig3_applications.png" alt="3-way GC/MS simultaneous PARAFAC and Fluorescence EEM with masked Rayleigh scatter"><div class="figcaption">3-way GC/MS simultaneous PARAFAC and Fluorescence EEM with masked Rayleigh scatter</div>
-</div>
-<ul>
-<li>
-<strong>Multi-sample 3-way GC/MS simultaneous PARAFAC</strong> (<span class="math inline">12 \text{ samples} \times 1{,}200 \text{ scans} \times 100 \text{ m/z} = 1.44\text{M cells}</span>, 60 asymmetric co-eluting compounds): recovers <strong>60/60 exact compounds</strong> (<code>100%</code> recall, <code>100%</code> precision), spectral cosine <strong><code>1.0000</code></strong>, multi-sample quantification correlation <strong><code>r = 0.9999</code></strong>, and tensor reconstruction <strong><code>R2 = 0.9999</code></strong> in <strong><code>24.8 s</code></strong> (8 OpenMP threads).</li>
-<li>
-<strong>3-way Fluorescence EEM with physical scatter masking</strong> (<span class="math inline">30 \text{ samples} \times 45 \text{ emission} \times 30 \text{ excitation}</span>, <code>22.7%</code> Rayleigh and second-order scatter masked as <code>NA</code>): recovers exact <strong><span class="math inline">k = 4</span> fluorophores</strong> in <strong><code>0.77 s</code></strong>, with emission/excitation cosines <strong><code>0.9990 / 0.9994</code></strong>, sample concentration correlation <strong><code>r = 0.9991</code></strong>, overall <strong><code>R2 = 0.9992</code></strong>, and masked-band <strong><code>R2 = 0.9271</code></strong>.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="id_4-openmp-multi-core-scaling-bit-for-bit-deterministic">4. OpenMP Multi-Core Scaling (Bit-for-Bit Deterministic)<a class="anchor" aria-label="anchor" href="#id_4-openmp-multi-core-scaling-bit-for-bit-deterministic"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/fig4_scaling.png" alt="OpenMP multi-core runtime and speedup"><div class="figcaption">OpenMP multi-core runtime and speedup</div>
-</div>
-<p>All compiled C++17 kernels preserve identical thread-independent summation order (<code>max |diff| = 0</code> and identical selected rank <span class="math inline">k</span> across 1–8 threads), reaching <strong><code>3.83×</code></strong> speedup on Poisson-KL NTF (<code>14.39 s → 3.76 s</code>) and <strong><code>3.64×</code></strong> on Itakura–Saito Gamma NTF (<code>13.53 s → 3.72 s</code>) at 8 threads.</p>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="information-criteria">Information Criteria<a class="anchor" aria-label="anchor" href="#information-criteria"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr>
-<th>Criterion (<code>ic = ...</code>)</th>
-<th>Goal</th>
-<th>Theoretical Property</th>
-<th>Practical Role</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code>"prediction"</code> (default)</td>
-<td>Minimise mean-tensor Bregman / Frobenius risk</td>
-<td>Exact <strong>Gavish–Donoho</strong> equivalence at <span class="math inline">M = 2</span>; Mallows <span class="math inline">C_p</span> limit <span class="math inline">2(\sum_m a_m + C)</span> at high SNR</td>
-<td>Best overall reconstruction across CP, GCP, NTF, and Tucker</td>
-</tr>
-<tr>
-<td><code>"support"</code></td>
-<td>Detect true components &amp; active supports</td>
-<td>Finite-sample <span class="math inline">\mathbb{P}(\hat{k} &gt; 0 \mid \text{null}) \le \alpha</span> via Sudakov–Fernique + Borell–TIS (or white-tensor MC via <code>null_draws</code>)</td>
-<td>Higher detection power on weak signals (<code>93.3%</code> exact at <span class="math inline">d_0=14</span> with <code>null_draws = 39</code>)</td>
-</tr>
-<tr>
-<td><code>"bic"</code></td>
-<td>Classical Bayesian information criterion</td>
-<td><span class="math inline">(\sum_m s_m - (M-1))\log|\Omega| + 2C</span></td>
-<td>Conservative reference baseline (tends to underfit weak/moderate signals)</td>
-</tr>
-<tr>
-<td><code>"chen_li"</code></td>
-<td>Matrix Chen–Li analogue</td>
-<td><span class="math inline">\max_m(s_m)\log(\prod_{\ell \ne m^*} s_\ell) + 2C</span></td>
-<td>Reference baseline demonstrating why matrix-style penalties under-penalise moderate order-<span class="math inline">M</span> tensors</td>
-</tr>
-</tbody>
-</table>
-<hr>
-</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>The R package lives in the <code>bestrankGTF</code> subdirectory and requires a C++17 toolchain:</p>
+<p>The source package requires R 4.1 or later and a C++17 toolchain.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"remotes"</span>, <span class="st">"RSpectra"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/bestrankGTF"</span>, subdir <span class="op">=</span> <span class="st">"bestrankGTF"</span><span class="op">)</span></span></code></pre></div>
-<hr>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoGTF"</span>, subdir <span class="op">=</span> <span class="st">"autoGTF"</span><span class="op">)</span></span></code></pre></div>
+<p>Users of <code>bestrankGTF</code> can switch to <code><a href="https://tomwenseleers.github.io/autoGTF/">library(autoGTF)</a></code> and <code><a href="reference/gtf.html">gtf()</a></code>. The old fitting function is retained as an alias. Refit previously serialised models to obtain current metadata and validation behaviour.</p>
 </div>
 <div class="section level2">
-<h2 id="quick-start">Quick Start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
+<h2 id="a-reproducible-example">A reproducible example<a class="anchor" aria-label="anchor" href="#a-reproducible-example"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGTF/">bestrankGTF</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 1. 3-way Gaussian CP with automatic rank selection</span></span>
-<span><span class="va">fit_cp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_gauss</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 2. Automatic multilinear-rank Tucker / HOSVD / HOOI</span></span>
-<span><span class="va">fit_tuck</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_gauss</span>, model <span class="op">=</span> <span class="st">"tucker"</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3. Sparse CP (sparse loadings on modes 2 and 3)</span></span>
-<span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_gauss</span>, sparse <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">3L</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 4. Poisson-log GCP with additive mode-1 main effects and missing values (NA)</span></span>
-<span><span class="va">fit_pois</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_counts_with_NA</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"log"</span><span class="op">)</span>,</span>
-<span>                        main_effects <span class="op">=</span> <span class="fl">1L</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 5. Itakura-Saito Gamma NTF</span></span>
-<span><span class="va">fit_is</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_pos</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>,</span>
-<span>                      nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, offset <span class="op">=</span> <span class="fl">0.5</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 6. 3-way multi-sample GC/MS simultaneous PARAFAC (ordered mode 2 = retention scans)</span></span>
-<span><span class="va">fit_gc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bestrankGTF.html">bestrankGTF</a></span><span class="op">(</span><span class="va">Y_gcms</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                      ordered_mode <span class="op">=</span> <span class="fl">2L</span>, radius <span class="op">=</span> <span class="fl">16L</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 7. Independent split-sample confirmation test</span></span>
-<span><span class="fu"><a href="reference/validate_terms.html">validate_terms</a></span><span class="op">(</span><span class="va">fit_cp</span>, <span class="va">Y_heldout</span><span class="op">)</span></span></code></pre></div>
-<hr>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">329</span><span class="op">)</span></span>
+<span><span class="va">signal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">train</span>, dispersion <span class="op">=</span> <span class="fl">1</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">k</span></span>
+<span><span class="fu"><a href="reference/validate_terms.html">validate_terms</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/validate_rank.html">validate_rank</a></span><span class="op">(</span><span class="va">test</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, dispersion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/cp_error_bound.html">cp_error_bound</a></span><span class="op">(</span><span class="va">train</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<p>The <code>prediction</code> criterion targets reconstruction. The <code>support</code> criterion targets detection of components and active entries. A selected rank is conditional on the model, noise calibration, criterion and search limit. It can change when the scientific question changes.</p>
+</div>
+<div class="section level2">
+<h2 id="paired-interferon-response-and-prediction-across-cells-and-donors">Paired interferon response and prediction across cells and donors<a class="anchor" aria-label="anchor" href="#paired-interferon-response-and-prediction-across-cells-and-donors"></a>
+</h2>
+<p>A paired analysis of interferon stimulation used eight donors, six cell types and 1,000 genes. The main split selected 13 CP components for prediction and 16 for support. Increasing the search cap from 24 to 36 gave the same ranks. A simple cell-type mean gave slightly lower error for new donors. Disjoint groups of cells from the same donor answer a different question from leaving the whole donor out.</p>
+<div class="float">
+<img src="reference/figures/interferon.png" alt="Paired interferon response and prediction across cells and donors"><div class="figcaption">Paired interferon response and prediction across cells and donors</div>
+</div>
+<p><a href="https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/interferon.R" class="external-link">Reproduce the analysis</a> · <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/source/figures/interferon.pdf" class="external-link">Download the vector figure</a> · <a href="https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks/results" class="external-link">Browse the benchmark tables</a></p>
+</div>
+<div class="section level2">
+<h2 id="what-can-be-tested">What can be tested?<a class="anchor" aria-label="anchor" href="#what-can-be-tested"></a>
+</h2>
+<p><code><a href="reference/validate_terms.html">validate_terms()</a></code> compares the frozen prediction with a deletion on independent observations. <code><a href="reference/validate_rank.html">validate_rank()</a></code> tests Gaussian rank caps while allowing the directions to vary. An independent replicate must cover the same matrix or tensor positions. Set <code>control = "FWER"</code> to bound the probability of any false rejection or <code>control = "FDR"</code> to control the expected false discovery proportion. Choose the rule, weights and split in advance.</p>
+<p>A positive <code>gain</code> favours retention. <code>confirmed</code> reports the decision for the stated null. Unknown nuisance parameters require a valid profile or likelihood upper bound. See the <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">inference guide</a> for the assumptions, including the limits of independent-cell likelihoods in biological data.</p>
+</div>
+<div class="section level2">
+<h2 id="related-models">Related models<a class="anchor" aria-label="anchor" href="#related-models"></a>
+</h2>
+<p><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a> fits matrices, <a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a> fits tensors, and <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link">autoGRRR</a> relates multivariate responses to predictors. Qualify shared function names with the package namespace if several packages are attached.</p>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>If you use <code>bestrankGTF</code> in your research, please cite:</p>
-<blockquote>
-<p>Wenseleers, T. (2026). <em>Unified Generalised Exponential-Family Tensor Factorisation with Automatic Best Rank Recovery</em>. R package version 0.1.0, <a href="https://tomwenseleers.github.io/bestrankGTF/" class="uri">https://tomwenseleers.github.io/bestrankGTF/</a>.</p>
-</blockquote>
-<p>You can also retrieve the BibTeX entry directly in R via <code>citation("bestrankGTF")</code>.</p>
-<hr>
+<p>Use <code>citation("autoGTF")</code> in R for the package citation. The <a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper" class="external-link">manuscript and source files</a> describe the method, assumptions and case studies.</p>
 </div>
 <div class="section level2">
 <h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
 </h2>
-<p>OpenAI Codex, using GPT-6.3 Astra and GPT-6.2 Sol, and Gemini 4 Neon were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors’ own, and the authors take full responsibility for the work presented here.</p>
+<p>OpenAI Codex and Gemini assisted with code development and drafting the documentation. The author is responsible for the scientific claims and implementation.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/tomwenseleers/bestrankGTF/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/tomwenseleers/bestrankGTF/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/tomwenseleers/autoGTF/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/tomwenseleers/autoGTF/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -305,7 +139,7 @@
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
 <ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing bestrankGTF</a></li>
+<li><a href="authors.html#citation">Citing autoGTF</a></li>
 </ul>
 </div>
 

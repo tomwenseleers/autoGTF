@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Theory &amp; Complexity • bestrankGTF</title>
+<title>Theory &amp; Complexity • autoGTF</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Theory &amp; Complexity">
@@ -20,9 +20,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">bestrankGTF</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGTF</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,7 @@
 <li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/validation.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -41,7 +42,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGTF/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGTF/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -56,14 +57,14 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Theory &amp; Complexity</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/bestrankGTF/blob/main/bestrankGTF/vignettes/theory.Rmd" class="external-link"><code>vignettes/theory.Rmd</code></a></small>
+
+
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF/vignettes/theory.Rmd" class="external-link"><code>vignettes/theory.Rmd</code></a></small>
       <div class="d-none name"><code>theory.Rmd</code></div>
     </div>
 
-    
-    
+
+
 <div class="section level2">
 <h2 id="unified-exponential-family-tensor-objective">1. Unified Exponential-Family Tensor Objective<a class="anchor" aria-label="anchor" href="#unified-exponential-family-tensor-objective"></a>
 </h2>
@@ -73,8 +74,8 @@ response tensor (<span class="math inline">M \ge 2</span>) with
 observation weights <span class="math inline">w_{i_1 \dots i_M} \ge
 0</span> (where <span class="math inline">w = 0</span> encodes missing
 <code>NA</code> entries and positive integers encode binomial trial
-counts). Under an exponential dispersion family with inverse link <span class="math inline">h</span>, variance function <span class="math inline">V(\mu)</span>, unit deviance <span class="math inline">d(y, \mu)</span>, and dispersion <span class="math inline">\phi &gt; 0</span>, <code>bestrankGTF</code>
-minimises the penalised scaled deviance</p>
+counts). Under an exponential dispersion family with inverse link <span class="math inline">h</span>, variance function <span class="math inline">V(\mu)</span>, unit deviance <span class="math inline">d(y, \mu)</span>, and dispersion <span class="math inline">\phi &gt; 0</span>, the CP search in
+<code>autoGTF</code> aims to reduce the penalised scaled deviance</p>
 <p><span class="math display">Q(\Theta) = \frac{1}{\phi} \sum_{i : w_i
 &gt; 0} w_i \, d\!\bigl(\mathcal{Y}_i,\, h(\eta_i)\bigr) +
 \sum_{q=1}^{k} P_q.</span></p>
@@ -85,8 +86,9 @@ Borell–TIS)<a class="anchor" aria-label="anchor" href="#finite-sample-random-t
 </h2>
 <p>For an order-<span class="math inline">M</span> standard Gaussian
 noise tensor <span class="math inline">\mathcal{E} \in \mathbb{R}^{n_1
-\times \dots \times n_M}</span>, fitting a rank-one component reduces
-the scaled deviance by the squared injective tensor norm</p>
+\times \dots \times n_M}</span>, the best unconstrained rank-one
+component reduces the scaled deviance by the squared injective tensor
+norm</p>
 <p><span class="math display">\|\mathcal{E}\|_\sigma^2 =
 \sup_{\|u^{(1)}\|_2 = \dots = \|u^{(M)}\|_2 = 1} \left\langle
 \mathcal{E},\, u^{(1)} \otimes \dots \otimes u^{(M)}
@@ -114,55 +116,111 @@ v</span>, so Sudakov–Fernique yields <span class="math inline">\mathbb{E}\|\ma
 <span class="math inline">\mathcal{E} \mapsto
 \|\mathcal{E}\|_\sigma</span> is <span class="math inline">1</span>-Lipschitz in Frobenius norm, so the
 Borell–TIS inequality gives the exponential tail bound.</p>
+<p>This bound applies to the complete, independent Gaussian experiment
+at known scale. A finite-start alternating least-squares search on
+simulated noise, available through <code><a href="../reference/tensor_noise_edge.html">tensor_noise_edge()</a></code>,
+estimates the behaviour of that search. The optimisation may stop below
+the global maximum. A quantile of these simulated values need not bound
+a different search, an estimated dispersion or an adaptive refit.</p>
 </div>
 <div class="section level2">
-<h2 id="prediction-risk-vs--support-recovery-penalties">3. Prediction Risk vs. Support Recovery Penalties<a class="anchor" aria-label="anchor" href="#prediction-risk-vs--support-recovery-penalties"></a>
+<h2 id="what-determines-the-price-of-a-component">3. What determines the price of a component?<a class="anchor" aria-label="anchor" href="#what-determines-the-price-of-a-component"></a>
 </h2>
-<p>Let <span class="math inline">a_1, \dots, a_M</span> be the
-signal-weighted effective mode dimensions of component <span class="math inline">q</span> computed from the frozen null
-Fisher-information tensor <span class="math inline">\mathcal{W}_i = w_i
-h'(\eta^0_i)^2 / (\phi V(h(\eta^0_i)))</span>, with <span class="math inline">d_1 = \sum_{m=1}^M a_m</span>, <span class="math inline">E_0 = (\sum_{m=1}^M \sqrt{a_m})^2</span>, <span class="math inline">R_0 = E_0 - d_1</span>, and sparse-mode Kraft code
-<span class="math inline">C = \sum_{m \in \mathcal{S}}(\log n_m +
-\log\binom{n_m}{s_m})</span>.</p>
-<ul>
-<li>
-<strong>Prediction (<code>ic = "prediction"</code>)</strong>: <span class="math display">Q_{\mathrm{pred}} = 2\!\left(d_1 +
-\frac{R_0^2}{2\tau} + C\right), \qquad \tau = \frac{g + \sqrt{\max(0,
-g^2 - R_0^2)}}{2}, \quad g = \max(R_0, S - d_1).</span> At <span class="math inline">M = 2</span>, <span class="math inline">R_0 =
-2\sqrt{a_1 a_2}</span> and <span class="math inline">Q_{\mathrm{pred}}</span> reduces identically to
-Gavish–Donoho optimal hard thresholding. For any <span class="math inline">M \ge 2</span> and large <span class="math inline">S</span>, <span class="math inline">Q_{\mathrm{pred}} \to 2(d_1 + C)</span>.</li>
-<li>
-<strong>Support (<code>ic = "support"</code>)</strong>: <span class="math display">Q_{\mathrm{sup}} = \left(\sum_{m=1}^M \sqrt{a_m} +
-\sqrt{2(C + \log(1/\alpha))}\right)^2,</span> or the tighter
-finite-sample white-tensor Monte Carlo quantile via
-<code>null_draws &gt; 0</code>.</li>
-</ul>
+<p>Let <span class="math inline">a_1,\ldots,a_M</span> be positive
+effective mode dimensions, fixed for the following calculation. Set
+<span class="math inline">d=\sum a_m</span>, <span class="math inline">E=(\sum\sqrt{a_m})^2</span> and <span class="math inline">R=E-d</span>. For a sparse mode of length <span class="math inline">n</span> and <span class="math inline">s</span>
+active entries we charge <span class="math inline">\log n+\log\binom
+ns</span>. The first term specifies one of <span class="math inline">n</span> possible positive sizes. The second
+identifies one of the subsets of that size. The sum <span class="math inline">C</span> over sparse modes is measured in natural
+logarithms. A dense mode contributes zero.</p>
+<p>If the squared Fisher strength is <span class="math inline">S</span>,
+define <span class="math inline">g=\max(R,S-d)</span> and <span class="math inline">\tau=(g+\sqrt{g^2-R^2})/2</span>. The prediction
+price is</p>
+<p><span class="math display"> Q_{\mathrm{pred}}(S)=2(d+C)+R^2/\tau .
+</span></p>
+<p>Since <span class="math inline">\tau\ge R/2</span>, the price is
+between <span class="math inline">2(d+C)</span> and <span class="math inline">2(E+C)</span>. For <span class="math inline">S\le
+E</span> it remains at the upper endpoint. The strength has to exceed
+the noise envelope before it can exceed its own price. For fixed
+dimensions and code there is one crossing. In order two with dense
+factors and no code the crossing recovers the classical Gavish–Donoho
+hard threshold. At higher order this is a modelling choice.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
+<span><span class="va">dims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tensor_prediction_threshold.html">tensor_prediction_threshold</a></span><span class="op">(</span><span class="va">dims</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/tensor_component_price.html">tensor_component_price</a></span><span class="op">(</span><span class="va">dims</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">s</span>, <span class="fl">100</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    strength df edge code component</span></span>
+<span><span class="co">#&gt; 1  38.88801  8   32    0  38.88801</span></span>
+<span><span class="co">#&gt; 2 100.00000  8   32    0  22.37117</span></span></code></pre></div>
+<p>The analytic detection price is <span class="math inline">(\sqrt E +
+\sqrt{2(C+\log(1/\alpha))})^2</span>. Effective dimensions can depend on
+the fitted direction and information weights. The simple white-noise
+argument does not calibrate all such substitutions. The <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">inference
+guide</a> shows how to ask a separate question with independent
+observations.</p>
 </div>
 <div class="section level2">
-<h2 id="why-naive-tensor-chenli-overfits-moderate-tensors">4. Why Naive Tensor Chen–Li Overfits Moderate Tensors<a class="anchor" aria-label="anchor" href="#why-naive-tensor-chenli-overfits-moderate-tensors"></a>
+<h2 id="a-lower-bound-that-can-expose-a-difficult-fit">4. A lower bound that can expose a difficult fit<a class="anchor" aria-label="anchor" href="#a-lower-bound-that-can-expose-a-difficult-fit"></a>
 </h2>
-<p>Extending the matrix Chen–Li penalty <span class="math inline">\max(n, p)\log(\min(n, p))</span> directly to
-order-<span class="math inline">M</span> tensors as <span class="math inline">\max_m(n_m)\log(N / \max_m n_m)</span> grows as
-<span class="math inline">(M - 1)n\log n</span> for balanced <span class="math inline">n \times \dots \times n</span> tensors, whereas the
-white-noise squared injective norm grows as <span class="math inline">\approx c_M^2 n \approx (0.8\text{--}0.9)^2 M^2
-n</span>. Consequently, naive Chen–Li sits <em>below</em> the noise
-floor whenever <span class="math inline">(M - 1)\log n &lt; c_M^2
-M^2</span> (for <span class="math inline">M = 3</span>, most tensors
-with <span class="math inline">n &lt; 60</span>; for <span class="math inline">M = 4</span>, virtually all practical tensors),
-causing systematic rank overestimation.</p>
+<p>A CP term is an outer product of vectors. Put any group of modes on
+the rows of a matrix and all remaining modes on its columns. Each CP
+term becomes rank one. Thus the discarded squared singular values beyond
+<span class="math inline">k</span> at any such cut are a lower bound for
+CP squared error at rank <span class="math inline">k</span>. Take the
+largest bound because the cuts refer to the same observations.</p>
+<p>For a crossed table <span class="math inline">Y_{ijkl}=10\,1\{i=k\}1\{j=l\}</span> with two states
+per mode, every single-mode unfolding has rank two. Combining the first
+two modes exposes a four-dimensional identity matrix times ten. Keeping
+any <span class="math inline">k</span> of its diagonal entries gives
+<span class="math inline">k</span> CP terms and attains the bound. This
+example adapts a table from <a href="https://arxiv.org/abs/2612.21913" class="external-link">Feng</a> to a different
+approximation class.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">10</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/cp_error_bound.html">cp_error_bound</a></span><span class="op">(</span><span class="va">y</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">4</span>, cuts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   rank rss_lower     cut</span></span>
+<span><span class="co">#&gt; 1    0       400 1|2,3,4</span></span>
+<span><span class="co">#&gt; 2    1       200 1|2,3,4</span></span>
+<span><span class="co">#&gt; 3    2         0 1|2,3,4</span></span>
+<span><span class="co">#&gt; 4    3         0 1|2,3,4</span></span>
+<span><span class="co">#&gt; 5    4         0 1|2,3,4</span></span>
+<span><span class="fu"><a href="../reference/cp_error_bound.html">cp_error_bound</a></span><span class="op">(</span><span class="va">y</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   rank rss_lower     cut</span></span>
+<span><span class="co">#&gt; 1    0       400 1,3|2,4</span></span>
+<span><span class="co">#&gt; 2    1       300 1,2|3,4</span></span>
+<span><span class="co">#&gt; 3    2       200 1,2|3,4</span></span>
+<span><span class="co">#&gt; 4    3       100 1,2|3,4</span></span>
+<span><span class="co">#&gt; 5    4         0 1|2,3,4</span></span></code></pre></div>
+<p>The bound concerns complete squared error after subtracting known
+nuisance terms. For noisy data, <code><a href="../reference/cp_error_bound.html">cp_rank_lower()</a></code> uses
+simultaneous Gaussian singular-value thresholds. A zero lower bound can
+be uninformative. An apparently converged CP fit may still be
+suboptimal.</p>
 </div>
 <div class="section level2">
-<h2 id="border-rank-degeneracy-vs--nonnegative-cp-well-posedness">5. Border-Rank Degeneracy vs. Nonnegative CP Well-Posedness<a class="anchor" aria-label="anchor" href="#border-rank-degeneracy-vs--nonnegative-cp-well-posedness"></a>
+<h2 id="existence-and-computation">5. Existence and computation<a class="anchor" aria-label="anchor" href="#existence-and-computation"></a>
 </h2>
-<p>In unconstrained real CP (<span class="math inline">M \ge 3</span>),
-pairs of components can diverge with opposing signs while approximating
-a border-rank limit (“swamps”). <code>bestrankGTF</code> guards against
-this by monitoring pairwise Kruskal congruence and norm blow-up
-(<code>ridge_guard = TRUE</code>). Under
-<code>nonnegative = TRUE</code>, all outer products are nonnegative and
-a best nonnegative rank-<span class="math inline">k</span> approximation
-always exists (Lim &amp; Comon, 2009), making Bregman NTF provably free
-of border-rank degeneracy.</p>
+<p>A sequence of signed CP terms can grow in norm and almost cancel. For
+order at least three, its limit can require more terms than any member
+of the sequence. The software’s <code>ridge_guard</code> checks pairwise
+similarities and component energy for warning signs. It cannot certify
+existence or global optimality. For complete nonnegative data under
+squared error, nonnegative CP approximation does attain its optimum (Lim
+and Comon, 2009). Missing data, unrestricted intercepts or a likelihood
+whose optimum is at the boundary require separate analysis.</p>
+<p>On a dense array with <span class="math inline">N</span> cells, a
+rank-<span class="math inline">k</span> model has <span class="math inline">k\sum n_m</span> factor entries before
+normalisation. The main coordinate computations visit all cells and use
+cached products. For fixed order the work scales with <span class="math inline">Nk</span> per sweep, with additional cost for
+candidate starts and refits. Input masks avoid contributions from
+missing observations, but dense storage still scales with <span class="math inline">N</span>. The Tucker path first thresholds the
+individual unfoldings. A core with dimensions 13 by 3 by 4 has only 12
+columns in its first unfolding. The first direction count therefore
+cannot exceed 12. The fit records both the separate screens in
+<code>unfolding_ranks</code> and the feasible core dimensions in
+<code>ranks</code> before refining the core. Individual CP deletions are
+therefore defined only for the CP path.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

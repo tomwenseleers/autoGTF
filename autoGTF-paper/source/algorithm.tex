@@ -1,0 +1,129 @@
+\section{How much improvement warrants another component?}
+\label{sec:price}
+
+For a fitted collection $F$ of components, define
+\begin{equation}
+      Q(F)=D(Y,\widehat\mu_F)/\phi+\sum_{q=1}^k C_q .
+      \label{eq:criterion}
+\end{equation}
+The first term decreases as the fitted means approach the observations. The \emph{penalty} $C_q$ charges for the freedom used to find component $q$. This is what we mean by penalised deviance. The search compares values of $Q$ before and after refitting. Adding one term can change the charge for another.
+
+A simple example shows why counting coefficients alone can mislead. Suppose we search a table of pure measurement error for the gene, donor and cell type with the largest positive deviation. After we have picked the position, fitting its magnitude takes only one parameter. Yet the improvement in fit reflects the search over all positions. Allowing dense outer products creates a different search over infinitely many directions. We first calculate how well one such product can fit Gaussian noise. We then add the cost of choosing where its entries may be nonzero.
+
+\subsection{The largest component of noise}
+
+Write $\langle A,B\rangle=\sum_i A_i B_i$ for the inner product of arrays of the same size, and $\norm{A}_F^2=\langle A,A\rangle$ for the squared Frobenius norm. Suppose the baseline is known and every observed value differs from it by independent Gaussian noise with known standard deviation $\sigma$. Divide the residual array by $\sigma$ to obtain $Z$ with independent standard normal entries.
+
+Take a unit product $U=u^{(1)}\otimes\cdots\otimes u^{(M)}$ in which each vector has norm one. The least-squares coefficient of $Z$ along $U$ is $\langle Z,U\rangle$. Fitting this coefficient reduces the scaled deviance by $\langle Z,U\rangle^2$. If the vectors are free, the greatest reduction is the square of
+\[
+  \norm{Z}_\sigma=\max_{\norm{u^{(m)}}_2=1\ \forall m}
+                      |\langle Z,u^{(1)}\otimes\cdots\otimes u^{(M)}\rangle| .
+\]
+This is the \emph{injective norm}, also called the tensor spectral norm. The subscript here denotes a norm, independently of the noise standard deviation. For matrices it is the leading singular value. A nonnegative or otherwise constrained product can achieve at most the same reduction.
+
+For any tail probability $\gamma\in(0,1)$, a comparison with $M$ independent Gaussian vectors gives
+\begin{equation}
+    \Prob\left\{\norm{Z}_\sigma>
+          \sum_{m=1}^M\sqrt{n_m}+\sqrt{2\log(1/\gamma)}\right\}\leq\gamma .
+    \label{eq:bound}
+\end{equation}
+Appendix~\ref{app:noise} gives the short proof. The first term accounts for searching over directions. The second protects against unusually large noise realisations. This is a conservative envelope. For example, on a $15\times15\times15$ array the first term is 11.62, and the 5\% threshold is 14.07. Our finite search on simulated noise gave an average of 10.22. A value from a finite search can be strictly smaller than the global maximum.
+
+The distinction matters for comparisons with the literature on random tensor norms and tensor principal component analysis \citep{tomioka,richard,spiked,jag}. A bound valid for rectangular arrays gives a useful scale without identifying the exact threshold for detecting a planted signal. The difficulty of finding a good direction can itself limit detection, even when the signal is strong enough for an ideal statistical procedure.
+
+\subsection{The cost of locating active entries}
+
+For a sparse mode of length $n_m$ suppose that the factor has $s_m$ nonzero entries. One can describe its locations by first communicating $s_m$ and then an index among the subsets of that size. The corresponding charge in natural logarithms is
+\begin{equation}
+ L=\sum_{m\in\mathcal S}
+       \left\{\log n_m+\log \binom{n_m}{s_m}\right\},
+ \label{eq:code}
+\end{equation}
+where $\mathcal S$ is the set of modes in which sparsity is requested. In a dense mode we use $s_m=n_m$ and add no location cost.
+
+Why use this particular logarithm? Consider the possible supports in a sparse mode. Give each size $s=1,\ldots,n$ probability $1/n$ and then give each subset of that size probability $1/\binom{n}{s}$. The negative log probability of a joint choice across modes is $L$. Consequently $\sum_H \exp(-L_H)=1$ over the joint supports $H$. This is the probability accounting behind Kraft's inequality for code lengths \citep{it}. We use real log lengths for allocating probability and require no rounding to binary digits. It is also the kind of model weighting used for Gaussian model selection \citep{bm}.
+
+For instance, choosing two genes out of 100 costs $\log 100+\log 4950$ under this convention. The vector is short, but there are 4,950 possible pairs. Allocating tail probability $\gamma_H=\alpha e^{-L_H}$ to each support allows a simultaneous comparison of all pairs, triples and larger supports. Summing the allocated probabilities gives at most $\alpha$, even though many supports overlap.
+
+\subsection{A detection rule and a prediction rule}
+
+For now take the dimensions $a_m$ of the search spaces to be fixed. For a prespecified support with no centring, these are $s_m$. Put
+\[
+         d=\sum_m a_m,\qquad
+         E_0=\left(\sum_m\sqrt{a_m}\right)^2,\qquad R=E_0-d .
+\]
+The lower-case $d$ here is a dimension sum. A component amplitude carries a subscript $q$. Combining Equations~\eqref{eq:bound} and~\eqref{eq:code}, the \emph{detection} penalty is
+\begin{equation}
+             \Qs=\left\{\sqrt{E_0}+\sqrt{2(L+\log(1/\alpha))}\right\}^{2}.
+             \label{eq:detect}
+\end{equation}
+Under the complete white-noise experiment with known baseline and variance, the probability that any first product beats its detection penalty is at most $\alpha$. This result concerns one scan under the global null. Later residuals depend on the previously estimated products. In particular there is no general tensor counterpart to removing the leading orthogonal singular vectors of a matrix. We therefore reserve the term \emph{test} for a specified null and calibration. The fitting option \code{ic="support"} uses Equation~\eqref{eq:detect} to favour detection.
+
+Prediction asks how much of a fitted component is expected to persist on repetition. For a Gaussian model let $S=d_q^2/\sigma^2$ be its squared strength in noise units. In the matrix case, retaining a fitted singular direction at its observed amplitude incurs a cost because both vectors and the amplitude were estimated from the same noisy data. The optimal asymptotic hard threshold of \citet{gd} captures this cost. The following extension recovers that threshold for matrices with full participation and $L=0$. Define
+\begin{align}
+  g_*&=\max(R,S-d),\qquad \tau=\tfrac12\{g_*+\sqrt{g_*^2-R^2}\}, \nonumber\\
+  \Qp(S)&=2(d+L)+R^2/\tau .
+  \label{eq:prediction}
+\end{align}
+This is the \code{ic="prediction"} option. The first term pays for dimensions and locations. The second is largest for weak components. It decreases for strong components, where the orientation can be estimated more precisely. At orders above two the expression is an extrapolation from the matrix problem. It has no assumed tensor optimality property.
+
+For fixed dimensions and code the rule has a useful interpretation. Below and at $E_0$ it charges $2(E_0+L)$. Above $E_0$ the charge decreases continuously towards $2(d+L)$, while the line $S$ increases. Hence there is exactly one crossing $S_*$, strictly above $E_0$. Appendix~\ref{app:price} gives its closed form. With four modes of length two and no location cost, $d=8$, $E_0=32$ and $S_*=38.89$. At $S=100$ the charge is only 22.37. The fact that the \emph{crossing} exceeds $E_0$ does not imply that the \emph{penalty} always does.
+
+On a single fixed Gaussian residual and an optimally scaled product, the improvement in scaled deviance is $S$. At $\alpha=0.05$ the detection charge in this four-mode example is 65.68, so a product with $S=50$ clears the prediction threshold alone. The ordering can change with the dimensions. For a $400\times400$ matrix the prediction threshold is approximately 2,133 and the detection threshold is approximately 1,802. In a joint tensor refit the gain depends on all changes to the mean and can differ from $S$.
+
+\subsection{How informative is an entry?}
+
+When we fit counts, the same change in a log rate carries different information at different depths. At the fitted baseline write $\mu_i^0=h(B_i)$, and define
+\begin{equation}
+ I_i=\frac{w_i h'(B_i)^2}{\phi\,\mathcal V(\mu_i^0)},\qquad
+ S_q=\sum_i I_i A_{qi}^2 .
+ \label{eq:fisher}
+\end{equation}
+Here $h'$ denotes the derivative of the inverse link. The weight $I_i$ is the Fisher information, the expected negative second derivative of the log likelihood with respect to the predictor. We set it to zero for missing entries. For Poisson counts with log link $I_i=\mu_i^0$. For a Gaussian identity model $I_i=1/\sigma^2$ at observed positions, so Equation~\eqref{eq:fisher} agrees with the preceding strength on a complete array.
+
+A factor may have many entries and depend almost entirely on a few well measured ones. To measure this imbalance, hold the other profiles fixed and sum their squared products times $I_i$ over each slice in mode $m$. If the resulting values on the support are $v_1,\ldots,v_s$, their \emph{participation fraction} is
+\[
+          f_m=\frac{(\sum_j v_j)^2}{s\sum_j v_j^2}.
+\]
+It equals one for equal positive information and $1/s$ when just one position contributes. The ratio has the same moment-matching motivation as effective degrees of freedom in variance estimation \citep{satt}. We use it as a summary of imbalance, without interpreting it as an exact parameter count.
+
+The search first asks whether strength exceeds the nominal noise scale with no adjustment. Only then does it allow the effective dimensions to fall towards $s_m f_m$ (Appendix~\ref{app:implementation}). This delay prevents the criterion from giving an immediate discount to a weak product supported mostly by missing data. Since the information and the fitted direction can be data dependent, substituting effective dimensions into Equation~\eqref{eq:detect} loses the simple simultaneous guarantee. The method is a fitting rule in this setting.
+
+\section{How the fit is obtained}
+\label{sec:fit}
+
+\subsection{One profile at a time}
+
+Suppose that all the profiles except the first one in a single product are fixed. In the gene expression example the donor and cell-type profiles are then known covariates. Their product specifies a predictor $x_{jl}$ for each pair $(j,l)$. For a given gene we need to estimate just one slope, holding all other terms as an offset. This is a one-variable generalised linear model. Repeating the operation gene by gene gives the gene profile. Interchanging the roles of the indices gives the other two profiles.
+
+More generally, absorb the amplitude into one mode and consider one of its entries $b_0$. Holding everything else fixed gives predictors of the form $\eta_i^{(-)}+b_0 x_i$, where $x_i$ is the product of the other mode entries. Each update uses the observed part of this slice. For Gaussian loss the optimal slope is the inner product of the partial residual with $x$ divided by its sum of squares. A nonnegative constraint replaces a negative answer by zero. The procedure is related to hierarchical alternating least squares for nonnegative matrices \citep{hals}.
+
+For other losses we calculate a score, the derivative of the log likelihood with respect to the slope, and a curvature measuring how fast the score changes. Their ratio suggests a change in slope. The implementation uses bounded predictor ranges, checks the loss when needed and shortens unsuccessful steps. There are two further complications. A sparse update must decide between retaining a coefficient and setting it to zero. A heavily masked slice can have so little information that the fitted slope would be enormous. The algorithm uses an initial screening penalty for the first issue and damping for particularly weak Gaussian slices for the second. Appendix~\ref{app:implementation} details which minimisation and descent statements apply.
+
+\subsection{From one term to a fitted count}
+
+We estimate the baseline first. When a scale or a negative binomial size is unknown, a spectral estimate or a short pilot fit supplies it before the main search. We hold that value fixed across the candidate ranks. Otherwise the models would be compared using different scales of improvement. The final validation step can allow unknown parameters under its null hypothesis.
+
+We use the following search for ordinary CP models.
+\begin{enumerate}
+\item From the current fit, form the array of scores for improving its predictor. Use approximate information scaling to make directions with different measurement precision more comparable.
+\item Propose one new product from several starts. These include the leading singular vectors of mode unfoldings, a nearly square grouping of modes, and starts that favour localised or positive signal when the constraints warrant them.
+\item Update the new product, compare the candidate values of $Q$ and refit the best candidate jointly with the old terms. Retain the change only if the criterion decreases. Stop forward search at the first unsuccessful addition or the supplied ceiling.
+\item Check whether a product has become dispensable by ranking deletions at the current fit and refitting after the most favourable one. Continue pruning while this reduces the criterion.
+\end{enumerate}
+
+The initialisation matters. Singular value decomposition (SVD) gives a globally optimal low-rank approximation for a matrix under unweighted squared error \citep{ey}. For a tensor, the left and right singular vectors of an unfolding generally need further decomposition to give mode profiles. Even a very good matrix approximation need not correspond to a good tensor starting value. The fitting trace records a restricted search. We recommend looking at the criterion, residuals, amplitudes, rank ceiling and sensitivity to starts before interpreting a selected count.
+
+An additional difficulty at order three and above is that two signed products can become very large and nearly cancel. The fitted array may be stable while the reported profiles are increasingly sensitive to small changes in the data. A guard checks for pairs of nearly parallel or antiparallel products together with excessive total squared amplitude. It can reject a proposed fit but cannot resolve a mathematical failure of existence. Section~\ref{sec:border} gives a three-mode example.
+
+\subsection{Two specialised paths}
+
+The \emph{Tucker path} first decomposes one matrix unfolding per mode. It selects a subspace dimension by thresholding the singular values in each unfolding. This is the screening stage of a higher-order SVD. After imposing the feasible core dimensions of Section~\ref{sec:tucker}, the algorithm projects onto the current subspaces of the other modes and re-estimates each subspace in turn. This refinement, higher-order orthogonal iteration \citep{hooi}, increases or preserves the energy captured by the core in exact arithmetic. The prediction and detection thresholds are given in Appendix~\ref{app:implementation}. We do not assign an independent biological identity to each coordinate of the core. Orthogonal changes of basis can alter those coordinates without changing the reconstructed mean.
+
+The \emph{ordered path} targets localised, additive sources. In gas chromatography coupled to mass spectrometry, one profile records the sample abundance of a compound, another its signal across consecutive scans and a third its mass spectrum. A compound usually contributes to only a short stretch of the run. The algorithm proposes peaks, fits a nonnegative product within a window around each candidate and revisits overlapping products. The option to search locally reduces the computational burden and changes the cost of specifying a support. This model assumes common profiles across samples. Substantial retention shifts would require alignment or a model that permits profile variation, such as a suitable PARAFAC2 model \citep{kiers}.
+
+\subsection{What the computational cost includes}
+
+For fixed order and bounded work per scalar update, one dense cycle through $k$ products takes order $Nk$ operations. The calculation reuses products of factors on either side of the mode being updated. It avoids solving a separate $k$ by $k$ system for each level. The dense arrays occupy memory proportional to $N$, in addition to the $k\sum_m n_m$ profile entries. Representing missing observations by zero weights saves contributions to the loss but still requires dense storage.
+
+The whole rank search costs more than a single cycle. If all ranks from one through $K$ are visited and each requires $T$ joint cycles, their coordinate work is proportional to $TNK(K+1)/2$. Here $K$ is a search limit and $T$ a cycle count. Initial singular vectors, multiple starts, pruning and any simulated calibration add to this cost. For ordered data the local updates replace the number of scans by a window width, although the initial proposals can still require a scan of all observations.

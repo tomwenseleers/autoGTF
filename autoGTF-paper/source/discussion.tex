@@ -1,0 +1,17 @@
+\section{Discussion}
+
+The response experiment gives a practical reason to distinguish a tensor description from a prediction rule. A small number of profiles reproduced much of the average pattern across cell types. A gene-specific mean within each type was nevertheless hard to improve on for an unseen donor. The distinction becomes particularly important when a study supplies thousands of cells but only a few independent individuals. More cells can sharpen a measurement within a person. They cannot establish how that measurement will vary in other people.
+
+The two model classes impose different kinds of sharing. CP is economical when a source has a recognisable profile in each mode. A Tucker core can represent interactions that would require many such products. Even for a fixed CP model, a single-mode unfolding can give a misleading indication of what is achievable. In the crossed example the single-mode bound vanishes at half the required count when there are two levels per label. At $m$ levels the discrepancy grows to a factor of $m$. Multiple cuts offer an inexpensive check in small arrays, although full decompositions of large balanced unfoldings can themselves be expensive.
+
+We recommend specifying the baseline, observation law and prediction unit first. Examine whether the ceiling binds and whether a change of initialisation materially changes the profiles. If a scientific interpretation depends on individual components, examine their reproducibility under refitting and their correspondence to measured quantities. Independent confirmation is most useful when one can state precisely what may change under the null. For responses sharing unmodelled biological or technical effects, the first priority is a credible joint observation law.
+
+Several limits remain. A white Gaussian envelope can be loose. An empirical threshold can depend on the optimiser. The participation adjustment is a pragmatic response to uneven precision, and opportunities to estimate noise are limited for short or highly structured modes. A useful next step would be to derive sharper likelihood bounds for arrays with observation masks and correlated errors. The ratio construction can use any such bound that holds over the full null family.
+
+\subsection*{Software and reproducibility}
+
+The \href{https://github.com/tomwenseleers/autoGTF}{\pkg\ repository} provides the R package, scripts, numerical results and figure sources. The \href{https://tomwenseleers.github.io/autoGTF/}{online documentation} includes executable examples for fitting and independent validation. The analyses of interferon response, crossed arrays and independent replicate experiments use version 0.3.0. The archive identifies the source of each input and the simulations used to check the fitting paths.
+
+\acks{OpenAI Codex and Google Gemini assisted with software development, benchmark scripts, documentation and preparation of the manuscript.}
+% The corresponding author should provide the funding and competing-interest
+% declarations at submission. No publication or editorial metadata are inferred.

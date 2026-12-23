@@ -1,0 +1,66 @@
+url: https://tomwenseleers.github.io/autoGTF/
+title: autoGTF
+llm-docs: false
+repo:
+  url:
+    home: https://github.com/tomwenseleers/autoGTF/
+    source: https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF/
+    issue: https://github.com/tomwenseleers/autoGTF/issues
+    user: https://github.com/
+destination: ../docs
+home:
+  title: "autoGTF — Generalised tensor factorisation with automatic rank selection"
+  description: >-
+    Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.
+template:
+  bootstrap: 5
+  math-rendering: katex
+  theme: github-dark
+  bslib:
+    bg: "#fcfdfe"
+    fg: "#0f2537"
+    primary: "#00798c"
+    secondary: "#e6eff3"
+    base_font: "system-ui"
+    heading_font: "system-ui"
+    code_font: "Consolas"
+    border-radius: 0.55rem
+    navbar-bg: "#0b1d2e"
+    navbar-dark-color: "#e2f1f6"
+navbar:
+  bg: dark
+  type: dark
+  structure:
+    left: [examples, theory, benchmarks, validation, reference, news]
+    right: [search, github]
+  components:
+    validation:
+      text: Inference
+      href: articles/validation.html
+    examples:
+      text: Examples
+      href: articles/examples.html
+    theory:
+      text: Theory & Complexity
+      href: articles/theory.html
+    benchmarks:
+      text: Benchmarks
+      href: articles/benchmarks.html
+reference:
+- title: Core Unified Tensor Factorisation Engine
+  desc: Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, Bregman NTF, and ordered 3-way PARAFAC with automatic rank selection.
+  contents:
+  - gtf
+  - gtf_nb
+  - predict.autoGTF
+  - print.autoGTF
+  - summary.autoGTF
+- title: Random-Tensor Calibration & Independent Validation
+  desc: Evaluate Sudakov-Fernique / Fisher-information component penalties, run OpenMP white-tensor Monte Carlo calibration, and test fitted components on held-out tensors.
+  contents:
+  - tensor_component_price
+  - tensor_noise_edge
+  - tensor_prediction_threshold
+  - validate_terms
+  - validate_rank
+  - cp_error_bound

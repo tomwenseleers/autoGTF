@@ -1,10 +1,10 @@
 # Benchmark 1: White-tensor injective norm edge vs Sudakov-Fernique / Borell-TIS
 # and null false-positive calibration across orders M = 2, 3, 4 and 5 criteria.
-library(bestrankGTF)
+library(autoGTF)
 set.seed(1001)
-dir.create("C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results",
+dir.create("benchmarks/results",
            recursive = TRUE, showWarnings = FALSE)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results"
+res_dir <- "benchmarks/results"
 
 shapes <- list(
   c(30L, 30L),
@@ -51,11 +51,11 @@ for (dims in fp_shapes) {
   res <- replicate(nrep, {
     E <- array(rnorm(prod(dims)), dim = dims)
     c(
-      prediction = bestrankGTF(E, ic = "prediction", dispersion = 1, max_rank = 4L)$k > 0L,
-      support_analytic = bestrankGTF(E, ic = "support", dispersion = 1, max_rank = 4L)$k > 0L,
-      support_mc = bestrankGTF(E, ic = "support", dispersion = 1, null_draws = 39L, max_rank = 4L)$k > 0L,
-      bic = bestrankGTF(E, ic = "bic", dispersion = 1, max_rank = 4L)$k > 0L,
-      chen_li = bestrankGTF(E, ic = "chen_li", dispersion = 1, max_rank = 4L)$k > 0L
+      prediction = gtf(E, ic = "prediction", dispersion = 1, max_rank = 4L)$k > 0L,
+      support_analytic = gtf(E, ic = "support", dispersion = 1, max_rank = 4L)$k > 0L,
+      support_mc = gtf(E, ic = "support", dispersion = 1, null_draws = 39L, max_rank = 4L)$k > 0L,
+      bic = gtf(E, ic = "bic", dispersion = 1, max_rank = 4L)$k > 0L,
+      chen_li = gtf(E, ic = "chen_li", dispersion = 1, max_rank = 4L)$k > 0L
     )
   })
   for (crit in rownames(res)) {

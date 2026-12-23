@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "autoGTF - Generalised tensor factorisation with automatic rank selection",
+  author  = person("Tom", "Wenseleers"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoGTF/"
+)

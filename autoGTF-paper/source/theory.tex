@@ -1,0 +1,78 @@
+\section{A finite-sample reference for the first product}
+\label{app:noise}
+
+\begin{theorem}
+For a rectangular array $Z$ of independent standard normal variables,
+$\E\norm{Z}_\sigma\leq\sum_m\sqrt{n_m}$, and Equation~\eqref{eq:bound} holds. For a prespecified collection of product spaces $H$, let $a_m(H)$ be their mode dimensions. If $\sum_H\exp(-L_H)\leq1$, the probability that a single product in any of these spaces improves the scaled squared error over the true baseline by more than its charge in Equation~\eqref{eq:detect} is at most $\alpha$.
+\end{theorem}
+
+\begin{proof}
+Index the process by tuples $u$ of unit vectors and define
+\[
+  X_u=\langle Z,\bigotimes_m u^{(m)}\rangle,\qquad
+  Y_u=\sum_m\langle g_m,u^{(m)}\rangle ,
+\]
+where $g_m$ are independent standard Gaussian vectors of lengths $n_m$. For two tuples write $b_m=\langle u^{(m)},v^{(m)}\rangle$. Then
+\[
+ \E(X_u-X_v)^2=2\left(1-\prod_m b_m\right)
+       \leq 2\sum_m(1-b_m)=\E(Y_u-Y_v)^2 .
+\]
+Indeed $1-xy\leq(1-x)+(1-y)$ for $x,y\leq1$, since $(1-x)(1-y)\geq0$. Apply this successively to partial products in $[-1,1]$. The Sudakov--Fernique comparison for centred Gaussian processes gives $\E\sup_u X_u\leq\E\sup_u Y_u$ \citep{versh}. One may first compare on finite grids and then use continuity and compactness. Reversing the sign of one factor means the first supremum is $\norm{Z}_\sigma$. The second is $\sum_m\norm{g_m}_2$, whose expectation is bounded by the stated sum by Jensen's inequality.
+
+For any arrays $Z,Z'$ the difference in suprema in absolute value is at most $\norm{Z-Z'}_F$ by Cauchy--Schwarz. Gaussian concentration for a function with Lipschitz constant one gives a tail of at most $\exp(-t^2/2)$ at $t>0$ above its expectation. Taking $t=\sqrt{2\log(1/\gamma)}$ proves Equation~\eqref{eq:bound}.
+
+Projection onto a fixed product of orthonormal bases gives independent standard normals in the corresponding coordinates. Apply the result to each space with $\gamma_H=\alpha e^{-L_H}$, square the thresholds and take a union bound. The best single-product gain is the squared projection maximum, which proves the assertion. Restrictions such as nonnegative coefficients can only reduce the maximum.
+\end{proof}
+
+Equivalently, if all signals belong to the baseline model and the baseline used for subtraction is known, this is a family-wise statement about the first scan. It need not survive a change from the true baseline to a data-adaptive residual. The generalisation to projected subspaces requires fixed orthogonal projections with the stated product form.
+
+\subsection{Simulation and the statistic being calibrated}
+
+For \code{tensor\_noise\_edge} the numerical alternative simulates $B$ independent standard normal arrays and computes the largest squared projection found by a finite number of alternating searches on each. Let the ordered results be $V_{(1)},\ldots,V_{(B)}$. The upper reference is $V_{(j)}$ with $j=\lceil(1-\alpha)(B+1)\rceil$. At least $1/\alpha-1$ simulations are needed to define this order statistic. The output also reports their median.
+
+For a new statistic exchangeable with these $B$ values, the probability of strictly exceeding the reference is at most $(B+1-j)/(B+1)$ by uniform ranks, with ties only reducing this probability \citep{dufour}. This argument would require the same statistic on data and simulations, including the distribution of any random starts. The general CP search has additional starts, joint refits and optional estimated parameters. Its empirical option is a calibration by analogy. In particular a finite-start noise search can underestimate the tail of the global supremum.
+
+\section{The crossing of the prediction criterion}
+\label{app:price}
+
+\begin{proposition}
+For fixed positive mode dimensions $a_m$, at least two modes and a fixed charge $L\geq0$, put $A=d+2L$. With $\Qp$ as in Equation~\eqref{eq:prediction},
+\[
+ 2(d+L)\leq\Qp(S)\leq 2(E_0+L).
+\]
+There is a unique solution of $S=\Qp(S)$, namely
+\[
+       \tau_*=\frac{A+\sqrt{A^2+3R^2}}2,\qquad
+       S_*=2(d+L)+R^2/\tau_* > E_0 .
+\]
+\end{proposition}
+
+\begin{proof}
+The cross term $R=2\sum_{m<l}\sqrt{a_ma_l}$ is positive. For $S\leq E_0$ we have $\tau=R/2$ and $\Qp=2(E_0+L)$. For $S>E_0$, $\tau$ increases strictly to infinity. Thus the stated bounds hold, $S-\Qp(S)$ is strictly increasing, and it changes sign above $E_0$. In this region $S-d=\tau+R^2/(4\tau)$ by inversion. At the crossing, substitution gives $\tau^2-A\tau-3R^2/4=0$. The positive root proves the formula.
+\end{proof}
+
+For two modes of lengths $a\leq b$ with $L=0$, substituting $R=2\sqrt{ab}$, $d=a+b$ and $\beta=a/b$ gives
+\[
+ \frac{S_*}{b}=2(1+\beta)+
+ \frac{8\beta}{1+\beta+\sqrt{(1+\beta)^2+12\beta}} .
+\]
+This is the squared hard threshold in units of $b\sigma^2$ of \citet{gd}. At $\beta=1$ the result is $16/3$. Its risk interpretation assumes the corresponding matrix model and unshrunk singular values. The proof of a scalar crossing does not establish a rule for refitting nonorthogonal products or a risk optimum at higher order.
+
+For example, the stronger proposed lower bound $\Qp\geq d+E_0$ at $L=0$ would fail whenever $E_0>d$ and the strength is sufficiently large, since the limit is $2d$. Taking $(2,2,2,2)$ and $S=100$ gives $16+576/\{(92+\sqrt{92^2-576})/2\}<40$. The function \code{tensor\_prediction\_threshold} evaluates the crossing at fixed dimensions. The accompanying script checks it numerically for orders two through eight and three values of $L$.
+
+\section{Unfoldings, approximation and rank}
+\label{app:unfold}
+
+\begin{proposition}
+Let $T$ be a complete array. The expression $L_r(T)$ in Equation~\eqref{eq:tail} bounds from below the squared distance to the set of real CP rank at most $r$ and to its closure. If the measured array is $T+\sigma Z$ with $Z$ as in Appendix~\ref{app:noise}, the maximum count from Equation~\eqref{eq:ranklower} exceeds $\rank_{\rm CP}(T)$ with probability at most $\alpha$.
+\end{proposition}
+
+\begin{proof}
+At a cut $A$, an outer product unfolds to $uv^\top$ with $u$ the product of the vectors in $A$ and $v$ the product of the remaining vectors, in the chosen order. Unfolding permutes the entries and preserves Frobenius distance. The matrix approximation theorem of \citet{ey} now proves the deterministic inequality separately for every cut. It extends to the closure by continuity of distance to a fixed array.
+
+Let $k=\rank_{\rm CP}(T)$. At cut $A$ the $(k+1)$st singular value of the noisy unfolding is bounded by the operator norm of $\sigma Z_A$ by the singular-value perturbation inequality. When $k$ reaches the smaller dimension, take the next singular value to be zero. The matrix case of Equation~\eqref{eq:bound} makes the probability of exceeding $t_A$ at most $\alpha/J$. Take a union bound over the $J$ cuts.
+\end{proof}
+
+The confidence bound requires prespecified cuts or simultaneous protection of a class containing every cut searched. For the residual inequality any nonempty collection gives a pointwise lower bound. The implementation uses each cut once up to complementation. By default it uses all cuts through order four and singleton cuts plus a greedily balanced cut for higher orders. There are $2^{M-1}-1$ distinct cuts for $M$ modes, so enumerating them is unattractive at high order.
+
+In Equation~\eqref{eq:crossed}, the cuts $12\mid34$ and $14\mid23$ give permutation matrices times $a$. The cut $13\mid24$ gives $a\,\mathrm{vec}(I_m)\mathrm{vec}(I_m)^\top$. Each single-mode unfolding has orthogonal rows with $m$ entries of value $a$ per row. Its tail is therefore $ma^2(m-r)_+$, where $x_+=\max(x,0)$. The exact CP tail is $a^2(m^2-r)_+$. For signed products these distances are invariant under separate orthogonal transformations, since both the transformations and their inverses take products to products and preserve norms. Rotating a nonnegative vector can violate its sign constraint, so this last argument applies only to the signed stress tests.

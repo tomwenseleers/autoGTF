@@ -1,0 +1,209 @@
+\section{Interferon responses in paired blood samples}
+\label{sec:ifn}
+
+\subsection{From individual cells to paired measurements}
+
+We used the droplet single-cell RNA sequencing study of \citet{kang}. Blood mononuclear cells from eight people with lupus were assayed under control conditions and after six hours of stimulation with interferon beta. We used the counts and annotations distributed with the \code{muscData} collection \citep{crowell}, accession GSE96583, ExperimentHub record EH2259. The analysis asks how the response varies within this experiment. Comparisons with healthy individuals would require a different design.
+
+We retained cells called singlets with assigned donor, condition and cell type. Requiring at least 15 cells in every donor--condition combination retained six cell types and 23,981 cells. The retained types were CD14-positive and FCGR3A-positive monocytes, B cells, CD4 and CD8 T cells, and natural killer (NK) cells. Dendritic cells and megakaryocytes fell below the minimum. We treat the supplied annotations as given throughout. Uncertainty in demultiplexing and cell classification is therefore outside the evaluation.
+
+Within each donor, cell type and condition we split the cells randomly into two equal parts, omitting one random cell when the count was odd. This yielded two groups of 11,968 cells each. Summing the unique molecular identifier counts over all cells of a given stratum gives a \emph{pseudobulk} profile. Within a group let $C_{ijlc}$ be the count for gene $i$, donor $j$, cell type $l$ and condition $c$, where $c=1$ denotes stimulation and $c=0$ control. Let $L_{jlc}$ be the total count over \emph{all} genes. Our response was
+\begin{equation}
+ Y_{ijl}=\log_2\left(10+\frac{10^6 C_{ijl1}}{L_{jl1}}\right)
+        -\log_2\left(10+\frac{10^6 C_{ijl0}}{L_{jl0}}\right).
+ \label{eq:pseudobulk}
+\end{equation}
+The addition of ten counts per million limits the effect of small denominators and zeros. A unit change is a doubling of the shifted expression measure. Low counts can make this materially different from doubling an underlying expression rate.
+
+We retained the 1,000 genes with the largest pooled molecule counts in the training data, combining both conditions. This step favours abundant genes and defines the prediction target. It does not rank genes by their treatment contrasts. The fitted array contained $1{,}000\times8\times6=48{,}000$ entries. Each was given the same weight. Total molecules per training profile ranged from 7,193 to 919,956 in the first split. A common error variance is a working approximation, particularly for rare cell types.
+
+\subsection{Which responses recur?}
+
+In the first split the prediction criterion selected 13 CP terms and detection selected 16, with a ceiling of 24. Increasing the ceiling to 36 gave the same answers. With the ceiling set to 12, both fits stopped at 12. The Tucker screens selected 13 gene, three donor and four cell-type directions. The feasible core had dimensions $(12,3,4)$. A twelve-dimensional gene subspace in this model has a different interpretation from twelve CP products. Each gene direction can use a separate combination of the three donor and four cell-type directions.
+
+Figure~\ref{fig:ifn} shows the twelve genes with the largest positive response averaged over donors and cell types in the training prediction fit. We then used the same ordering in the other cells. The fitted average for \emph{IFIT1} was 6.29 and the corresponding observed average in the second group was 6.76. For \emph{CXCL10} the two averages were 6.11 and 6.14, yet its response varied considerably more by cell type. The range of the six observed type averages was 4.81 for \emph{CXCL10} and 1.37 for \emph{IFIT1}. Both genes had positive observed contrasts in all 48 donor--type combinations of the second group.
+
+\begin{figure}[tb]
+\centering
+\fig{interferon.pdf}
+\caption{A paired response can be reproducible on average and difficult to predict in a particular donor. (A) Average log contrasts from Equation~\eqref{eq:pseudobulk} across the eight donors. Genes are ordered using training predictions only. The first two columns of each block represent two monocyte populations. (B) Error on a disjoint set of cells in the same donors, by cell type. (C) Comparison of training and validation designs. Leaving one donor out averages the fitted profiles over the remaining seven donors. RMSE denotes root mean squared error.}
+\label{fig:ifn}
+\end{figure}
+
+A high correlation of gene averages does not ensure accurate prediction for each donor. For CD14-positive monocytes the correlation across genes between the fitted donor average and the second-group average was 0.990. The root mean squared error over individual gene--donor pairs was 0.507. For CD8 T cells the correlation was 0.806, yet the error was 1.815, worse than predicting no change (1.635). The number of available singlets in the smallest stratum was 126 for the former type and 15 for the latter. The contrast between these results motivates a direct comparison with simpler predictors.
+
+\subsection{Which unit is held out?}
+
+In the first evaluation we repeated the within-stratum split twelve times. This estimates sensitivity to sampling more cells from the \emph{same} people. The prediction fits retained 13 to 15 terms, detection retained 16 or 17, and each fitted Tucker core had dimensions $(12,3,4)$. In the second evaluation we fixed the first partition and left out each donor in turn. We used only the training halves of the other seven donors to select genes and fit the model. The score for the excluded donor is unknown. We therefore predicted the donor average of the fitted profiles and scored that prediction on the excluded donor's second half. This is a more demanding biological separation, but it also removes the need to estimate an individual donor effect.
+
+We included three simple baselines. Predict zero for every entry, predict one mean response per gene, or predict one mean per gene and cell type. A further CP fit used the average training variance between donors within each gene--type combination as the noise variance. In this analysis we averaged its fitted profiles over training donors even for the within-donor exercise. This targets a shared response and assesses sensitivity to a change in the noise model. In the first split its working variance was 0.773, compared with a spectral estimate of 0.416 for the usual CP fit. It retained eight terms.
+
+\begin{table}[tb]
+\centering
+\caption{Prediction error for paired expression contrasts in log-base-two units. We report the square root of the mean of the split-specific mean squared errors, giving equal weight to splits. The last column counts individual donors for which error was lower than for the gene-by-type mean. Dashes indicate an unavailable comparison or the reference itself.}
+\label{tab:ifn}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Predictor & New cells & New donor & Donors improved\\
+\midrule
+No change & 1.4455 & 1.4582 & 0/8\\
+Mean by gene & 0.9804 & 0.9954 & 1/8\\
+Mean by gene and type & 0.9282 & 0.9533 & ---\\
+CP, shared response & 0.9315 & 0.9554 & 3/8\\
+CP, prediction & 1.1368 & 0.9550 & 3/8\\
+CP, detection & 1.1538 & 0.9544 & 2/8\\
+Tucker, prediction & 1.1010 & 0.9580 & 2/8\\
+Unsmoothed training contrasts & 1.2149 & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gene-by-type average had the smallest overall error in both exercises (Table~\ref{tab:ifn}). The advantage over a single gene mean shows the value of retaining cell type. Estimating donor-specific variation was harder. The apparent improvement of several CP predictions when moving to the second column comes partly from averaging away their fitted donor fluctuations. With seven donors to train on, all four low-dimensional predictions were close to the type average on a new donor. The small differences do not establish an ordering for a larger population.
+
+Performance also depended on the measured panel. In the first split, using 500 genes instead of 1,000 gave 13 and 14 products for prediction and detection. Using 2,000 gave 12 and 16. The absolute errors across these panels refer to different response sets. They should not be used to select the panel with the smallest apparent error.
+
+This example deliberately keeps inference separate from prediction. Splitting cells within a donor leaves shared biological conditions and subject effects. The normalised expression changes within a profile share a denominator and may have correlated errors. The eight donor folds also have overlapping training sets. We report paired errors and directions of change without applying an independent-entry likelihood test to these measurements.
+
+\section{An exact test case for tensor fitting}
+\label{sec:crossed}
+
+\subsection{A pattern that can look one-dimensional or four-dimensional}
+
+Suppose the first two modes of a four-way table describe two labels on an object. The last two modes describe those labels on a second object. Give a pair a positive score $a$ if both labels agree and zero otherwise. With $m$ possible values for each label, the table is
+\begin{equation}
+            T_{ijkl}=a\,\ind\{i=k\}\ind\{j=l\}.
+            \label{eq:crossed}
+\end{equation}
+We adapt this construction from the discussion of shared information in \citet[Sections 12.7--12.8 and 13.2]{feng}. That work studies another approximation class involving two branches. Here we fit sums of outer products over individual modes. The error curve below follows from ordinary matrix rank.
+
+Put the first two labels on the rows and the second two on the columns. The resulting matrix is $a$ times the identity of size $m^2$. If instead we group matching labels on the same side, the result is one column vector of match indicators times another, scaled by $a$. Figure~\ref{fig:crossed} shows both representations. The table is unchanged. The two cuts differ in what one product in the resulting matrix can express.
+
+Every cut isolating a single mode has rank $m$. The identity cut has $m^2$ singular values equal to $a$ and forces a CP rank of at least $m^2$. Exactly $m^2$ coordinate products suffice, one for each pair of labels. Keeping any $r$ of them gives a squared residual of $a^2(m^2-r)$ for $0\leq r\leq m^2$. This attains the lower bound in Equation~\eqref{eq:tail}. Since the coordinate products are nonnegative, the same error curve holds when all factors must be nonnegative.
+
+\begin{figure}[tb]
+\centering
+\fig{crossed.pdf}
+\caption{The same sixteen entries under three matrix arrangements. (A--C) With $m=2$, each pair label is written as two digits. Coloured entries equal ten and the others are zero. (D) The strongest bound across all cuts is exact. Open circles on the solid line show the fitted residual at each positive cap. Single-mode bounds vanish too soon. (E) Difference from the minimum penalised objective for three pairings, each with and without orthogonal rotations, at each mode size. Segments join two solver settings. Values below $10^{-13}$ appear at that floor. The dotted line marks $10^{-6}$.}
+\label{fig:crossed}
+\end{figure}
+
+\subsection{Checking rank and numerical precision separately}
+
+For dense signed CP with a fixed zero baseline, unit dispersion and the analytic detection penalty, every product costs the same amount $\lambda$. With $a=10$, $m=2$ and $\alpha=0.05$, $\lambda=65.685$ to three decimals. The best criterion at a given count $r$ is therefore $100(4-r)+\lambda r$. Each added product improves the criterion up to four terms. At ceilings one through four, \code{gtf} selected the ceiling and returned residuals 300, 200, 100 and zero. These values distinguish an insufficient ceiling from an optimisation failure.
+
+We next tested all three pairings of four modes at sizes two, three and four, using $a=20$. We repeated each with orthogonally rotated profiles. Orthogonal transformations in the separate modes preserve the Euclidean norms and the rank of the signed products. The exact minimum therefore remains known. With default settings all 18 fits selected the correct component count, but only 11 reached the optimum to absolute tolerance $10^{-6}$. The largest objective gap was 0.0114. Allowing 150 refit sweeps and setting the stopping tolerance to $10^{-12}$ reduced the largest gap to $6.2\times10^{-8}$. These 18 structured problems are numerical checks. They say little about the frequency of local optima on arbitrary data.
+
+For this example the following R code compares an algorithmic result with a deterministic bound, without a probability model for the table.
+\begin{verbatim}
+library(autoGTF)
+y <- array(10 * diag(4), rep(2L, 4L))
+single <- cp_error_bound(y, 0:4, cuts = as.list(1:4))
+all_cuts <- cp_error_bound(y, 0:4)
+set.seed(20261222)
+fit <- gtf(y, ic = "support", dispersion = 1, max_rank = 3)
+c(fitted = sum((y - predict(fit))^2),
+  bound = all_cuts$rss_lower[all_cuts$rank == fit$k])
+\end{verbatim}
+
+\subsection{When no best approximation exists}
+\label{sec:border}
+
+Let $x=(1,0)^\top$ and $z=(0,1)^\top$. Consider the sequence of three-mode tensors
+\[
+  W_t=\frac{(x+tz)\otimes(x+tz)\otimes(x+tz)-x\otimes x\otimes x}{t},
+  \qquad t>0 .
+\]
+Each has at most two products. As $t$ approaches zero the terms involving two or three copies of $z$ vanish, leaving
+\[
+             W=z\otimes x\otimes x+x\otimes z\otimes x+x\otimes x\otimes z .
+\]
+The three products in this last expression are necessary. To see why, slice along the first mode. The span of the two remaining matrices consists of matrices of the form
+$\left(\begin{smallmatrix}a&b\\b&0\end{smallmatrix}\right)$.
+The determinant is $-b^2$, so there is just one rank-one direction. Two CP terms would need two independent rank-one matrices spanning the slices, a contradiction.
+
+Thus $W$ has CP rank three and \emph{border rank} two, the smallest count allowing arbitrarily accurate approximation. Its rank-two squared error has infimum zero but no minimiser \citep{desilva}. All its matrix unfoldings have rank two. This explains both the limits of the unfolding diagnostic and the use of a supremum in a composite likelihood. For complete nonnegative data under squared loss, nonnegative CP approximation does attain its optimum \citep{lim}. Missing entries, free baselines and boundary optima of other likelihoods need separate arguments.
+
+\section{Experiments with known signals}
+\label{sec:experiments}
+
+We used constructed arrays to separate four questions that are difficult to resolve in expression data. How often does the search fit a component to noise alone? How much does support information help? How well does the fit predict unobserved values? How much signal is required for independent confirmation? Each question has a different reference quantity. In particular, recovering the number used to generate a simulation says little about the individual profiles unless these too are checked.
+
+\subsection{Noise and weak signals}
+
+We first generated 60 Gaussian noise arrays for each of nine shapes, from matrices through four-way arrays. For each array we searched for one product by alternating least squares with ten starts. Across shapes the sample means of the largest projections ranged from 0.81 to 0.96 times $\sum_m\sqrt{n_m}$. The observed 95th percentiles ranged from 0.72 to 0.84 times the right-hand threshold of Equation~\eqref{eq:bound}. Both conservatism of the bound and incomplete numerical optimisation can contribute to these differences.
+
+In a separate experiment we applied the fitting rules to 30 white-noise arrays per shape for four shapes. The prediction criterion and analytic detection criterion returned zero terms on all 120 arrays. Replacing the detection threshold by an empirical quantile from 39 simulated arrays gave respectively zero, two, one and one fits with at least one product. The empirical option uses the numerical search described in Appendix~\ref{app:noise}. These small counts give only a coarse view of its error rate.
+
+\begin{figure}[tb]
+\centering
+\fig{fig1_edge_and_snr.pdf}
+\caption{Numerical checks in Gaussian noise. (a) Simulated projections, a bound on the expectation and an upper tail bound. (b) Percentage of pure-noise arrays assigned a positive count. The CL extension is our multiway adaptation of a matrix penalty. (c) Percentage selecting exactly the generating count, which is zero at the origin and three elsewhere. Five methods use 15 runs per amplitude and cross-validation (CV) uses the first eight. (d) Relative improvement over estimating the zero array for three sparse components. The vertical line gives the reference amplitude $\sum_m\sqrt{n_m}$ for dense noise.}
+\label{fig:noise}
+\end{figure}
+
+For comparison we used two penalties based on counts of dimensions. The Bayesian information criterion (BIC) implementation charges $\{\sum_m n_m-(M-1)\}\log N$ per unrestricted dense term. We also extended the matrix proposal of \citet{chen} by charging $n_{\max}\log(N/n_{\max})$, where $n_{\max}$ is the largest mode length. These are comparison rules. The latter is our extension to tensors, outside the setting of the original paper. It selected a positive count for 23 of 30 noise matrices of size $25\times25$, all 30 arrays of size $18\times20\times22$, none of size $10\times25\times40$ and all 30 four-way arrays of side ten. The difference between the two three-way shapes illustrates the sensitivity to aspect ratio.
+
+For signals we added three independent products with normalised Gaussian profiles and amplitudes $(1.15,1,0.85)d_0$ to standard Gaussian noise on a $20\times22\times24$ array. The automatic methods used a maximum of seven products and estimated dispersion. We included three-fold cross-validation over entries with candidate counts zero to six, using a shorter fixed-count coordinate fit and a full-data refit. Thus differences include effects of initialisation and optimisation. Cross-validation was run on only the first eight of the 15 replicates per level.
+
+At $d_0=14$ the numerical detection rule selected three products in 14 of 15 replicates. The prediction rule did so twice and the analytic detection rule once. Their respective mean squared errors against the noiseless signal were 0.0254, 0.0322 and 0.0367. Cross-validation selected three in one of eight replicates and gave mean squared error 0.0384. At $d_0=22$ the two detection rules, prediction and cross-validation all selected three every time. BIC selected on average 1.13 at that strength. These results illustrate the potential cost in power of a conservative upper bound (Figure~\ref{fig:noise}).
+
+\subsection{When the signal is localised}
+
+We placed three equal-amplitude products in $24\times50\times50$ arrays. In each of the last two modes we chose six active positions at random for each component. The first mode remained dense. Given the active positions, we sampled Gaussian entries and normalised the columns. We compared the same prediction criterion with sparsity enabled or disabled in the last two modes.
+
+At amplitude 17, the sparse fit selected all three terms in eleven of twelve runs and the dense fit in none. The average of $1-\norm{T-\widehat T}_F^2/\norm{T}_F^2$ was 0.811 and 0.052 respectively, where $T$ is the generating array. At amplitude 30 both fits always selected three terms, yet the same measure was 0.952 and 0.844. Restricting the profiles therefore mattered even after the counts agreed. These comparisons concern the recovery of the signal array. Neither the number of terms nor this error measure tests equality of the estimated and true sets of active entries.
+
+In a separate Tucker experiment we used arrays of size $25\times20\times30$ with orthonormal factor columns and a core of dimensions $(3,2,4)$ containing six nonzero entries between 30 and 42. For each of 20 replicates, both spectral criteria recovered the three dimensions with additive unit Gaussian noise. Both returned zero dimensions on 20 null arrays. These deliberately strong signals check the multilinear path in a regime where the different ranks are well separated.
+
+\subsection{Different observation laws and missing data}
+
+We fitted twelve generating configurations covering third- and fourth-order signed Gaussian signals, centring, count and binary models, positive continuous responses and nonnegative mixtures. The prediction rule returned the baseline in all 72 null runs. It returned the generating count in 143 of 144 signal runs. The exception was one Bernoulli fit. These configurations used large signals chosen to exercise each fitting path. Near-threshold performance should be judged separately. For instance, in the Gaussian study above most prediction fits at $d_0=14$ missed the generating count.
+
+For completion we generated three-product arrays of side 22 with three observation models. We hid a uniform sample of positions and compared the estimate with the noiseless target at just those positions. For a target vector $t$ and predictions $\widehat t$ on the evaluation set, the reported measure is $1-\sum_i(t_i-\widehat t_i)^2/\sum_i(t_i-\bar t)^2$. When no entries were hidden we evaluated on the whole array. Table~\ref{tab:completion} uses a different response scale for the log-rate model, so comparisons along each row are the most informative.
+
+\begin{table}[tb]
+\centering
+\caption{Mean reconstruction score over twelve arrays per setting. All fits selected the three generating components. The first column evaluates in-sample means. Subsequent columns evaluate only the missing positions.}
+\label{tab:completion}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Target & Complete & 20\% missing & 40\% & 60\%\\
+\midrule
+Gaussian & Mean & 0.972 & 0.962 & 0.950 & 0.920\\
+Poisson, identity & Mean & 0.997 & 0.996 & 0.995 & 0.992\\
+Poisson, log & Log mean & 0.950 & 0.934 & 0.912 & 0.848\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Signals with physical profiles}
+
+Uniform masking rarely represents the missingness in fluorescence spectroscopy. Light scattered near the excitation wavelength can obscure a whole band of emission measurements. We simulated four sources with smooth excitation and emission profiles in 30 samples, on a grid of 45 emission and 30 excitation wavelengths. We added Gaussian noise of standard deviation 0.25 and masked entries at emission wavelengths up to 15 nm above excitation, or at least twice the excitation wavelength minus 15 nm. This removed 22.7\% of all positions.
+
+The nonnegative Gaussian fit selected four terms. The reconstruction score against the true intensity was 0.9992 overall and 0.9271 in the masked region. Predicting those intensities relies on the shared profiles. For example, a very narrow feature confined to an entirely unmeasured band could be missed regardless of the quality of the fit elsewhere.
+
+\begin{figure}[tb]
+\centering
+\fig{fig3_applications.pdf}
+\caption{Simulations with known chemical profiles. (a) Observed total ion counts (TIC), fitted counts and separate estimated contributions in part of a chromatographic run. (b) Fitted abundances versus the generating values, matched to the simulated compounds after fitting. (c) Fluorescence measurements for one sample, with a mask shared by all samples. (d) Generating and fitted emission profiles. The close overlap is expected at the signal strengths used here.}
+\label{fig:applications}
+\end{figure}
+
+For a second simulation, 60 components contributed to count measurements in 12 samples, 1,200 scans and 100 mass channels. Each had a local, asymmetric time profile and a spectrum with five to ten active channels. Twelve peak locations lay five scans from a primary peak. We sampled Poisson counts with additive background 0.5. The ordered fit used two proposal rounds and a window radius of 16 scans. It selected 60 products (Figure~\ref{fig:applications}).
+
+To check individual sources, we matched each generating profile to the unused fitted term with the largest product of time and spectral cosines. The cosine of two unit profiles is their inner product. We accepted a match only when the time cosine exceeded 0.7 and the spectral cosine exceeded 0.8. All 60 passed this greedy one-to-one comparison. The mean spectral cosine was 0.99999 and the mean within-compound correlation of abundances was 0.99985. The simulation assumes that a source has the same elution time and spectrum across samples. These results cannot establish separation under drift or large changes in peak shape.
+
+\subsection{The cost of estimating a validation prediction}
+
+For a final experiment we used independent training and validation measurements of a single product on a $5\times6\times4$ grid. The three profiles were proportional to $(\sin i)_{i=1}^5$, $(\cos j)_{j=1}^6$ and $(l)_{l=1}^4$, normalised separately. We varied its amplitude from zero to twelve. Training used one array or the mean of sixteen independent arrays, with noise variance one or $1/16$, respectively. The validation noise variance was always one. The training fit could select zero or one component.
+
+We tested the two caps $r=0,1$ together with equal weights and 5\% family-wise control, using either the known validation variance or an unknown null variance. Each hypothesis therefore required an e-value of at least 40. We repeated the complete procedure 400 times per setting using common random numbers across signal strengths. The prediction supplied to the numerator included the possibility of a fitted zero array.
+
+\begin{figure}[tb]
+\centering
+\fig{independent-arrays.pdf}
+\caption{How often a signal was fitted and independently confirmed. Each point summarises 400 simulations. The dotted line shows selection of one product on training data. The other lines show rejection of rank zero on an independent measurement with the same underlying signal. The variance in the alternative density is one in both cases.}
+\label{fig:power}
+\end{figure}
+
+At amplitude five the single-array training fit retained a component in 39 runs, and the rank-zero null was rejected in twelve runs for known variance and seven for unknown variance. Averaging sixteen arrays led to 400 fitted components in 400 runs, with 373 and 359 rejections respectively (Figure~\ref{fig:power}). No run rejected the true cap of one. In an additional comparison the validation array contained only noise, even when training used signal. The largest observed frequency of any rejection was two in 400. These are power and implementation checks. The finite-sample error claim follows from the likelihood argument and its assumptions.

@@ -1,0 +1,40 @@
+test_that("independent Tucker screens are reduced to feasible core dimensions", {
+    # Y has four orthogonal rows. Capping the other modes at one leaves
+    # only a single column for the first unfolding of the fitted core.
+    y <- array(20*diag(4),c(4,2,2))
+    for (perm in list(1:3, c(2,1,3), c(3,2,1))) {
+        d <- aperm(y, perm)
+        fit <- gtf(d,model="tucker",dispersion=1,max_rank=c(4L,1L,1L)[perm])
+        expect_equal(fit$unfolding_ranks,c(4,1,1)[perm])
+        expect_equal(fit$ranks,c(1,1,1))
+        expect_equal(dim(fit$core),fit$ranks)
+        expect_equal(dim(predict(fit)),dim(d))
+        expect_true(fit$cap_reached)
+        expect_output(print(fit),"Separate unfolding screens")
+    }
+    fit <- gtf(array(0,c(4,2,2)),model="tucker",dispersion=1)
+    expect_equal(fit$unfolding_ranks,c(0,0,0))
+    expect_equal(fit$ranks,c(0,0,0))
+})
+
+test_that("invalid tensor calibration and starting values fail before fitting", {
+    expect_error(tensor_noise_edge(c(2,3),draws=5,alpha=.05),"draws")
+    expect_error(tensor_noise_edge(c(2.5,3)),"integer")
+    expect_error(tensor_noise_edge(c(2,3),n_starts=0))
+    expect_error(tensor_noise_edge(c(2,3),draws=-1))
+    expect_error(tensor_component_price(2,4))
+    expect_error(tensor_component_price(c(3,4),1:3,code=1:2))
+    expect_error(tensor_component_price(c(3,4),1:3,fractions=c(.5,.4,.9)))
+    y <- array(1:8,c(2,2,2))
+    expect_error(gtf(y,max_rank=c(1,2)))
+    expect_error(gtf(y,model="tucker",max_rank=-2))
+    expect_error(gtf(y,null_draws=1.5))
+    expect_error(gtf(y,init=list(factors=rep(list(matrix(1,2)),2))))
+    expect_error(gtf(y,init=list(factors=rep(list(matrix(1,1)),3))))
+    expect_error(gtf(y,init=list(factors=rep(list(diag(2)),3)),max_rank=1))
+    expect_error(gtf(y,init=list(factors=rep(list(diag(2)),3),d=1)))
+    expect_error(gtf(y,nonnegative=TRUE,init=list(factors=rep(list(-diag(2)),3))))
+    s <- .balanced_split(rep(2L,18))
+    expect_equal(sort(c(s$A,s$B)),1:18)
+    expect_equal(length(s$A),9)
+})

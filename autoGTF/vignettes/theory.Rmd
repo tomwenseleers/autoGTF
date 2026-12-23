@@ -1,0 +1,71 @@
+---
+title: "Theory & Complexity"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Theory & Complexity}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## 1. Unified Exponential-Family Tensor Objective
+
+Let $\mathcal{Y} \in \mathbb{R}^{n_1 \times \dots \times n_M}$ be an order-$M$ response tensor ($M \ge 2$) with observation weights $w_{i_1 \dots i_M} \ge 0$ (where $w = 0$ encodes missing `NA` entries and positive integers encode binomial trial counts). Under an exponential dispersion family with inverse link $h$, variance function $V(\mu)$, unit deviance $d(y, \mu)$, and dispersion $\phi > 0$, the CP search in `autoGTF` aims to reduce the penalised scaled deviance
+
+$$Q(\Theta) = \frac{1}{\phi} \sum_{i : w_i > 0} w_i \, d\!\bigl(\mathcal{Y}_i,\, h(\eta_i)\bigr) + \sum_{q=1}^{k} P_q.$$
+
+## 2. Finite-Sample Random-Tensor Noise Edge (Sudakov--Fernique + Borell--TIS)
+
+For an order-$M$ standard Gaussian noise tensor $\mathcal{E} \in \mathbb{R}^{n_1 \times \dots \times n_M}$, the best unconstrained rank-one component reduces the scaled deviance by the squared injective tensor norm
+
+$$\|\mathcal{E}\|_\sigma^2 = \sup_{\|u^{(1)}\|_2 = \dots = \|u^{(M)}\|_2 = 1} \left\langle \mathcal{E},\, u^{(1)} \otimes \dots \otimes u^{(M)} \right\rangle^2.$$
+
+**Proposition (Finite-Sample Tensor Noise Envelope).** *For every order $M \ge 2$, every shape $(n_1,\dots,n_M)$, and every $\alpha \in (0,1)$,*
+
+$$\mathbb{E}\|\mathcal{E}\|_\sigma \le \sum_{m=1}^{M} \sqrt{n_m}, \qquad \mathbb{P}\!\left(\|\mathcal{E}\|_\sigma \ge \sum_{m=1}^{M} \sqrt{n_m} + \sqrt{2\log(1/\alpha)}\right) \le \alpha.$$
+
+*Proof sketch.* Define $X(u) = \langle \mathcal{E}, \bigotimes_{m=1}^M u^{(m)} \rangle$ and the decoupled Gaussian process $Y(u) = \sum_{m=1}^M \langle g^{(m)}, u^{(m)} \rangle$ with independent $g^{(m)} \sim \mathcal{N}(0, I_{n_m})$. With $a_m = \langle u^{(m)}, v^{(m)} \rangle \in [-1, 1]$, induction on $M$ gives $1 - \prod_{m=1}^M a_m \le \sum_{m=1}^M (1 - a_m)$ because $(1 - P)(1 - a_M) \ge 0$ whenever $P, a_M \in [-1, 1]$. Hence $\mathbb{E}[(X(u) - X(v))^2] \le \mathbb{E}[(Y(u) - Y(v))^2]$ for all $u, v$, so Sudakov--Fernique yields $\mathbb{E}\|\mathcal{E}\|_\sigma \le \sum_{m=1}^M \mathbb{E}\|g^{(m)}\|_2 \le \sum_{m=1}^M \sqrt{n_m}$. Finally, $\mathcal{E} \mapsto \|\mathcal{E}\|_\sigma$ is $1$-Lipschitz in Frobenius norm, so the Borell--TIS inequality gives the exponential tail bound.
+
+This bound applies to the complete, independent Gaussian experiment at known scale. A finite-start alternating least-squares search on simulated noise, available through `tensor_noise_edge()`, estimates the behaviour of that search. The optimisation may stop below the global maximum. A quantile of these simulated values need not bound a different search, an estimated dispersion or an adaptive refit.
+
+## 3. What determines the price of a component?
+
+Let $a_1,\ldots,a_M$ be positive effective mode dimensions, fixed for the following calculation. Set $d=\sum a_m$, $E=(\sum\sqrt{a_m})^2$ and $R=E-d$. For a sparse mode of length $n$ and $s$ active entries we charge $\log n+\log\binom ns$. The first term specifies one of $n$ possible positive sizes. The second identifies one of the subsets of that size. The sum $C$ over sparse modes is measured in natural logarithms. A dense mode contributes zero.
+
+If the squared Fisher strength is $S$, define $g=\max(R,S-d)$ and $\tau=(g+\sqrt{g^2-R^2})/2$. The prediction price is
+
+$$ Q_{\mathrm{pred}}(S)=2(d+C)+R^2/\tau . $$
+
+Since $\tau\ge R/2$, the price is between $2(d+C)$ and $2(E+C)$. For $S\le E$ it remains at the upper endpoint. The strength has to exceed the noise envelope before it can exceed its own price. For fixed dimensions and code there is one crossing. In order two with dense factors and no code the crossing recovers the classical Gavish--Donoho hard threshold. At higher order this is a modelling choice.
+
+```{r crossing}
+library(autoGTF)
+dims <- rep(2, 4)
+s <- tensor_prediction_threshold(dims)
+tensor_component_price(dims, c(s, 100), ic = "prediction")
+```
+
+The analytic detection price is $(\sqrt E + \sqrt{2(C+\log(1/\alpha))})^2$. Effective dimensions can depend on the fitted direction and information weights. The simple white-noise argument does not calibrate all such substitutions. The [inference guide](https://tomwenseleers.github.io/autoGTF/articles/validation.html) shows how to ask a separate question with independent observations.
+
+## 4. A lower bound that can expose a difficult fit
+
+A CP term is an outer product of vectors. Put any group of modes on the rows of a matrix and all remaining modes on its columns. Each CP term becomes rank one. Thus the discarded squared singular values beyond $k$ at any such cut are a lower bound for CP squared error at rank $k$. Take the largest bound because the cuts refer to the same observations.
+
+For a crossed table $Y_{ijkl}=10\,1\{i=k\}1\{j=l\}$ with two states per mode, every single-mode unfolding has rank two. Combining the first two modes exposes a four-dimensional identity matrix times ten. Keeping any $k$ of its diagonal entries gives $k$ CP terms and attains the bound. This example adapts a table from [Feng](https://arxiv.org/abs/2612.21913) to a different approximation class.
+
+```{r cuts}
+y <- array(10 * diag(4), rep(2L, 4L))
+cp_error_bound(y, 0:4, cuts = as.list(1:4))
+cp_error_bound(y, 0:4)
+```
+
+The bound concerns complete squared error after subtracting known nuisance terms. For noisy data, `cp_rank_lower()` uses simultaneous Gaussian singular-value thresholds. A zero lower bound can be uninformative. An apparently converged CP fit may still be suboptimal.
+
+## 5. Existence and computation
+
+A sequence of signed CP terms can grow in norm and almost cancel. For order at least three, its limit can require more terms than any member of the sequence. The software's `ridge_guard` checks pairwise similarities and component energy for warning signs. It cannot certify existence or global optimality. For complete nonnegative data under squared error, nonnegative CP approximation does attain its optimum (Lim and Comon, 2009). Missing data, unrestricted intercepts or a likelihood whose optimum is at the boundary require separate analysis.
+
+On a dense array with $N$ cells, a rank-$k$ model has $k\sum n_m$ factor entries before normalisation. The main coordinate computations visit all cells and use cached products. For fixed order the work scales with $Nk$ per sweep, with additional cost for candidate starts and refits. Input masks avoid contributions from missing observations, but dense storage still scales with $N$. The Tucker path first thresholds the individual unfoldings. A core with dimensions 13 by 3 by 4 has only 12 columns in its first unfolding. The first direction count therefore cannot exceed 12. The fit records both the separate screens in `unfolding_ranks` and the feasible core dimensions in `ranks` before refining the core. Individual CP deletions are therefore defined only for the CP path.

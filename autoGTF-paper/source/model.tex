@@ -1,0 +1,115 @@
+\section{How many patterns recur across people and cell types?}
+\label{sec:intro}
+
+After stimulation with interferon, does the same group of genes respond in every immune cell type? Does a person with an unusually strong response in monocytes also respond strongly in B cells? A useful summary would tell us which genes change together, where the change occurs and how its magnitude varies among people. These three aspects of the experiment give us a way to ask what a component should mean.
+
+Consider a table of changes in expression with one entry for each gene, donor and cell type. Such a table is called a \emph{tensor} or multiway array. Each of its three indices is a \emph{mode}. A two-way array is a matrix. We can make a matrix out of the three-way table by assigning a column to every donor--cell type pair. One component of a matrix factorisation would then assign a weight to each gene and a score to each of the pairs. It could assign donor 1 twice the score of donor 2 in monocytes and half the score in B cells.
+
+A single tensor component makes a stronger assertion. Write $a_i$ for the weight of gene $i$, $b_j$ for the score of donor $j$ and $c_l$ for the score of cell type $l$. The contribution at this position is the product
+\[
+                  A_{ijl}=a_i b_j c_l .
+\]
+This construction is an \emph{outer product}, written $a\otimes b\otimes c$. Within this component, doubling a donor score doubles the contribution in every cell type. A zero value of $c_l$ switches it off throughout cell type $l$. If two groups of genes vary quite differently over donors and cell types, it can take several products to describe them.
+
+For the study of \citet{kang} we will consider 1,000 genes, eight donors and six cell types. There are 48 scores per gene pattern if all pairs have their own scores. The product $b_j c_l$ uses fourteen numbers, one of which is redundant because multiplying $b$ by two and halving $c$ leaves the product unchanged. Sharing information this way can reduce variability. It can also introduce bias. In particular, if all that matters is the average response in each cell type, the variability among donors can obscure the very signal that we want to predict.
+
+\subsection{Three decisions in an analysis}
+
+The first decision is \emph{what to approximate}. We may be interested in a table of mean molecule counts, in the logarithms of those means or in a table of treatment contrasts. The same number of products has different implications on these scales. The choice should reflect how the measurements arose. Physical mixtures often add on the original scale. Fold changes add on a logarithmic scale.
+
+The second decision is \emph{how to share information}. The outer-product model is known as canonical polyadic decomposition (CP), or parallel factor analysis (PARAFAC) in chemometrics \citep{bro,kolda}. It assumes that each component uses one profile in every mode. A Tucker decomposition \citep{tucker} is more flexible. It learns a library of gene profiles, a library of donor profiles and a library of cell-type profiles, and it can combine any member of one library with any member of the others. We will see why rank has different meanings for the two models.
+
+The third decision is \emph{how to judge a fit}. We might wish to estimate the full table of means with small average squared error. We might instead ask whether a detectable pattern remains after accounting for a baseline. Even a reproducible pattern can be estimated so imprecisely that retaining it increases prediction error. Conversely, a model with a low reconstruction error can merge two real sources. A report that compares only the selected numbers of components will miss these distinctions.
+
+\subsection{Where the criteria come from}
+
+Chemometric applications offer a useful starting point. A molecule can have a characteristic excitation spectrum, emission spectrum and concentration profile across samples. The consistency of such a trilinear representation motivates diagnostics based on the fitted core \citep{corcondia}. In genomics, single-cell interpretable tensor decomposition uses a Tucker model to characterise coordinated variation across donors and cell types \citep{scitd}. Our experiment uses a similar arrangement of the data to ask a different question. We compare fitted treatment contrasts with new measurements and examine how the answer depends on which observations are held out.
+
+For the data model we draw on generalised linear models \citep{glm}, generalised CP \citep{hong} and nonnegative tensor factorisation for counts \citep{chi}. A probability model sets the relative cost of a given residual at a low or high mean. It also tells us how much information an observation supplies about a factor. We use both properties when deciding whether to retain a component. An information criterion is attractive when refitting many ranks on many partitions is expensive. It still leaves a role for external validation of the scientific prediction task.
+
+For choosing the penalty we start from a matrix calculation \citep{gd,matrixcomp}. The largest projection of pure noise onto a product of two unit vectors is the largest singular value. Adding modes gives a related optimisation over products of more vectors. A comparison of Gaussian processes bounds this maximum for every rectangular shape. We use the bound to construct a detection criterion. For prediction we choose an interpolation that preserves the matrix hard threshold and specify which of its properties survive at higher orders. The finite-sample bound and the higher-order risk approximation have different justifications.
+
+Finally, we use the principle of universal inference \citep{universal} to assess a trained prediction on independent measurements. This step normally requires a global optimisation under the null hypothesis. Even determining tensor rank is computationally difficult \citep{hastad}, and a best approximation can fail to exist \citep{desilva}. We instead bound the largest possible null likelihood using several matrix representations of the same observations. A crossed table suggested by \citet{feng} provides an exact check on the resulting bound and on numerical fitting.
+
+Our contribution is a set of linked procedures for specifying, fitting and checking a factorisation. Sections~\ref{sec:model}--\ref{sec:fit} describe the model and its implementation. Section~\ref{sec:check} develops the independent checks. We then analyse paired blood samples and use constructed examples to separate limitations of a statistical criterion from limitations of a numerical search. Proofs and implementation details follow the references.
+
+\section{What a low-dimensional model says about the data}
+\label{sec:model}
+
+\subsection{Components, constraints and rank}
+
+Let $Y$ be an array of order $M$, meaning that it has $M\geq2$ indices. Mode $m$ has length $n_m$. We use $i=(i_1,\ldots,i_M)$ for one position, $N=\prod_{m=1}^M n_m$ for the number of positions and $\Omega$ for the set with observations. An \emph{entry} means one array position. This avoids confusion with the biological cells aggregated to form an entry.
+
+Our model for a numerical predictor $\eta_i$ is
+\begin{equation}
+ \eta_i=\underbrace{O_i+b+\sum_{m\in\mathcal B}\beta^{(m)}_{i_m}}_{B_i}
+          +\sum_{q=1}^k A_{qi},
+ \qquad A_{qi}=d_q\prod_{m=1}^M u^{(m)}_{i_m q}.
+ \label{eq:cp}
+\end{equation}
+Here $O_i$ is an offset, a quantity supplied in advance with coefficient one. We can estimate a common intercept $b$ and a separate effect for each level of any mode in the set $\mathcal B$. For example, a gene effect is a constant added for the same gene across all donors and cell types. We call the entire term $B_i$ the baseline. Its entries may be partly known and partly fitted. An analysis with $k=0$ uses this baseline alone.
+
+Each column $u^{(m)}_{\cdot q}$ of the factor matrix in mode $m$ has Euclidean norm one. The amplitude $d_q$ is positive, with signs carried by the vectors. A \emph{dense} vector may use every position. In a sparse mode, the set of its nonzero positions, called its \emph{support}, is selected as part of fitting. In a nonnegative model all factor entries are constrained to be at least zero. A nonnegative term can only increase the predictor above the baseline.
+
+The \emph{CP rank} of a specified array $T$ is the smallest number of outer products that sum to $T$. When signs are restricted, the minimum can change. In Equation~\eqref{eq:cp} we look for a short approximation to the contribution beyond the baseline on the predictor scale. We denote the number of fitted terms by $\widehat k$. The choice of $B$ affects this count. An average response across all donors, for example, can itself be represented by terms with constant donor profiles.
+
+After normalisation, we can still reorder products or reverse two signs within a product. For three modes, Kruskal's sufficient condition for uniqueness uses the largest integer $h_m$ such that \emph{every} subset of $h_m$ columns in mode $m$ is linearly independent. If $\sum_m h_m\geq2k+2$, an exact decomposition with $k$ terms is unique up to scaling and ordering \citep{kruskal}. This statement applies to the array being decomposed, given the baseline. It gives no general assurance that a noisy or partially observed sample identifies individual components.
+
+\subsection{The response scale, link and deviance}
+
+Denote the expected observation by $\mu_i$. A \emph{link function} $g$ specifies $\eta_i=g(\mu_i)$ and the inverse link $h$ gives the mean $h(\eta_i)$. A log link, for example, implies $\mu_i=\exp(\eta_i)$. An increment of $\log 2$ therefore doubles the expected count, whatever its initial level. A known library size $L_i$ can be included as $O_i=\log L_i$, so that the remaining predictor describes a rate.
+
+Let $w_i$ be one for an individual observation and the number of trials for a binomial proportion. Missing positions have weight zero. For $i\in\Omega$ write
+\[
+       \Var(Y_i)=\frac{\phi}{w_i}\mathcal V(\mu_i).
+\]
+The \emph{variance function} $\mathcal V$ describes how variability changes with the mean. The \emph{dispersion} $\phi>0$ sets the scale. In a Poisson model $\mathcal V(\mu)=\mu$ and $\phi=1$. If $Y_i$ is the fraction of alternative alleles among $w_i$ independently sampled reads, a binomial model gives $\mathcal V(\mu)=\mu(1-\mu)$. Extra variation caused by sample composition or read dependence requires a different law.
+
+A saturated fit gives every observation its own mean. The \emph{deviance} measures the loss relative to this fit. For the families in Table~\ref{tab:laws} it can be written as
+\begin{equation}
+   D(Y,\mu)=\sum_{i\in\Omega} w_i\,\delta(Y_i,\mu_i),\qquad
+   \delta(y,\mu)=2\int_\mu^y\frac{y-z}{\mathcal V(z)}\,\dd z .
+   \label{eq:deviance}
+\end{equation}
+Boundary values are obtained by limits. With independent entries and the other distributional parameters fixed, $D/\phi$ is twice the difference in log likelihood between the saturated and fitted means. A quasi-likelihood can specify the same mean and variance without specifying a distribution. It supplies a fitting loss but by itself cannot define a likelihood ratio.
+
+\begin{table}[tb]
+\centering
+\caption{Variance and loss for common observation models. Use $0\log 0=0$ by continuity. For the negative binomial distribution the size $\theta>0$ allows overdispersion relative to Poisson.}
+\label{tab:laws}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.225\linewidth}p{.21\linewidth}X@{}}
+\toprule
+Observation & Variance function & Half the unit deviance $\delta(y,\mu)/2$\\
+\midrule
+Gaussian & $1$ & $(y-\mu)^2/2$\\[2pt]
+Poisson & $\mu$ & $y\log(y/\mu)-y+\mu$\\[2pt]
+Binomial fraction & $\mu(1-\mu)$ & $y\log(y/\mu)+(1-y)\log\{(1-y)/(1-\mu)\}$\\[2pt]
+Negative binomial & $\mu+\mu^2/\theta$ & $y\log(y/\mu)-(y+\theta)\log\{(y+\theta)/(\mu+\theta)\}$\\[2pt]
+Gamma & $\mu^2$ & $y/\mu-1-\log(y/\mu)$\\[2pt]
+Inverse Gaussian & $\mu^3$ & $(y-\mu)^2/(2y\mu^2)$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The choice between the identity link $g(\mu)=\mu$ and a nonlinear link matters even with the same deviance. With a Poisson identity model, nonnegative terms contribute additive molecule counts. The loss is the generalised Kullback--Leibler divergence. With Gamma observations and positive means it is the Itakura--Saito divergence. These losses belong to the family of Bregman divergences \citep{bregman}. A Poisson log link implies multiplication of rates. A binomial logit link, $g(\mu)=\log\{\mu/(1-\mu)\}$, gives multiplication of odds. Constraining a logit contribution to be positive leaves the baseline probability as a lower limit.
+
+\subsection{When different modes need different dimensions}
+\label{sec:tucker}
+
+For complete Gaussian arrays we also consider a Tucker fit. In three modes the contribution beyond the baseline is
+\[
+  T_{ijl}=\sum_{a=1}^{r_1}\sum_{b'=1}^{r_2}\sum_{c=1}^{r_3}
+            G_{ab'c}\, U^{(1)}_{ia} U^{(2)}_{jb'} U^{(3)}_{lc}.
+\]
+The columns of each $U^{(m)}$ are orthonormal, and the small array $G$ is called the \emph{core}. Its entry $G_{ab'c}$ determines how much the indicated three profiles contribute together. A general core allows the same gene profile to combine with several donor and cell-type profiles.
+
+To \emph{unfold} an array, group some indices to form matrix rows and the remaining indices to form columns. In a mode-$m$ unfolding the rows index mode $m$ alone. The matrix ranks of these $M$ unfoldings give the \emph{multilinear rank}. Each is at most the CP rank because each product unfolds to a matrix of rank one. The converse fails. Even if every mode uses only two directions, more than two products may be needed.
+
+An array with core dimensions $(13,3,4)$ has at most twelve independent directions in its first mode. Indeed, the first unfolding of its core has only $3\cdot4=12$ columns. In general we impose $r_m\leq\prod_{l\ne m}r_l$. If separate screens exceed this limit we retain the screens for inspection and reduce the proposed dimensions to a feasible tuple. A zero dimension gives the zero array. This restriction matters in the interferon example.
+
+\subsection{Which effects are removed?}
+
+For continuous measurements, centring \emph{across} donors subtracts a different average for every gene and cell-type combination \citep{smilde}. It is a much stronger adjustment than estimating a single main effect per donor. Applied to the response experiment it would remove the mean effect of treatment for every gene in each cell type, leaving variation among people. We therefore analyse uncentred contrasts when the target includes that population response.
+
+For a complete array, centring along mode $m$ multiplies fibres in that mode by $I-\mathbf 1\mathbf 1^\top/n_m$. A fibre is obtained by varying just one index. These projections commute across modes. In an orthonormal basis for the remaining subspaces, independent Gaussian noise of common variance still has that law. For missing values or nonlinear links, fitting explicit baseline terms in Equation~\eqref{eq:cp} is usually easier to interpret.

@@ -1,8 +1,8 @@
 # Benchmark 2: Gaussian CP SNR sweep (vs BIC, Chen-Li, 3-fold CV),
 # High-dimensional Sparse CP vs Dense CP, 4-way CP, and Multilinear Tucker.
-library(bestrankGTF)
+library(autoGTF)
 set.seed(2002)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results"
+res_dir <- "benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 make_cp <- function(dims, k, d, sparse_modes = rep(FALSE, length(dims)), sparsity = 0.15) {
@@ -19,7 +19,7 @@ make_cp <- function(dims, k, d, sparse_modes = rep(FALSE, length(dims)), sparsit
     }
     sweep(U, 2L, sqrt(colSums(U^2)), "/")
   })
-  eta <- bestrankGTF:::tensor_reconstruct(factors, d, as.integer(dims), 1L)
+  eta <- autoGTF:::tensor_reconstruct(factors, d, as.integer(dims), 1L)
   list(eta = eta, factors = factors, d = d)
 }
 
@@ -44,17 +44,17 @@ cv_cp_gaussian <- function(Y, Kmax = 6L, folds = 3L, ncores = 8L) {
       # Simple HOSVD start on residual
       res_arr <- array((y_num - eta) * as.numeric(w_tr), dim = dims)
       u_new <- lapply(seq_along(dims), function(m) {
-        Rm <- bestrankGTF:::.unfold(res_arr, m)
+        Rm <- autoGTF:::.unfold(res_arr, m)
         eg <- eigen(tcrossprod(Rm), symmetric = TRUE)
         matrix(eg$vectors[, 1L], ncol = 1L)
       })
       u_new[[1L]][] <- 0
       factors <- mapply(cbind, factors, u_new, SIMPLIFY = FALSE)
       # Fit mode 1 first then 6 full cycles
-      s0 <- bestrankGTF:::tensor_coordinate_sweep(y_num, as.numeric(w_tr), eta, factors,
+      s0 <- autoGTF:::tensor_coordinate_sweep(y_num, as.numeric(w_tr), eta, factors,
                                                   as.integer(dims), cfg, rep(0, length(dims)),
                                                   FALSE, 1L, 1L, as.integer(ncores))
-      s1 <- bestrankGTF:::tensor_coordinate_sweep(y_num, as.numeric(w_tr), s0$eta, s0$factors,
+      s1 <- autoGTF:::tensor_coordinate_sweep(y_num, as.numeric(w_tr), s0$eta, s0$factors,
                                                   as.integer(dims), cfg, rep(0, length(dims)),
                                                   FALSE, 6L, 0L, as.integer(ncores))
       factors <- s1$factors; eta <- s1$eta
@@ -82,11 +82,11 @@ for (d0 in snrs) {
     }
     Y <- S_true + array(rnorm(prod(dims_a)), dim = dims_a)
     methods <- list(
-      prediction = function() bestrankGTF(Y, ic = "prediction", max_rank = 7L),
-      support_an = function() bestrankGTF(Y, ic = "support", max_rank = 7L),
-      support_mc = function() bestrankGTF(Y, ic = "support", null_draws = 39L, max_rank = 7L),
-      bic = function() bestrankGTF(Y, ic = "bic", max_rank = 7L),
-      chen_li = function() bestrankGTF(Y, ic = "chen_li", max_rank = 7L)
+      prediction = function() gtf(Y, ic = "prediction", max_rank = 7L),
+      support_an = function() gtf(Y, ic = "support", max_rank = 7L),
+      support_mc = function() gtf(Y, ic = "support", null_draws = 39L, max_rank = 7L),
+      bic = function() gtf(Y, ic = "bic", max_rank = 7L),
+      chen_li = function() gtf(Y, ic = "chen_li", max_rank = 7L)
     )
     for (nm in names(methods)) {
       t0 <- proc.time()[3]
@@ -105,20 +105,20 @@ for (d0 in snrs) {
       cv <- cv_cp_gaussian(Y, Kmax = 6L, folds = 3L)
       # Refit full tensor at selected rank cv$k
       if (cv$k > 0L) {
-        # Fit with tiny penalty via pilot-like forced rank or exact bestrankGTF
+        # Fit with tiny penalty via pilot-like forced rank or exact autoGTF
         w1 <- rep(1, length(Y)); y1 <- as.numeric(Y); cfg <- c(0, 0, 1, -Inf, Inf, 1)
         f_cv <- lapply(dims_a, function(nm) matrix(0, nm, 0L))
         eta_cv <- rep(0, length(Y))
         for (kk in seq_len(cv$k)) {
           res_arr <- array(y1 - eta_cv, dim = dims_a)
           u_new <- lapply(seq_along(dims_a), function(m) {
-            Rm <- bestrankGTF:::.unfold(res_arr, m)
+            Rm <- autoGTF:::.unfold(res_arr, m)
             matrix(eigen(tcrossprod(Rm), symmetric = TRUE)$vectors[, 1L], ncol = 1L)
           })
           u_new[[1L]][] <- 0
           f_cv <- mapply(cbind, f_cv, u_new, SIMPLIFY = FALSE)
-          s0 <- bestrankGTF:::tensor_coordinate_sweep(y1, w1, eta_cv, f_cv, as.integer(dims_a), cfg, rep(0, 3), FALSE, 1L, 1L, 8L)
-          s1 <- bestrankGTF:::tensor_coordinate_sweep(y1, w1, s0$eta, s0$factors, as.integer(dims_a), cfg, rep(0, 3), FALSE, 8L, 0L, 8L)
+          s0 <- autoGTF:::tensor_coordinate_sweep(y1, w1, eta_cv, f_cv, as.integer(dims_a), cfg, rep(0, 3), FALSE, 1L, 1L, 8L)
+          s1 <- autoGTF:::tensor_coordinate_sweep(y1, w1, s0$eta, s0$factors, as.integer(dims_a), cfg, rep(0, 3), FALSE, 8L, 0L, 8L)
           f_cv <- s1$factors; eta_cv <- s1$eta
         }
         mu_cv <- array(eta_cv, dim = dims_a)
@@ -148,8 +148,8 @@ for (d0 in d_sp_grid) {
   for (rep in seq_len(nrep_sp)) {
     sig <- make_cp(dims_sp, 3L, rep(d0, 3L), sparse_modes = c(FALSE, TRUE, TRUE), sparsity = 0.12)
     Y <- sig$eta + array(rnorm(prod(dims_sp)), dim = dims_sp)
-    f_sp <- bestrankGTF(Y, sparse = c(2L, 3L), ic = "prediction", max_rank = 6L)
-    f_dn <- bestrankGTF(Y, sparse = FALSE, ic = "prediction", max_rank = 6L)
+    f_sp <- gtf(Y, sparse = c(2L, 3L), ic = "prediction", max_rank = 6L)
+    f_dn <- gtf(Y, sparse = FALSE, ic = "prediction", max_rank = 6L)
     rows_sp[[length(rows_sp) + 1L]] <- data.frame(
       d0 = d0, method = "sparse_cp", rep = rep, k_hat = f_sp$k,
       exact = as.numeric(f_sp$k == 3L),
@@ -184,12 +184,12 @@ for (setting in c("null", "signal")) {
       G <- array(0, dim = c(3, 2, 4))
       G[1, 1, 1] <- 42; G[2, 1, 2] <- 38; G[3, 1, 3] <- 36
       G[1, 2, 4] <- 35; G[2, 2, 1] <- 32; G[3, 2, 2] <- 30
-      S <- bestrankGTF:::.tucker_reconstruct(G, list(U1, U2, U3))
+      S <- autoGTF:::.tucker_reconstruct(G, list(U1, U2, U3))
       r_true <- c(3L, 2L, 4L)
     }
     Y <- S + array(rnorm(length(S)), dim = dim(S))
     for (crit in c("prediction", "support", "bic")) {
-      ft <- bestrankGTF(Y, model = "tucker", ic = crit)
+      ft <- gtf(Y, model = "tucker", ic = crit)
       rows_t[[length(rows_t) + 1L]] <- data.frame(
         setting = setting, criterion = crit, rep = rep,
         exact = as.numeric(identical(ft$ranks, r_true)),

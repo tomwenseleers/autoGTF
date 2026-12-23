@@ -1,0 +1,125 @@
+---
+title: "Examples & Workflows"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Examples & Workflows}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`autoGTF` fits five broad classes of low-rank tensor factorisations with automatic rank recovery through one unified function, `gtf()`. Below are self-contained examples covering each class.
+
+## 1. Gaussian CP & Multilinear Tucker / HOSVD / HOOI
+
+```{r cp-tucker}
+library(autoGTF)
+set.seed(1)
+
+# Simulate a 3-way rank-3 Gaussian CP tensor (18 x 20 x 22)
+dims <- c(18L, 20L, 22L)
+U <- lapply(dims, function(n) { M <- matrix(rnorm(n * 3L), n, 3L); sweep(M, 2L, sqrt(colSums(M^2)), "/") })
+S <- array(0, dim = dims)
+d_true <- c(38, 32, 27)
+for (q in 1:3) S <- S + d_true[q] * outer(outer(U[[1]][, q], U[[2]][, q]), U[[3]][, q])
+Y <- S + array(rnorm(length(S)), dim = dims)
+
+fit_cp <- gtf(Y, ic = "prediction", ncores = 2L)
+fit_cp
+
+# Multilinear Tucker / HOSVD / HOOI with automatic multilinear rank (r1, r2, r3)
+fit_tuck <- gtf(Y, model = "tucker", ic = "prediction")
+fit_tuck
+```
+
+## 2. Sparse CP & Tensor Biclustering
+
+Setting `sparse` to a logical vector or mode indices applies entrywise $\ell_0$ selection with Kraft-coded combinatorial support penalties:
+
+```{r sparse-cp}
+set.seed(2)
+dims_s <- c(20L, 35L, 35L)
+Us <- lapply(seq_along(dims_s), function(m) {
+  M <- matrix(0, dims_s[m], 3L)
+  for (q in 1:3) {
+    idx <- if (m == 1L) seq_len(dims_s[m]) else sample.int(dims_s[m], 6L)
+    M[idx, q] <- rnorm(length(idx))
+  }
+  sweep(M, 2L, sqrt(colSums(M^2)), "/")
+})
+Ss <- array(0, dim = dims_s)
+for (q in 1:3) Ss <- Ss + 25 * outer(outer(Us[[1]][, q], Us[[2]][, q]), Us[[3]][, q])
+Ys <- Ss + array(rnorm(length(Ss)), dim = dims_s)
+
+fit_sp <- gtf(Ys, sparse = c(2L, 3L), ic = "prediction", ncores = 2L)
+summary(fit_sp)
+```
+
+## 3. Generalised Exponential-Family CP (GCP) & Missing-Data Completion
+
+Missing entries (`NA`) are handled natively as zero-weight cells in the C++17 coordinate updates and Fisher-information calibration:
+
+```{r gcp-na}
+set.seed(3)
+eta_p <- 1.2 + S / 2.2
+Yp <- array(rpois(length(eta_p), exp(eta_p)), dim = dims)
+mask <- sample.int(length(Yp), round(0.25 * length(Yp)))
+Yp_na <- Yp
+Yp_na[mask] <- NA
+
+fit_p <- gtf(Yp_na, family = poisson("log"), ic = "prediction", ncores = 2L)
+fit_p
+cat("Held-out linear predictor correlation:", round(cor(eta_p[mask], fit_p$eta[mask]), 4), "\n")
+```
+
+## 4. Bregman Nonnegative Tensor Factorisation (NTF)
+
+Setting `nonnegative = TRUE` selects Euclidean (`gaussian`), generalised KL (`poisson("identity")`), Itakura--Saito (`Gamma("identity")`), negative-binomial (`gtf_nb(link = "identity")`), or binary logistic (`binomial("logit")`) NTF:
+
+```{r ntf}
+set.seed(4)
+Un <- lapply(dims, function(n) {
+  M <- matrix(runif(n * 3L, 0.05, 1), n, 3L)
+  sweep(M, 2L, sqrt(colSums(M^2)), "/")
+})
+mu_n <- array(0.5, dim = dims)
+for (q in 1:3) mu_n <- mu_n + c(360, 310, 260)[q] * outer(outer(Un[[1]][, q], Un[[2]][, q]), Un[[3]][, q])
+Y_kl <- array(rpois(length(mu_n), mu_n), dim = dims)
+
+fit_kl <- gtf(Y_kl, family = poisson("identity"), nonnegative = TRUE,
+                      offset = 0.5, ic = "prediction", ncores = 2L)
+fit_kl
+```
+
+## 5. Ordered-Mode 3-Way PARAFAC & Independent Confirmation
+
+For multi-sample chromatographic or temporal tensors, `ordered_mode` fits localised contiguous profiles along the ordered axis while sharing sparse spectra and nonnegative sample scores jointly across all samples:
+
+```{r ordered}
+set.seed(5)
+nt <- 120L; nc <- 20L; ns <- 5L; K <- 8L
+apices <- round(seq(12, 108, length.out = K))
+mu_gc <- array(0.5, dim = c(ns, nt, nc))
+for (q in seq_len(K)) {
+  tq <- exp(-0.5 * ((seq_len(nt) - apices[q]) / 2.5)^2); tq[tq < 1e-3] <- 0
+  cq <- rep(0, nc); cq[sample.int(nc, 4L)] <- runif(4L, 25, 65)
+  sq <- runif(ns, 0.6, 1.8)
+  mu_gc <- mu_gc + array(as.numeric(outer(as.numeric(outer(sq, tq)), cq)), dim = c(ns, nt, nc))
+}
+Y_gc <- array(rpois(length(mu_gc), mu_gc), dim = c(ns, nt, nc))
+
+fit_gc <- gtf(Y_gc, family = poisson("identity"), nonnegative = TRUE,
+                      ordered_mode = 2L, radius = 12L, ic = "prediction", ncores = 2L)
+fit_gc
+```
+
+With independent Gaussian noise, `validate_terms()` tests deletions of fixed directions. The default allows unknown variance here. `validate_rank()` tests CP rank caps with all directions free.
+
+```{r validate}
+Y_val <- S + array(rnorm(length(S)), dim = dims)
+validate_terms(fit_cp, Y_val, control = "FWER")
+validate_rank(Y_val, predict(fit_cp), 0:3, dispersion = fit_cp$dispersion)
+```

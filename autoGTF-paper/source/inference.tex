@@ -1,0 +1,82 @@
+\section{Independent checks on a component or a rank}
+\label{sec:check}
+
+\subsection{Fix the scientific question before opening the second array}
+
+Consider two independent measurements on the same grid. Use the first to select the variables, estimate the baseline, choose a rank and fit the factors. Let $\widehat T$ denote the resulting prediction of the mean of the second measurement. Known offsets can differ between measurements. All operations that use responses to determine $\widehat T$ must be finished before evaluating those second responses.
+
+Suppose a three-product fit includes a putative signal restricted to B cells. We could ask whether the model obtained by subtracting this product, while leaving the other two untouched, is consistent with the new measurements. This is a \emph{deletion null}. Alternatively, we could ask whether any two products with arbitrary profiles could describe the mean equally well. This is a \emph{rank null}. Deleting a term can leave an inefficient representation, so the first question can have a much stronger answer than the second.
+
+There is also an intermediate question. We can keep the remaining products as fixed directions and ask whether \emph{any} choice of their amplitudes, together with specified nuisance effects, suffices. This \emph{subspace null} can absorb a change in signal intensity between experiments. The weights can change while the genes defining each direction remain fixed. Table~\ref{tab:tests} gives the corresponding R calls.
+
+\begin{table}[tb]
+\centering
+\caption{Examples of validation questions. The trained fit and the second array are supplied as the first two arguments of \code{validate\_terms}. For \code{validate\_rank} supply the second array, its frozen mean prediction, the rank caps and the variance used for prediction.}
+\label{tab:tests}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Question & Free under the null & How to specify it\\
+\midrule
+Can a fixed product be removed? & None for a fully specified law & \code{validate\_terms} with \code{null="fixed"}\\[3pt]
+Can a change in noise account for the difference? & Common dispersion or negative binomial size & \code{null="scale"} or \code{null="size"}\\[3pt]
+Can the remaining products be reweighted? & Amplitudes and optional linear effects & \code{null="subspace"} for Gaussian and selected count models\\[3pt]
+Do any two products suffice? & All profiles, amplitudes and optionally variance & \code{validate\_rank} with \code{ranks=2} on a complete Gaussian array\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidence from a likelihood ratio}
+
+Condition on training and on the observation design. Denote the validation array by $Y'$ and its realised value by $y$. The prediction defines a probability mass or density $p_1(y)$, including its normalisation. Let $\mathcal H$ contain the possible laws under a null hypothesis. Suppose we can compute $U(y)$ satisfying
+\[
+             U(y)\ \geq\ \sup_{p\in\mathcal H}p(y).
+\]
+Use the ratio
+\begin{equation}
+                      e(y)=p_1(y)/U(y).
+                      \label{eq:e}
+\end{equation}
+If any $p\in\mathcal H$ generated the new data, then $e$ has expectation at most one. A nonnegative variable with this property is called an \emph{e-value}. Large values are evidence against the null. For example, a single e-value of at least 20 permits rejection at level 0.05. The proof uses only integration and Markov's inequality (Appendix~\ref{app:validation}). It is the split likelihood-ratio principle of \citet{universal}, with an upper bound allowed in the denominator.
+
+For a simple null, $2\log e$ equals the difference between the two scaled deviances when the law and scale are common. It can be negative. For a composite null, the denominator allows extra freedom and the signed deletion gain alone no longer measures the evidence. In particular, substituting a local CP fit gives a \emph{lower} bound on the best null likelihood. That makes the ratio potentially too large.
+
+A one-entry example shows why a conventional likelihood-ratio reference can fail. Suppose the deletion predicts a success probability of 0.1 and the full model predicts 0.99. On a success, twice the log ratio is $2\log(9.9)=4.59$. Its upper tail under a chi-squared distribution with one degree of freedom is about 0.032. A rule using that reference would reject at 5\% with probability 10\% under the stated null. The actual e-value is 9.9 on success and $0.01/0.9$ on failure. Its mean is exactly one and neither outcome reaches 20. Both forecasts were fixed before this comparison, so the usual argument for a nested maximum-likelihood test is inapplicable.
+
+\subsection{Bounding the best fit at a composite rank null}
+\label{sec:cuts}
+
+Let $B$ be the baseline on the mean scale for a complete Gaussian validation array. We test whether the mean of $Y'-B$ has CP rank at most $r$. Write $H=Y'-B$. For a nonempty proper group of modes $A$, let $H_{A}$ be the unfolding with $A$ indexing its rows and the complement indexing its columns. Let $s_{A,1}\geq s_{A,2}\geq\cdots$ denote its singular values.
+
+Each CP product becomes an outer product of two vectors under this rearrangement. Thus an array of CP rank at most $r$ must approximate \emph{every} such matrix by a matrix of rank at most $r$. The smallest squared error in the matrix problem is the sum of the discarded squared singular values. For any collection $\mathcal A$ of cuts,
+\begin{equation}
+   L_r(H)=\max_{A\in\mathcal A}\sum_{j>r}s_{A,j}^2
+       \ \leq\ \inf_{\rank_{\rm CP}(T)\leq r}\norm{H-T}_F^2 .
+   \label{eq:tail}
+\end{equation}
+The maximum retains the most informative lower bound. Adding the bounds would count the same measurements repeatedly. An important advantage is that this inequality remains true when the infimum on the right is never attained.
+
+For variance $\sigma^2$ known, use the validation prediction error $R_1=\norm{Y'-\widehat T}_F^2$. Cancelling the common density constants gives
+\begin{equation}
+                  \log e_r=\frac{L_r(H)-R_1}{2\sigma^2}.
+                  \label{eq:rank}
+\end{equation}
+For an unknown variance we maximise the denominator over every positive variance, keeping a training choice of variance in the numerator. The resulting formula is in Appendix~\ref{app:validation}. The procedure can have little power. If $r$ reaches the smaller dimension of every chosen unfolding, their tails vanish even if the true CP rank is much larger. The software returns zero evidence on this scale when a zero residual bound allows an infinite null density.
+
+\subsection{A rank lower bound from a single array}
+
+When an independent replicate is unavailable and the noise standard deviation is known, a related question is possible. How many independent directions can one certify under a white Gaussian model? Take $J$ prespecified cuts, and let the matrix at cut $A$ have $a_A$ rows and $b_A$ columns. In each count the singular values above
+\begin{equation}
+     t_A=\sigma\left\{\sqrt{a_A}+\sqrt{b_A}+
+                       \sqrt{2\log(J/\alpha)}\right\}.
+     \label{eq:ranklower}
+\end{equation}
+The largest such count is a lower confidence bound on CP rank with coverage at least $1-\alpha$. The function \code{cp\_rank\_lower} reports all counts and thresholds. This conclusion needs a known baseline, known variance and an observation model that supports the matrix noise bound. Subtracting effects learned on the same array changes the noise distribution. An algebraic lower bound on the error of fitting an observed array, returned by \code{cp\_error\_bound}, needs none of these probability assumptions.
+
+\subsection{More than one comparison}
+
+Testing several components or caps creates a family of hypotheses. The family-wise error rate (FWER) is the probability of one or more false rejections. The false discovery rate (FDR) is the expected fraction of false rejections among all rejections, taking this fraction to be zero when there are none. Specify the family, error criterion and weights before using the validation outcomes.
+
+For $K$ hypotheses choose positive weights $\pi_j$ summing to one, usually $1/K$. The FWER rule rejects when $\pi_j e_j\geq1/\alpha$. For FDR, order the weighted e-values from largest to smallest. Find the largest position $h$ at which the value is at least $1/(\alpha h)$ and reject the first $h$ hypotheses. If no such position exists, reject none. This is weighted e-BH \citep{ebh}. The same array can contribute to every e-value. Dependence \emph{between tests} is permitted. Each e-value still requires a valid probability model \emph{within its test}. Correlated expression measurements cannot in general be treated as independent likelihood contributions.
+
+For an assertion that the true rank exceeds a particular value chosen after looking at several caps, the family-wise guarantee is especially useful. If all rejected caps are false, one plus the largest rejected cap is a valid lower bound, with zero used when none are rejected. FDR controls a different summary and does not provide simultaneous coverage of every claim.

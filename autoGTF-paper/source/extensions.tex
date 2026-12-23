@@ -1,0 +1,52 @@
+\section{Implementation details}
+\label{app:implementation}
+
+\subsection{Effective dimensions and support screening}
+
+With a fixed component $q$ and mode $m$, the slice information used in Section~\ref{sec:price} is
+\[
+            v_j=\sum_{i:i_m=j} I_i
+                 \prod_{l\ne m}\left(u^{(l)}_{i_l q}\right)^2 .
+\]
+Use the fraction $f_m=1$ when all $v_j$ vanish. Let $s_m^0$ equal the number of active positions in a sparse mode, and the full length in an ordinary dense mode. For a signed dense mode subject to centring or a fitted mode effect, the implementation subtracts one from the full length, with a minimum of one. In the case of fitted main effects this is a degrees-of-freedom approximation. The nominal level and the adjusted dimensions are
+\[
+ E_{\rm nom}=\left(\sum_m\sqrt{s_m^0}\right)^2,\quad
+ \omega=\left(1-E_{\rm nom}/S_q\right)_+,\quad
+ a_m=s_m^0\{1-\omega(1-f_m)\}.
+\]
+Take $\omega=0$ at zero strength. The location charge still uses the original mode lengths and actual support sizes. The screening cost of a new nonzero entry in sparse mode $m$ is $\log n_m\log\log(\max\{3,\sum_i w_i\})$. This is used to propose changes. The fitted CP criterion recomputes the whole component charge.
+
+In the ordered three-mode model the algorithm screens the ordered mode and the next mode in its internal ordering, with optional sparsity in the remaining mode. For a local window of width $w$ in a mode of length $n$, replace the ordinary support cost by $\log n+\log w+\log \binom{w}{s}$. This accounts for a location, the size and the active subset within the window. Under the global option use Equation~\eqref{eq:code}. The ordered Poisson fit can estimate a background from scans with low total intensity when no offset was supplied. That estimate is a fitted part of a prediction.
+
+\subsection{Coordinate proposals and safeguards}
+
+For the conditional slope in Section~\ref{sec:fit}, write $J$ for the observed positions in the corresponding slice. Omitting the common factor $1/\phi$, the score and expected information are
+\[
+  G=\sum_{i\in J}\frac{w_i x_i(Y_i-\mu_i)h'(\eta_i)}{\mathcal V(\mu_i)},
+  \qquad
+  H=\sum_{i\in J}\frac{w_i x_i^2 h'(\eta_i)^2}{\mathcal V(\mu_i)} .
+\]
+For Gaussian identity loss with $H>0$, the unconstrained update is $b_*=b_0+G/H$. Projection onto the nonnegative half-line gives the nonnegative solution. When zero is allowed, comparing the fitted loss with the zero coefficient gives the exact screening decision for this quadratic with a fixed entry penalty. If the observed $H$ is less than $0.005$ times the full squared norm $H_f$ of the predictor, the compiled Gaussian path damps the update using $(b_0H+G)/(H+0.02H_f)$. This reduces amplification of noise when almost all the relevant positions are masked.
+
+For log-Poisson and logit-binomial loss the expected curvature equals the observed curvature. For log-Gamma and log-negative-binomial the fast Newton step uses the observed curvature. In all four cases, for the scalar negative log likelihood $f_i$ of a single observation as a function of its predictor, $|f_i'''|\leq f_i''$. For example, the ratio for log-negative-binomial is $(\theta-\mu_i)/(\theta+\mu_i)$. This gives a useful descent check related to the logistic regression analysis of \citet{bach}.
+
+\begin{lemma}
+For a smooth conditional loss $F(b)=\sum_{i\in J} f_i(\eta_i^{(-)}+bx_i)$ satisfying the preceding curvature bound, take a Newton step $\Delta$ projected onto a feasible interval containing $b_0$. Suppose $F''(b_0)>0$. If $\rho=\max_i|x_i\Delta|\leq1.75$, a nonzero step decreases $F$.
+\end{lemma}
+\begin{proof}
+Projection gives $F'(b_0)\Delta\leq-F''(b_0)\Delta^2$. Integrating the curvature inequality along the step gives $F''(b_0+t\Delta)\leq e^{t\rho}F''(b_0)$ for $0\leq t\leq1$. A further integration bounds the loss change by
+\[
+ F''(b_0)\Delta^2\left\{(e^\rho-1-\rho)/\rho^2-1\right\}.
+\]
+The ratio inside the braces has limit $1/2$ at zero, is increasing by its power series and is below one at $1.75$.
+\end{proof}
+
+This lemma concerns smooth conditional loss. It does not cover changes to a support, a damped step or recomputation of the penalty. The ordinary joint refit compares $Q$ after proposing a sweep and stops if the proposal increases the criterion. For signed products at order three and above the optional guard examines the pairwise products of inner products of unit profiles. It flags absolute similarity at least 0.995 together with $\sum_q d_q^2$ exceeding ten times the larger of one and the squared norm of the predictor change from the starting baseline.
+
+\subsection{Noise estimation and the Tucker path}
+
+For a complete Gaussian CP model without an intercept or fitted main effects, we seek a nearly square matrix unfolding. Up to order sixteen the algorithm searches all distinct cuts for the largest ratio of smaller to larger side. At higher order it allocates the longest remaining mode to the smaller side. If the shorter side is at least twelve, the variance estimate uses the squared median singular value divided by the longer side times the median eigenvalue of the Marchenko--Pastur distribution at the corresponding aspect ratio \citep{mp,gd}. A correction for centring drops small singular values according to the number of centred modes. This is a practical approximation for products of several centred spaces. Many signals filling the shorter side can inflate the noise estimate.
+
+Other ordinary CP fits requiring dispersion estimation use a pilot with at most six terms. Its Pearson estimate sums squared residuals divided by fitted variances at unit scale and divides by an approximate residual dimension. For a negative binomial law the pilot maximises the log likelihood over a common size between $10^{-4}$ and $10^6$ with fitted means fixed. These limits apply to training only.
+
+The Tucker path uses the spectral scale or a supplied variance. For mode $m$, write $a$ for its remaining dimension and $b$ for the product of the other remaining dimensions after centring. Compare the squared singular values divided by variance with $S_*$ for dimensions $(a,b)$ in the prediction case, and with $(\sqrt a+\sqrt b+\sqrt{2\log(M/\alpha)})^2$ for detection. The feasible dimensions after screening are used in alternating projections. With all other factors fixed, replacing one subspace by the leading left singular vectors of the partially projected array maximises captured energy in that substep. This follows by the variational characterisation of singular values. It gives a monotone sequence of core energies bounded by $\norm{Y-B}_F^2$ for the fixed baseline. Convergence of those energies does not imply a globally optimal core.

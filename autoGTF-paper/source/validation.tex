@@ -1,0 +1,55 @@
+\section{Why the independent tests are valid}
+\label{app:validation}
+
+\begin{theorem}
+Conditional on training and design, let $p_1$ be a probability density with respect to the same measure as the validation laws. For each tested null let $U$ dominate every density in that null, pointwise. Then the ratio in Equation~\eqref{eq:e} has expectation at most one under each null law. For a training-measurable family with positive weights summing to one, the procedures of Section~\ref{sec:check} control FWER or FDR at the stated level.
+\end{theorem}
+\begin{proof}
+For any true null density $p$,
+\[
+   \E_p e=\int_{\{p>0\}}\frac{p_1(y)p(y)}{U(y)}\,\dd y
+                \leq\int p_1(y)\,\dd y=1 .
+\]
+An infinite upper bound gives zero evidence. For FWER, Markov's inequality and a union bound over the true nulls give probability at most $\sum_{j\ {\rm true}}\alpha\pi_j\leq\alpha$. For FDR let $R$ be the number rejected. On rejection of $j$, the step-up rule implies $1/R\leq\alpha\pi_j e_j$. Hence the false discovery proportion is bounded by $\alpha\sum_{j\ {\rm true}}\pi_j e_j$ even when $R=0$. Take conditional expectations and then average over training.
+\end{proof}
+
+The conservative raw $p$-value is $\min(1,1/e)$, with value one at $e=0$. The package computes decisions on the log scale. Unavailable tests cannot reject and remain in the prespecified family. Under FDR the adjusted level is the smallest nominal level for e-BH to select that hypothesis. It has no family-wise interpretation.
+
+\subsection{Gaussian profiles}
+
+If the null residual sum of squares is bounded below by $R_0$, the largest null density over positive common variances is bounded above by the Gaussian likelihood at residual $R_0$ and variance $R_0/N$. With training prediction variance $v>0$ this gives
+\[
+      \log e=\frac{N}{2}\left(1+\log\frac{R_0}{Nv}\right)
+                          -\frac{R_1}{2v} .
+\]
+For $R_0=0$ the expression is $-\infty$. Use Equation~\eqref{eq:tail} for a rank cap. For a deletion keep the trained means without the designated product. For a subspace test subtract that prediction, then project its residual away from the remaining vectorised products and any supplied nuisance columns by orthogonal factorisation. This minimises the residual over all real changes of their coefficients. The implementation uses the saturated upper bound if it cannot reliably resolve the design. Entrywise deletions and subspace comparisons can use an independently determined observation mask with $N$ replaced by the number observed. The complete-array rank formula requires the full grid.
+
+\subsection{Positive responses and counts}
+
+For an inverse Gaussian with fixed mean, summing its unit deviances to obtain $D_0$ gives the maximum null likelihood at dispersion $D_0/N$. For a Gamma law of shape $a=1/\phi$, the Stirling lower bound for $\log\Gamma(a)$ gives
+\[
+ \log p(y\given\mu,a)
+       \leq \tfrac12\log\{a/(2\pi)\}-\log y-a\,\delta(y,\mu)/2 .
+\]
+After summing, maximise this upper bound at $a=N/D_0$. A zero deviance gives an unbounded denominator. Always use the actual normalised law in the numerator.
+
+For a negative binomial size $t>0$, write $s_y(t)=\log p_t(y\given y)$ and $h_y(t)=s_y(t)-\log p_t(y\given\mu)$ at the deletion mean $\mu>0$. Differentiation for integer $y\geq0$ gives
+\[
+  s'_y(t)=\sum_{j=0}^{y-1}\frac{1}{t+j}-\log(1+y/t)\geq0,\qquad
+  h'_y(t)=u-1-\log u\geq0,\qquad u=\frac{t+y}{t+\mu}.
+\]
+The sum dominates the integral of a decreasing function, and $\log u\leq u-1$. Thus for $a\leq t\leq b$ the log probability is at most $s_y(b)-h_y(a)$. Sum these bounds over entries with a shared size, then take the maximum over intervals. We use endpoints zero, powers of two from $2^{-12}$ through $2^{18}$ in half-power steps, and infinity. At zero use $h_y(0)=0$ by limit, and at infinity use the saturated Poisson log probability. A zero mean is a point mass. The construction covers all sizes, including both tails. Maximising at a finite list of sizes alone would not have this property. The inequalities concern exact arithmetic and are evaluated to machine precision.
+
+The custom option \code{null="bound"} accepts a certified upper bound on the entire null log likelihood, including constants. It requires the user to justify the bound and the observation law. A quasi-likelihood can report a signed change in deviance but supplies no normalised predictive density for these tests.
+
+\subsection{A bound for reweighted count products}
+
+Deleting one product while varying the amplitude of every other product leaves an affine space of linear predictors. The same is true after adding prespecified nuisance columns. Let $Q$ be an orthonormal basis for its directions after vectorising the observed cells. Around a trial fit, parameterise changes by $Qh$. In a unit ball of coefficients no individual predictor changes by more than one.
+
+For a log-linked Poisson count, a binomial logit with $w$ trials or a log-linked negative binomial at fixed size $t$, the negative second derivatives are respectively $\mu$, $w p(1-p)$ or $(y+t)p(1-p)$, where $p=\mu/(\mu+t)$ in the last case. The log of each weight has derivative at most one in absolute value. Throughout the ball, half the smallest central weight divided by $\exp(1)$ is therefore a lower bound $m$ on the curvature in any unit direction. If $g$ is the gradient at the centre, then
+\[
+  \ell(h)\leq \ell(0)+g^\top h-m\|h\|^2/2 .
+\]
+When $\|g\|<m/2$ the inequality rules out a boundary maximiser. By concavity it also rules out a larger value outside the ball. Maximising this quadratic gives the global upper bound $\ell(0)+\|g\|^2/(2m)$. A Newton iteration helps find a suitable centre. If the check fails we allow a separate mean in every cell.
+
+For unknown negative binomial size, differentiation gives $h_y''(t)=-(y-\mu)^2/[(t+y)(t+\mu)^2]$. Thus $h_y(t)\geq\min(1,t/a)h_y(a)$ at any anchor $a>0$. The saturated log likelihood at $a$ minus the upper bound just proved lower-bounds the sum of losses at $a$ uniformly over all reweightings. Transport this bound to each interval's lower endpoint and use the saturated probability at its upper endpoint as before.

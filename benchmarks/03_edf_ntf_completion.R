@@ -1,8 +1,8 @@
 # Benchmark 3: Multi-family Exponential-Family GCP & Bregman NTF (12 families,
 # null + signal) and Missing-Data Tensor Completion (0% to 60% NA).
-library(bestrankGTF)
+library(autoGTF)
 set.seed(3003)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results"
+res_dir <- "benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 make_cp_gen <- function(dims, k, d, nn = FALSE, sparsity = 0.45) {
@@ -20,7 +20,7 @@ make_cp_gen <- function(dims, k, d, nn = FALSE, sparsity = 0.45) {
     }
     sweep(U, 2L, sqrt(colSums(U^2)), "/")
   })
-  eta <- bestrankGTF:::tensor_reconstruct(factors, d, as.integer(dims), 1L)
+  eta <- autoGTF:::tensor_reconstruct(factors, d, as.integer(dims), 1L)
   list(eta = eta, factors = factors, d = d)
 }
 
@@ -35,14 +35,14 @@ run_fam <- function(label, family, nn = FALSE, dims = dims3, k_true = 3L, gen_fn
     # Null check (first 6 reps)
     if (rep <= 6L) {
       g0 <- gen_fn(0L)
-      f0 <- do.call(bestrankGTF, c(list(y = g0$Y, family = family, nonnegative = nn,
+      f0 <- do.call(gtf, c(list(y = g0$Y, family = family, nonnegative = nn,
                                         ic = "prediction", max_rank = 6L), fit_args))
       if (f0$k == 0L) null_ok <- null_ok + 1L
     }
     # Signal check
     gs <- gen_fn(k_true)
     t0 <- proc.time()[3]
-    fs <- do.call(bestrankGTF, c(list(y = gs$Y, family = family, nonnegative = nn,
+    fs <- do.call(gtf, c(list(y = gs$Y, family = family, nonnegative = nn,
                                       ic = "prediction", max_rank = 6L), fit_args))
     times[rep] <- proc.time()[3] - t0
     if (fs$k == k_true) sig_ok <- sig_ok + 1L
@@ -135,7 +135,7 @@ for (mf in miss_grid) {
     sg <- make_cp_gen(dims_c, 3L, c(55, 48, 42))
     Yg <- sg$eta + array(rnorm(prod(dims_c)), dim = dims_c)
     Yg_na <- Yg; if (length(mask)) Yg_na[mask] <- NA
-    fg <- bestrankGTF(Yg_na, ic = "prediction", max_rank = 6L)
+    fg <- gtf(Yg_na, ic = "prediction", max_rank = 6L)
     eval_idx <- if (length(mask)) mask else seq_along(Yg)
     comp_rows[[length(comp_rows) + 1L]] <- data.frame(
       model = "Gaussian CP", missing_frac = mf, rep = rep,
@@ -148,7 +148,7 @@ for (mf in miss_grid) {
     eta_p <- 1.3 + sp$eta / 3
     Yp <- array(rpois(length(eta_p), exp(eta_p)), dim = dims_c)
     Yp_na <- Yp; if (length(mask)) Yp_na[mask] <- NA
-    fp <- bestrankGTF(Yp_na, family = poisson("log"), ic = "prediction", max_rank = 6L)
+    fp <- gtf(Yp_na, family = poisson("log"), ic = "prediction", max_rank = 6L)
     comp_rows[[length(comp_rows) + 1L]] <- data.frame(
       model = "Poisson-log GCP", missing_frac = mf, rep = rep,
       k_hat = fp$k, exact = as.numeric(fp$k == 3L),
@@ -160,7 +160,7 @@ for (mf in miss_grid) {
     mu_n <- sn$eta + 0.5
     Yn <- array(rpois(length(mu_n), mu_n), dim = dims_c)
     Yn_na <- Yn; if (length(mask)) Yn_na[mask] <- NA
-    fn <- bestrankGTF(Yn_na, family = poisson("identity"), nonnegative = TRUE,
+    fn <- gtf(Yn_na, family = poisson("identity"), nonnegative = TRUE,
                       offset = 0.5, ic = "prediction", max_rank = 6L)
     comp_rows[[length(comp_rows) + 1L]] <- data.frame(
       model = "Poisson-KL NTF", missing_frac = mf, rep = rep,

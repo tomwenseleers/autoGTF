@@ -1,0 +1,80 @@
+---
+title: "Benchmarks & Applications"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Benchmarks & Applications}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+The [R scripts and saved tables](https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks) address three questions. Can a fit predict a new sample? Does the search find a good approximation to a known signal? How often does a proposed test give evidence against a rank bound?
+
+## Does the interferon response carry over to another person?
+
+In [Kang et al.'s paired study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96583) blood cells from eight donors were measured with and without interferon beta. We used the supplied cell labels and counted molecules within each donor, cell type and condition. For each of six cell types and 1,000 genes the response is the stimulated minus control difference in $\log_2(10+\mathrm{counts\ per\ million})$. The training counts determine the gene list. See [interferon.R](https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/interferon.R) for the filters and splits.
+
+The first analysis divided 23,981 eligible single cells into two matched groups of 11,968, leaving 45 unmatched cells aside. In the first group the prediction criterion selected 13 products and the support criterion 16. These are counts of terms in a canonical polyadic (CP) decomposition. Each term multiplies a gene profile, a donor profile and a cell-type profile.
+
+Tucker decomposition gives each of the three dimensions its own basis. The three separate matrix screens suggested dimensions 13, 3 and 4. With only three donor and four cell-type directions, their products span at most twelve directions on the gene side. Consequently `fit$unfolding_ranks` is `c(13, 3, 4)` and the jointly feasible `fit$ranks` is `c(12, 3, 4)`.
+
+![Average gene expression responses by cell type and errors in two prediction experiments](figures/interferon.png)
+
+| Training rule | New cells from the same donors | New donor |
+|:--|--:|--:|
+| Gene mean within cell type | 0.928 | 0.953 |
+| CP using between-donor variation | 0.931 | 0.955 |
+| CP prediction | 1.137 | 0.955 |
+| CP support | 1.154 | 0.954 |
+| Tucker | 1.101 | 0.958 |
+
+Each entry is the square root of the average mean squared error, over twelve cell splits or eight held-out donors. For an unseen donor we have no fitted donor coordinates and use the average prediction over training donors. A cell-type average was hard to improve on. These are prediction exercises on transformed, correlated measurements. Thousands of cells still represent only eight people.
+
+## Checking a solver against an exact answer
+
+A four-way table records whether the first and third indices match and the second and fourth indices match. Grouping the first two indices as rows and the last two as columns gives an identity matrix. Each CP term becomes a rank-one matrix. Truncating the identity therefore gives a lower bound on squared error, attained by retaining that many matching cells. The [crossed-match experiment](https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/crossed_matches.R) checks the fitted criterion on both the original and rotated tables.
+
+![Exact approximation costs for a crossed table and numerical gaps after rotation](figures/crossed.png)
+
+Across eighteen rotated and unrotated fits, all selected the generating rank. Eleven default fits were within $10^{-6}$ of the reference value. With `sweeps = 150L` and `tol = 1e-12`, all eighteen met that tolerance. In a new problem the bound computed by `cp_error_bound()` can be loose. A large gap alone leaves open whether the bound or the fit could be improved.
+
+## Choosing the number of terms in noise
+
+![White-noise projections, positive selections under the null and rank recovery for dense and sparse arrays](figures/fig1_edge_and_snr.png)
+
+The experiment used 120 pure-noise arrays, 30 per shape. The analytic prediction and support rules each selected a positive count in zero cases. The simulated support rule did so in four, including two out of thirty for one shape. This small experiment cannot establish a uniform 5% guarantee. The tensor search uses a numerical approximation to the largest noise projection.
+
+For $20\times22\times24$ Gaussian arrays with three products at amplitude setting 14, simulated support selected three terms in 14 of 15 runs. Prediction selected three in two runs. For $24\times50\times50$ arrays with 12% of the coordinates active on each of the last two modes, the sparse option selected the generating count in 11 of 12 runs at amplitude setting 17. The dense option never did. Mean reconstruction scores were 0.811 and 0.052. This tests the number of products, not exact identification of every nonzero coordinate.
+
+In a separate Tucker simulation the generating dimensions were $(3,2,4)$ on a $25\times20\times30$ array. The prediction and support rules returned those dimensions in all twenty signal runs. Both selected zero in all twenty noise runs.
+
+## Response distributions and missing values
+
+![Rank selection across twelve settings and reconstruction from partially observed arrays](figures/fig2_families_and_completion.png)
+
+The grid covers Gaussian, Poisson, binary, binomial, negative-binomial and Gamma measurements with several choices of link, centring and nonnegativity. The fitted count matched the generating count in 72 of 72 null and 143 of 144 signal runs. The signal strengths and simulation design matter for these rates.
+
+In an additional 144 fits we masked a random fraction of entries and evaluated the noiseless target. With 60% missing the mean score $1-\|\hat T-T\|^2/\|T\|^2$ on the masked entries was 0.920 for Gaussian data, 0.848 for log-linked Poisson and 0.992 for nonnegative Poisson factorisation. The targets were respectively the mean, the log mean and the mean. Systematic missingness can give very different errors.
+
+## Chemical mixtures with known constituents
+
+![Chromatographic profiles and fluorescence reconstruction with masked scattering bands](figures/fig3_applications.png)
+
+In a simulated gas chromatography and mass spectrometry experiment we measured 12 samples at 1,200 scans and 100 mass channels. All 60 fitted terms could be matched to the 60 generating compounds. In a simulated fluorescence array with 22.7% of entries masked by scatter bands the fitted count was four and the reconstruction score in the masked region was 0.927. Both examples use known simulated profiles so the matching can be checked directly.
+
+## Independent tests of rank
+
+![Frequency of fitting a single component and rejecting zero rank with one or sixteen training arrays](figures/independent-arrays.png)
+
+At signal strength five on a $5\times6\times4$ grid, one training array gave a nonzero fit in 39 of 400 runs. An independent likelihood ratio rejected rank zero in twelve runs for known variance and seven for unknown variance. Averaging sixteen independent training arrays raised those numbers to 400, 373 and 359. The validation array had the same noise level throughout. The family included two rank bounds, zero and one, with 5% family-wise error control. The [validation guide](https://tomwenseleers.github.io/autoGTF/articles/validation.html) sets out the assumptions.
+
+## Computation
+
+![Elapsed times and speedups for one to eight OpenMP threads](figures/fig4_scaling.png)
+
+Compared with one thread, eight threads gave a 3.83-fold speedup for the nonnegative Poisson fit and 3.64-fold for the nonnegative Gamma fit on the benchmark machine. The Gaussian fit took less time with four threads than with eight. The results depend on array size and hardware.
+
+Run `Rscript --vanilla benchmarks/check_results.R` from the repository root to verify the saved tables. The [reproduction guide](https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks) lists the separate commands for new fits.

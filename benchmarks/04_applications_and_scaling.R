@@ -2,9 +2,9 @@
 # 4A: 3-Way Multi-Sample GC/MS Simultaneous Automatic-Rank PARAFAC (12 x 1200 x 100, 60 peaks)
 # 4B: 3-Way Fluorescence EEM Spectroscopy with Masked Rayleigh/Raman Scatter (30 x 45 x 30, 4 fluorophores)
 # 4C: OpenMP Multi-Core Scaling (1, 2, 4, 8 threads) & Bit-for-Bit Determinism
-library(bestrankGTF)
+library(autoGTF)
 set.seed(4004)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results"
+res_dir <- "benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 cat("=== Benchmark 4A: 3-Way Multi-Sample GC/MS PARAFAC (12 samples x 1200 scans x 100 m/z, 60 peaks) ===\n")
@@ -49,7 +49,7 @@ for (q in seq_len(K_gc)) {
 Y_gc <- array(rpois(length(mu_gc), mu_gc), dim = c(ns, nt, nc))
 
 t0 <- proc.time()[3]
-fit_gc <- bestrankGTF(Y_gc, family = poisson("identity"), nonnegative = TRUE,
+fit_gc <- gtf(Y_gc, family = poisson("identity"), nonnegative = TRUE,
                       ordered_mode = 2L, radius = 16L, rounds = 2L,
                       ic = "prediction", scope = "local", ncores = 8L)
 time_gc <- proc.time()[3] - t0
@@ -114,7 +114,7 @@ Conc_tr <- matrix(runif(n_samp * K_eem, 5, 45), n_samp, K_eem)
 # Make fluorophore concentrations mildly correlated across samples
 Conc_tr[, 4] <- 0.4 * Conc_tr[, 3] + runif(n_samp, 4, 30)
 
-mu_eem <- bestrankGTF:::tensor_reconstruct(list(Conc_tr, Em_tr, Ex_tr), rep(1, K_eem),
+mu_eem <- autoGTF:::tensor_reconstruct(list(Conc_tr, Em_tr, Ex_tr), rep(1, K_eem),
                                            c(n_samp, n_em, n_ex), 1L)
 # Add Gaussian measurement noise (SNR ~ 25)
 Y_eem_full <- mu_eem + array(rnorm(length(mu_eem), sd = 0.25), dim = c(n_samp, n_em, n_ex))
@@ -132,7 +132,7 @@ for (s in seq_len(n_samp)) {
 miss_pct <- mean(is.na(Y_eem))
 
 t0 <- proc.time()[3]
-fit_eem <- bestrankGTF(Y_eem, family = gaussian("identity"), nonnegative = TRUE,
+fit_eem <- gtf(Y_eem, family = gaussian("identity"), nonnegative = TRUE,
                        ic = "prediction", max_rank = 8L, ncores = 8L)
 time_eem <- proc.time()[3] - t0
 
@@ -170,7 +170,7 @@ dims_sc <- c(40L, 45L, 50L) # 90,000 cells
 f_sc <- lapply(dims_sc, function(nm) {
   U <- matrix(rnorm(nm * 4L), nm, 4L); sweep(U, 2L, sqrt(colSums(U^2)), "/")
 })
-S_sc <- bestrankGTF:::tensor_reconstruct(f_sc, c(80, 70, 60, 50), dims_sc, 8L)
+S_sc <- autoGTF:::tensor_reconstruct(f_sc, c(80, 70, 60, 50), dims_sc, 8L)
 Y_g_sc <- S_sc + array(rnorm(length(S_sc)), dim = dims_sc)
 eta_p_sc <- 1.2 + S_sc / 3.5
 Y_p_sc <- array(rpois(length(eta_p_sc), exp(eta_p_sc)), dim = dims_sc)
@@ -178,9 +178,9 @@ Y_p_sc <- array(rpois(length(eta_p_sc), exp(eta_p_sc)), dim = dims_sc)
 f_nn_sc <- lapply(dims_sc, function(nm) {
   U <- matrix(runif(nm * 4L, 0.05, 1.0), nm, 4L); sweep(U, 2L, sqrt(colSums(U^2)), "/")
 })
-mu_nn_sc <- 0.5 + bestrankGTF:::tensor_reconstruct(f_nn_sc, c(900, 800, 700, 600), dims_sc, 8L)
+mu_nn_sc <- 0.5 + autoGTF:::tensor_reconstruct(f_nn_sc, c(900, 800, 700, 600), dims_sc, 8L)
 Y_kl_sc <- array(rpois(length(mu_nn_sc), mu_nn_sc), dim = dims_sc)
-mu_is_sc <- 0.5 + bestrankGTF:::tensor_reconstruct(f_nn_sc, c(180, 160, 140, 120), dims_sc, 8L)
+mu_is_sc <- 0.5 + autoGTF:::tensor_reconstruct(f_nn_sc, c(180, 160, 140, 120), dims_sc, 8L)
 Y_is_sc <- array(rgamma(length(mu_is_sc), shape = 25, scale = mu_is_sc / 25), dim = dims_sc)
 
 threads <- c(1L, 2L, 4L, 8L)
@@ -193,15 +193,15 @@ for (nc_t in threads) {
     data.frame(task = lbl, ncores = nc_t, k_hat = fit$k, time_s = el)
   }
   sc_rows[[length(sc_rows) + 1L]] <- run_one("Gaussian CP (40x45x50)",
-    quote(bestrankGTF(Y_g_sc, ic = "prediction", max_rank = 6L, ncores = nc_t)))
+    quote(gtf(Y_g_sc, ic = "prediction", max_rank = 6L, ncores = nc_t)))
   sc_rows[[length(sc_rows) + 1L]] <- run_one("Poisson-log GCP (40x45x50)",
-    quote(bestrankGTF(Y_p_sc, family = poisson("log"), ic = "prediction", max_rank = 6L, ncores = nc_t)))
+    quote(gtf(Y_p_sc, family = poisson("log"), ic = "prediction", max_rank = 6L, ncores = nc_t)))
   sc_rows[[length(sc_rows) + 1L]] <- run_one("Poisson-KL NTF (40x45x50)",
-    quote(bestrankGTF(Y_kl_sc, family = poisson("identity"), nonnegative = TRUE, offset = 0.5, ic = "prediction", max_rank = 6L, ncores = nc_t)))
+    quote(gtf(Y_kl_sc, family = poisson("identity"), nonnegative = TRUE, offset = 0.5, ic = "prediction", max_rank = 6L, ncores = nc_t)))
   sc_rows[[length(sc_rows) + 1L]] <- run_one("Gamma-IS NTF (40x45x50)",
-    quote(bestrankGTF(Y_is_sc, family = Gamma("identity"), nonnegative = TRUE, offset = 0.5, dispersion = 1/25, ic = "prediction", max_rank = 6L, ncores = nc_t)))
+    quote(gtf(Y_is_sc, family = Gamma("identity"), nonnegative = TRUE, offset = 0.5, dispersion = 1/25, ic = "prediction", max_rank = 6L, ncores = nc_t)))
   sc_rows[[length(sc_rows) + 1L]] <- run_one("Ordered GC/MS PARAFAC (12x1200x100)",
-    quote(bestrankGTF(Y_gc, family = poisson("identity"), nonnegative = TRUE, ordered_mode = 2L, radius = 16L, rounds = 2L, ic = "prediction", scope = "local", ncores = nc_t)))
+    quote(gtf(Y_gc, family = poisson("identity"), nonnegative = TRUE, ordered_mode = 2L, radius = 16L, rounds = 2L, ic = "prediction", scope = "local", ncores = nc_t)))
 }
 sc_df <- do.call(rbind, sc_rows)
 # Add speedup relative to 1 thread

@@ -1,17 +1,17 @@
-# Generate all 4 publication-grade IEEE TSP figures (PDF + 300-dpi PNG)
+# Generate all 4 publication-grade manuscript figures (PDF + 300-dpi PNG)
 # from verified CSV and RDS benchmark outputs.
 library(ggplot2)
 library(grid)
 library(gridExtra)
 
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGTF/benchmarks/results"
-fig_paper <- "C:/Users/bherr/Documents/Github/bestrankGTF/bestrankGTF-paper/source/figures"
-fig_vig   <- "C:/Users/bherr/Documents/Github/bestrankGTF/bestrankGTF/vignettes/figures"
+res_dir <- "benchmarks/results"
+fig_paper <- "autoGTF-paper/source/figures"
+fig_vig   <- "autoGTF/vignettes/figures"
 dir.create(fig_paper, recursive = TRUE, showWarnings = FALSE)
 dir.create(fig_vig, recursive = TRUE, showWarnings = FALSE)
 
-# Clean academic IEEE TSP theme
-theme_tsp <- function(base_size = 8.5) {
+# Clean academic manuscript theme
+theme_paper <- function(base_size = 8.5) {
   theme_minimal(base_size = base_size) +
     theme(
       panel.grid.minor = element_blank(),
@@ -65,16 +65,16 @@ p1a <- ggplot(edge_df, aes(x = shape)) +
                                  "Sudakov-Fernique" = pal[["navy"]],
                                  "Empirical 95%" = pal[["teal"]],
                                  "Empirical mean" = pal[["slate"]])) +
-  labs(title = "(a) White-Tensor Edge vs. Envelope",
-       x = NULL, y = "Rank-1 spectral norm") +
-  theme_tsp() +
+  labs(title = "(a) Gaussian noise by array shape",
+       x = NULL, y = "Projection amplitude") +
+  theme_paper() +
   theme(axis.text.x = element_text(angle = 35, hjust = 1, size = 6.8),
-        legend.position = c(0.24, 0.82), legend.background = element_rect(fill = alpha("white", 0.85), colour = NA))
+        legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
 fp_df <- read.csv(file.path(res_dir, "null_fp.csv"))
 fp_df$criterion <- factor(fp_df$criterion,
   levels = c("prediction", "support_analytic", "support_mc", "bic", "chen_li"),
-  labels = c("Prediction", "Support (an.)", "Support (MC)", "BIC", "Chen-Li"))
+  labels = c("Prediction", "Support (an.)", "Support (MC)", "BIC", "CL extension"))
 fp_df$shape <- factor(fp_df$shape, levels = c("25x25", "18x20x22", "10x25x40", "10x10x10x10"))
 
 p1b <- ggplot(fp_df, aes(x = shape, y = 100 * fp_rate, fill = criterion)) +
@@ -82,51 +82,54 @@ p1b <- ggplot(fp_df, aes(x = shape, y = 100 * fp_rate, fill = criterion)) +
   geom_hline(yintercept = 5, linetype = "dashed", colour = pal[["slate"]], linewidth = 0.4) +
   scale_fill_manual(values = c("Prediction" = pal[["navy"]], "Support (an.)" = pal[["teal"]],
                                "Support (MC)" = pal[["purp"]], "BIC" = pal[["amber"]],
-                               "Chen-Li" = pal[["coral"]])) +
-  labs(title = "(b) Null Overestimation (30 Reps/Shape)",
+                               "CL extension" = pal[["coral"]])) +
+  labs(title = "(b) Selecting a term in pure noise",
        x = NULL, y = "False-positive rate (%)") +
   coord_cartesian(ylim = c(0, 105)) +
-  theme_tsp() +
-  theme(legend.position = c(0.68, 0.75), legend.background = element_rect(fill = alpha("white", 0.90), colour = NA))
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
 snr_df <- read.csv(file.path(res_dir, "gaussian_cp_snr.csv"))
 snr_df$method <- factor(snr_df$method,
   levels = c("support_mc", "prediction", "support_an", "cv_3fold", "bic", "chen_li"),
-  labels = c("Support (MC)", "Prediction", "Support (an.)", "3-fold CV", "BIC", "Chen-Li"))
+  labels = c("Support (MC)", "Prediction", "Support (an.)", "3-fold CV", "BIC", "CL extension"))
 
 p1c <- ggplot(snr_df, aes(x = d0, y = 100 * exact, colour = method, linetype = method, shape = method)) +
   geom_line(linewidth = 0.7) +
   geom_point(size = 1.9) +
   scale_colour_manual(values = c("Support (MC)" = pal[["purp"]], "Prediction" = pal[["navy"]],
                                  "Support (an.)" = pal[["teal"]], "3-fold CV" = pal[["slate"]],
-                                 "BIC" = pal[["amber"]], "Chen-Li" = pal[["coral"]])) +
+                                 "BIC" = pal[["amber"]], "CL extension" = pal[["coral"]])) +
   scale_linetype_manual(values = c("solid", "solid", "dashed", "dotted", "dotdash", "longdash")) +
   scale_shape_manual(values = c(16, 15, 17, 4, 18, 1)) +
-  labs(title = "(c) 3-Way Gaussian CP Recovery (k = 3)",
+  labs(title = "(c) Rank recovery in Gaussian noise",
        x = expression("Component amplitude " * d[0]), y = "Exact rank recovery (%)") +
   coord_cartesian(ylim = c(0, 104)) +
-  theme_tsp() +
-  theme(legend.position = c(0.79, 0.34), legend.background = element_rect(fill = alpha("white", 0.88), colour = NA))
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
 sp_df <- read.csv(file.path(res_dir, "sparse_cp.csv"))
 sp_df$method <- factor(sp_df$method, levels = c("sparse_cp", "dense_cp"),
-                       labels = c("Sparse CP (Kraft-coded)", "Dense CP"))
+                       labels = c("Sparse CP", "Dense CP"))
 
 p1d <- ggplot(sp_df, aes(x = d0, y = r2, colour = method, shape = method)) +
   annotate("rect", xmin = -Inf, xmax = 19.04, ymin = -Inf, ymax = Inf, fill = "#fef2f2", alpha = 0.7) +
   geom_vline(xintercept = 19.04, linetype = "dashed", colour = pal[["coral"]], linewidth = 0.5) +
-  annotate("text", x = 18.6, y = 0.96, label = "Dense SF edge", hjust = 1, size = 2.4, colour = pal[["coral"]], fontface = "italic") +
+  annotate("text", x = 18.6, y = 0.96, label = "Dense reference", hjust = 1, size = 2.4, colour = pal[["coral"]], fontface = "italic") +
   geom_line(linewidth = 0.8) +
   geom_point(size = 2.2) +
-  scale_colour_manual(values = c("Sparse CP (Kraft-coded)" = pal[["teal"]], "Dense CP" = pal[["slate"]])) +
-  labs(title = "(d) Sparse CP Below Dense Edge (k = 3)",
+  scale_colour_manual(values = c("Sparse CP" = pal[["teal"]], "Dense CP" = pal[["slate"]])) +
+  labs(title = "(d) Sparse and dense fits",
        x = expression("Component amplitude " * d[0]), y = bquote("Mean reconstruction" ~ R^2)) +
   coord_cartesian(ylim = c(0, 1.02)) +
-  theme_tsp() +
-  theme(legend.position = c(0.72, 0.20), legend.background = element_rect(fill = alpha("white", 0.88), colour = NA))
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
+p1a <- p1a + guides(colour=guide_legend(nrow=2))
+p1b <- p1b + guides(fill=guide_legend(nrow=2))
+p1c <- p1c + guides(colour=guide_legend(nrow=2),linetype=guide_legend(nrow=2),shape=guide_legend(nrow=2))
 g1 <- arrangeGrob(p1a, p1b, p1c, p1d, ncol = 2)
-save_fig(g1, "fig1_edge_and_snr", 7.2, 5.2)
+save_fig(g1, "fig1_edge_and_snr", 7.4, 6.35)
 
 # ==============================================================================
 # FIGURE 2: 12-Family EDF/NTF Recovery & Missing-Data Tensor Completion
@@ -142,10 +145,10 @@ p2a <- ggplot(fam_df, aes(x = family_label, y = mean_r2, fill = type)) +
   coord_flip(ylim = c(0, 1.52)) +
   scale_y_continuous(breaks = c(0, 0.5, 1.0)) +
   scale_fill_manual(values = c("Signed CP / GCP" = pal[["navy"]], "Bregman NTF" = pal[["teal"]])) +
-  labs(title = "(a) 12 GCP & Bregman NTF Models",
-       subtitle = "100% null (72/72); 99.3% exact signal rank (143/144)",
+  labs(title = "(a) Fitted tensor models",
+       subtitle = "Count correct in 72/72 nulls and 143/144 signals",
        x = NULL, y = bquote("Mean reconstruction" ~ R^2)) +
-  theme_tsp() +
+  theme_paper() +
   theme(legend.position = "bottom", legend.margin = margin(t = -4))
 
 comp_df <- read.csv(file.path(res_dir, "completion.csv"))
@@ -159,15 +162,16 @@ p2b <- ggplot(comp_df, aes(x = 100 * missing_frac, y = r2_eval, colour = model, 
   coord_cartesian(ylim = c(0.76, 1.04)) +
   labs(title = "(b) Missing-Data Completion (22x22x22)",
        subtitle = "Exact rank recovery (%) across 12 reps",
-       x = "Missing entries (%)", y = "Held-out completion R2") +
-  theme_tsp() +
-  theme(legend.position = c(0.33, 0.20), legend.background = element_rect(fill = alpha("white", 0.90), colour = NA))
+       x = "Missing entries (%)", y = "Reconstruction score") +
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
+p2b <- p2b + guides(colour=guide_legend(nrow=2),shape=guide_legend(nrow=2))
 g2 <- arrangeGrob(p2a, p2b, ncol = 2, widths = c(1.25, 0.95))
-save_fig(g2, "fig2_families_and_completion", 7.2, 3.8)
+save_fig(g2, "fig2_families_and_completion", 7.65, 4.2)
 
 # ==============================================================================
-# FIGURE 3: Real-World Style Applications (GC/MS 3-Way PARAFAC & EEM Fluorescence)
+# FIGURE 3: Simulated Applications (GC/MS 3-Way PARAFAC & EEM Fluorescence)
 # ==============================================================================
 gc <- readRDS(file.path(res_dir, "gcms_parafac_obj.rds"))
 # Zoom into scans 100..360 showing TIC (summed over samples & m/z) and individual resolved peaks
@@ -189,11 +193,11 @@ p3a <- ggplot() +
   geom_line(data = df_tic, aes(x = scan, y = obs, colour = "Observed TIC"), linewidth = 0.45, alpha = 0.8) +
   geom_line(data = df_tic, aes(x = scan, y = fit, colour = "PARAFAC fit"), linewidth = 0.55, linetype = "dashed") +
   scale_colour_manual(values = c("Observed TIC" = "#0f172a", "PARAFAC fit" = pal[["coral"]])) +
-  labs(title = "(a) 3-Way GC/MS Simultaneous PARAFAC (Zoom)",
-       subtitle = "60/60 exact compounds (12 x 1200 x 100 = 1.44M cells)",
+  labs(title = "(a) Simulated chromatograms",
+       subtitle = "Matched 60 of 60 sources in 12 samples",
        x = "Retention scan index", y = "Total ion count") +
-  theme_tsp() +
-  theme(legend.position = c(0.80, 0.86), legend.background = element_rect(fill = alpha("white", 0.85), colour = NA))
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
 # Abundance scatter across all 60 matched compounds x 12 samples
 T_hat <- gc$fit_gc$factors[[2L]]; C_hat <- gc$fit_gc$factors[[3L]]
@@ -214,12 +218,12 @@ p3b <- ggplot(df_ab, aes(x = truth, y = est)) +
   geom_abline(slope = 1, intercept = 0, colour = pal[["coral"]], linetype = "dashed", linewidth = 0.5) +
   geom_point(alpha = 0.35, size = 1.0, colour = pal[["navy"]]) +
   annotate("text", x = max(ab_tr) * 0.08, y = max(ab_ht) * 0.90,
-           label = sprintf("r = %.4f\nSpec. cos = 1.0000\nR2 = 0.9999", cor(ab_tr, ab_ht)),
+           label = sprintf("r = %.5f", cor(ab_tr, ab_ht)),
            hjust = 0, size = 2.4, colour = "#0f172a", fontface = "bold") +
-  labs(title = "(b) Multi-Sample Quantification (60 x 12)",
-       subtitle = "Simultaneous joint sample abundance recovery",
+  labs(title = "(b) Abundance across samples",
+       subtitle = "One point per compound and sample",
        x = "True compound abundance", y = "Recovered PARAFAC score") +
-  theme_tsp()
+  theme_paper()
 
 # EEM Fluorescence (Sample 1 raw masked vs recovered spectra)
 eem <- readRDS(file.path(res_dir, "eem_obj.rds"))
@@ -230,10 +234,10 @@ grid_eem$fit <- as.numeric(eem$fit_eem$mu[1L, , ])
 p3c <- ggplot(grid_eem, aes(x = ex, y = em, fill = obs)) +
   geom_raster() +
   scale_fill_viridis_c(option = "C", na.value = "#cbd5e1", name = "Int.") +
-  labs(title = "(c) Raw Fluorescence EEM (22.7% Rayleigh NA)",
-       subtitle = "Grey bands: masked Rayleigh & 2nd-order scatter",
+  labs(title = "(c) Simulated fluorescence",
+       subtitle = "Grey marks the 22.7% of entries omitted",
        x = "Excitation (nm)", y = "Emission (nm)") +
-  theme_tsp() +
+  theme_paper() +
   theme(legend.position = "right", legend.key.width = unit(0.22, "cm"))
 
 # True vs recovered emission spectra of the 4 fluorophores
@@ -258,14 +262,14 @@ p3d <- ggplot(df_spec, aes(x = wl, y = val, colour = fluor, linetype = kind)) +
   scale_colour_manual(values = c("F1" = pal[["navy"]], "F2" = pal[["teal"]],
                                  "F3" = pal[["amber"]], "F4" = pal[["coral"]])) +
   scale_linetype_manual(values = c("True" = "solid", "Recovered" = "dashed")) +
-  labs(title = "(d) Recovered Fluorophore Emission Spectra (k = 4)",
-       subtitle = "Exact k=4 (0.77s); Em/Ex cos=0.999, masked R2=0.93",
+  labs(title = "(d) Emission profiles",
+       subtitle = "Four components, masked score 0.93",
        x = "Emission wavelength (nm)", y = "Normalised intensity") +
-  theme_tsp() +
-  theme(legend.position = c(0.84, 0.70), legend.background = element_rect(fill = alpha("white", 0.85), colour = NA))
+  theme_paper() +
+  theme(legend.position = "bottom", legend.margin = margin(1,1,1,1))
 
 g3 <- arrangeGrob(p3a, p3b, p3c, p3d, ncol = 2)
-save_fig(g3, "fig3_applications", 7.2, 5.2)
+save_fig(g3, "fig3_applications", 7.25, 5.7)
 
 # ==============================================================================
 # FIGURE 4: OpenMP Multi-Core Wall-Clock Runtime & Speedup
@@ -280,7 +284,7 @@ p4a <- ggplot(sc_df, aes(x = factor(ncores), y = time_s, colour = task, group = 
   scale_colour_manual(values = c(pal[["navy"]], pal[["amber"]], pal[["teal"]], pal[["coral"]], pal[["purp"]])) +
   labs(title = "(a) Wall-Clock Runtime vs. Threads",
        x = "OpenMP threads (ncores)", y = "Wall-clock time (s, log scale)") +
-  theme_tsp() +
+  theme_paper() +
   theme(legend.position = "none")
 
 p4b <- ggplot(sc_df, aes(x = ncores, y = speedup, colour = task, shape = task)) +
@@ -288,9 +292,9 @@ p4b <- ggplot(sc_df, aes(x = ncores, y = speedup, colour = task, shape = task)) 
   geom_point(size = 2.3) +
   scale_x_continuous(breaks = c(1, 2, 4, 8)) +
   scale_colour_manual(values = c(pal[["navy"]], pal[["amber"]], pal[["teal"]], pal[["coral"]], pal[["purp"]])) +
-  labs(title = "(b) OpenMP Speedup (Bit-for-Bit Deterministic)",
+  labs(title = "(b) Speed relative to a single thread",
        x = "OpenMP threads (ncores)", y = "Speedup vs. 1 thread") +
-  theme_tsp() +
+  theme_paper() +
   theme(legend.position = "right")
 
 g4 <- arrangeGrob(p4a, p4b, ncol = 2, widths = c(0.85, 1.35))

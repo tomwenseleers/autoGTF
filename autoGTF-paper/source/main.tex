@@ -1,0 +1,51 @@
+\documentclass[twoside,11pt]{article}
+% Official JMLR style, with publication metadata suppressed for this preprint.
+\usepackage{amsmath}
+\usepackage[preprint]{jmlr2e}
+\usepackage{bm,booktabs,tabularx,array,microtype}
+\hypersetup{hidelinks,pdfauthor={Tom Wenseleers},pdftitle={Rank Selection and Validation for Generalised Tensor Factorisation}}
+\ShortHeadings{Rank Selection for Tensor Factorisation}{Wenseleers}
+\firstpageno{1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\given}{\,\vert\,}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pkg}{\texttt{autoGTF}}
+\newcommand{\Qp}{C_{\mathrm P}}
+\newcommand{\Qs}{C_{\mathrm S}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\fig}[2][0.98]{\includegraphics[width=#1\linewidth]{figures/#2}}
+\begin{document}
+\title{Rank Selection and Validation for Generalised Tensor Factorisation}
+\author{\name Tom Wenseleers \email tom.wenseleers@kuleuven.be\\
+        \addr Laboratory of Socioecology and Social Evolution, Department of Biology\\
+        KU Leuven, Naamsestraat 59, 3000 Leuven, Belgium}
+\maketitle
+\begin{abstract}%
+A response to treatment can differ across genes, cell types and people. Reducing such an array to a matrix can obscure which patterns recur across all three dimensions. We develop separate criteria for prediction and component detection in generalised tensor factorisation. A comparison of Gaussian processes gives a finite-sample reference for the largest noise component. We derive the prediction threshold for fixed dimensions and show how it changes with the number of modes. For validation, matrix unfoldings bound the error attainable by any sum of a specified number of tensor products. This gives a conservative likelihood ratio for a composite rank hypothesis, even when a best tensor approximation fails to exist. An exactly solvable family of crossed arrays distinguishes failure of a numerical search from an inadequate rank budget. In paired single-cell measurements from eight donors exposed to interferon, the fitted ranks differed by criterion. Neither selected model improved on averaging responses within cell types when predicting an unseen donor. The R package \pkg\ implements these methods for dense, sparse and nonnegative factors and includes a multilinear alternative.
+\end{abstract}
+\begin{keywords}
+tensor decomposition, rank selection, exponential families, low-rank approximation, universal inference
+\end{keywords}
+\input{model}
+\input{algorithm}
+\input{inference}
+\input{experiments}
+%
+\input{discussion}
+\bibliography{references}
+\appendix
+\input{theory}
+\input{extensions}
+\input{validation}
+\end{document}

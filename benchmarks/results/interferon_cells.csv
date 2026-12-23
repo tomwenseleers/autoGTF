@@ -1,0 +1,9 @@
+"type","cells","minimum","eligible"
+"B cells",2573,27,TRUE
+"CD14+ Monocytes",5385,126,TRUE
+"CD4 T cells",10389,158,TRUE
+"CD8 T cells",2042,15,TRUE
+"Dendritic cells",432,8,FALSE
+"FCGR3A+ Monocytes",1599,32,TRUE
+"Megakaryocytes",260,4,FALSE
+"NK cells",1993,19,TRUE
