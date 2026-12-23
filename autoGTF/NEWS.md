@@ -4,7 +4,7 @@
 * Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.
 * `null = "subspace"` allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. `method` reports a conservative fallback if the likelihood cannot be certified.
 * Tucker screening now reports the individual `unfolding_ranks` and feasible joint `ranks`. Predictions retain the supplied offset. Added a paired interferon example, a crossed-table solver check and an independent Gaussian rank experiment.
-* Renamed `bestrankGTF` to `autoGTF`. Use `gtf()` to fit a model. The previous fitter name remains available as an alias.
+* Renamed `bestrankGTF` to `autoGTF`. Use `gtf()` to fit a model. The previous fitter name has been removed.
 * Use `validate_terms()` on independent observations with `control = "FWER"` for weighted Bonferroni or `control = "FDR"` for weighted e-BH. Signed deletion gains accompany likelihood-ratio evidence. Composite nulls use a likelihood supremum or an upper bound. Quasi-likelihood fits provide descriptive results.
 * Added `validate_rank()` for Gaussian rank caps with optional regression and nuisance designs. See the validation vignette for assumptions.
 * Added `cp_error_bound()`, `cp_rank_lower()` and `tensor_prediction_threshold()`. The scalar crossing assumes fixed dimensions and code length.

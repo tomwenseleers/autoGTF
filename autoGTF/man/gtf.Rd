@@ -2,43 +2,9 @@
 % Please edit documentation in R/gtf.R
 \name{gtf}
 \alias{gtf}
-\alias{bestrankGTF}
 \title{Unified Generalised Exponential-Family Tensor Factorisation with Automatic Rank Selection}
 \usage{
 gtf(
-  y,
-  family = gaussian(),
-  model = c("cp", "tucker"),
-  nonnegative = FALSE,
-  sparse = FALSE,
-  max_rank = NULL,
-  intercept = NULL,
-  offset = NULL,
-  trials = 1,
-  dispersion = NULL,
-  ic = c("prediction", "support", "bic", "chen_li"),
-  alpha = 0.05,
-  center = FALSE,
-  main_effects = NULL,
-  ordered_mode = NULL,
-  scope = c("local", "global"),
-  radius = 40L,
-  peak_cutoff = 6,
-  null_draws = 0L,
-  sweeps = NULL,
-  cycles = 2L,
-  anchors = 3L,
-  rounds = 1L,
-  init = NULL,
-  tol = 1e-06,
-  ridge_guard = TRUE,
-  materialize = NULL,
-  compiled = TRUE,
-  bounds = NULL,
-  ncores = NULL
-)
-
-bestrankGTF(
   y,
   family = gaussian(),
   model = c("cp", "tucker"),

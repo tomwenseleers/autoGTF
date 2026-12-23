@@ -3,7 +3,6 @@
 S3method(predict,autoGTF)
 S3method(print,autoGTF)
 S3method(summary,autoGTF)
-export(bestrankGTF)
 export(cp_error_bound)
 export(cp_rank_lower)
 export(gtf)

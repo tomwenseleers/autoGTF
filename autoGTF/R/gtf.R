@@ -498,7 +498,3 @@ summary.autoGTF <- function(object, ...) {
   }
   invisible(object)
 }
-
-#' @rdname gtf
-#' @export
-bestrankGTF <- gtf
