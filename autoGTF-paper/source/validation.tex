@@ -22,7 +22,7 @@ If the null residual sum of squares is bounded below by $R_0$, the largest null 
       \log e=\frac{N}{2}\left(1+\log\frac{R_0}{Nv}\right)
                           -\frac{R_1}{2v} .
 \]
-For $R_0=0$ the expression is $-\infty$. Use Equation~\eqref{eq:tail} for a rank cap. For a deletion keep the trained means without the designated product. For a subspace test subtract that prediction, then project its residual away from the remaining vectorised products and any supplied nuisance columns by orthogonal factorisation. This minimises the residual over all real changes of their coefficients. The implementation uses the saturated upper bound if it cannot reliably resolve the design. Entrywise deletions and subspace comparisons can use an independently determined observation mask with $N$ replaced by the number observed. The complete-array rank formula requires the full grid.
+For $R_0=0$ the expression is $-\infty$. Use Equation~\eqref{eq:tail} for a rank cap. For a deletion keep the trained means without the designated product. For a subspace test subtract that prediction, then project its residual away from the remaining vectorised products and any supplied nuisance columns by orthogonal factorisation. This minimises the residual over all real changes of their coefficients. For an unstable solve retain squared residuals where all free directions vanish and bound the rest by zero. Entrywise deletions and subspace comparisons can use an independently determined observation mask with $N$ replaced by the number observed. The complete-array rank formula requires the full grid.
 
 \subsection{Positive responses and counts}
 
@@ -50,6 +50,6 @@ For a log-linked Poisson count, a binomial logit with $w$ trials or a log-linked
 \[
   \ell(h)\leq \ell(0)+g^\top h-m\|h\|^2/2 .
 \]
-When $\|g\|<m/2$ the inequality rules out a boundary maximiser. By concavity it also rules out a larger value outside the ball. Maximising this quadratic gives the global upper bound $\ell(0)+\|g\|^2/(2m)$. A Newton iteration helps find a suitable centre. If the check fails we allow a separate mean in every cell.
+When $\|g\|<m/2$ the inequality rules out a boundary maximiser. By concavity it also rules out a larger value outside the ball. Maximising this quadratic gives the global upper bound $\ell(0)+\|g\|^2/(2m)$. A Newton iteration helps find a suitable centre. If the check fails, we allow a separate mean in every cell that can vary. At fixed size a zero row in the free design gives a constant contribution that passes unchanged through the supremum.
 
 For unknown negative binomial size, differentiation gives $h_y''(t)=-(y-\mu)^2/[(t+y)(t+\mu)^2]$. Thus $h_y(t)\geq\min(1,t/a)h_y(a)$ at any anchor $a>0$. The saturated log likelihood at $a$ minus the upper bound just proved lower-bounds the sum of losses at $a$ uniformly over all reweightings. Transport this bound to each interval's lower endpoint and use the saturated probability at its upper endpoint as before.
