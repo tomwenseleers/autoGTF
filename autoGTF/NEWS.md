@@ -1,5 +1,6 @@
 # autoGTF 0.3.0
 
+* Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.
 * `null = "subspace"` allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. `method` reports a conservative fallback if the likelihood cannot be certified.
 * Tucker screening now reports the individual `unfolding_ranks` and feasible joint `ranks`. Predictions retain the supplied offset. Added a paired interferon example, a crossed-table solver check and an independent Gaussian rank experiment.
 * Renamed `bestrankGTF` to `autoGTF`. Use `gtf()` to fit a model. The previous fitter name remains available as an alias.

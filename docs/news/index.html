@@ -38,7 +38,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="autogtf-030">autoGTF 0.3.0<a class="anchor" aria-label="anchor" href="#autogtf-030"></a></h2>
-<ul><li>
+<ul><li>Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.</li>
+<li>
 <code>null = "subspace"</code> allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. <code>method</code> reports a conservative fallback if the likelihood cannot be certified.</li>
 <li>Tucker screening now reports the individual <code>unfolding_ranks</code> and feasible joint <code>ranks</code>. Predictions retain the supplied offset. Added a paired interferon example, a crossed-table solver check and an independent Gaussian rank experiment.</li>
 <li>Renamed <code>bestrankGTF</code> to <code>autoGTF</code>. Use <code><a href="../reference/gtf.html">gtf()</a></code> to fit a model. The previous fitter name remains available as an alias.</li>
