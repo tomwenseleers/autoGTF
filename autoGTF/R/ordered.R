@@ -19,6 +19,7 @@
   nt <- dims[1L]; nc <- dims[2L]; ns <- dims[3L]
   N <- nt * nc * ns
   obs <- wp > 0
+  if (!all(obs)) yp[!obs] <- if (P$id %in% 3:4) 1.0 else 0.0
 
   # Baseline estimation for Poisson / quasi-Poisson when offset was NULL:
   # identify quiet baseline scans via lowest total intensity across channels/samples
@@ -207,8 +208,9 @@
       # Spectrum and sample seed from positive residual in narrow core [tp-2, tp+2]
       c0 <- max(r0, tp - 2L); c1 <- min(r1, tp + 2L)
       sub <- res_pos[c0:c1, , , drop = FALSE]
-      c_seed <- apply(sub, 2L, mean)
-      s_seed <- apply(sub, 3L, mean)
+      obs_sub <- obs[c0:c1, , , drop = FALSE]
+      c_seed <- apply(sub, 2L, sum) / pmax(1, apply(obs_sub, 2L, sum))
+      s_seed <- apply(sub, 3L, sum) / pmax(1, apply(obs_sub, 3L, sum))
       if (sum(c_seed^2) <= 1e-14) c_seed <- rep(1, nc)
       if (sum(s_seed^2) <= 1e-14) s_seed <- rep(1, ns)
       C_add[, j] <- c_seed / sqrt(sum(c_seed^2))

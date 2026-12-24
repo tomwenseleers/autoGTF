@@ -2,10 +2,28 @@
 % Official JMLR style, with publication metadata suppressed for this preprint.
 \usepackage{amsmath}
 \usepackage[preprint]{jmlr2e}
-\usepackage{bm,booktabs,tabularx,array,microtype}
-\hypersetup{hidelinks,pdfauthor={Tom Wenseleers},pdftitle={Rank Selection and Validation for Generalised Tensor Factorisation}}
-\ShortHeadings{Rank Selection for Tensor Factorisation}{Wenseleers}
+\usepackage{bm,booktabs,tabularx,array,microtype,xcolor,multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+% Publication palette harmonised across all three companion manuscripts
+\definecolor{ink}{HTML}{0F2537}
+\definecolor{muted}{HTML}{4A6074}
+\definecolor{tealink}{HTML}{00798C}
+\definecolor{coralink}{HTML}{C84B31}
+\definecolor{indigoink}{HTML}{3B3F9E}
+\definecolor{greenink}{HTML}{2A9D8F}
+\definecolor{goldink}{HTML}{D98A1A}
+\definecolor{slateink}{HTML}{5E7180}
+
+\hypersetup{
+  hidelinks,
+  pdfauthor={Tom Wenseleers},
+  pdftitle={A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference}
+}
+\ShortHeadings{Unified Exponential-Family Tensor Factorisation}{Wenseleers}
 \firstpageno{1}
+
 \newcommand{\E}{\mathbb E}
 \newcommand{\Prob}{\mathbb P}
 \newcommand{\R}{\mathbb R}
@@ -20,32 +38,62 @@
 \newcommand{\given}{\,\vert\,}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\pkg}{\texttt{autoGTF}}
+\newcommand{\gmfpkg}{\texttt{autoGMF}}
+\newcommand{\grrrpkg}{\texttt{autoGRRR}}
 \newcommand{\Qp}{C_{\mathrm P}}
 \newcommand{\Qs}{C_{\mathrm S}}
+\newcommand{\Vfunc}{\mathcal{V}}
 \newcommand{\Var}{\operatorname{Var}}
 \newcommand{\dd}{\mathrm d}
 \newcommand{\fig}[2][0.98]{\includegraphics[width=#1\linewidth]{figures/#2}}
+
+% Clean boxed algorithm environment
+\newenvironment{algbox}[2]{%
+  \begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+    \node[rectangle, rounded corners=3pt, draw=ink!70, fill=ink!2, line width=0.65pt,
+          inner sep=8pt, text width=0.955\linewidth] (box) \bgroup
+    {\small\bfseries\color{ink} Algorithm #1: #2}\\[3pt]
+    \color{ink!40}\hrule height 0.5pt\vspace{4pt}\color{black}\small
+}{%
+    \egroup;
+  \end{tikzpicture}
+  \end{figure}
+}
+
 \begin{document}
-\title{Rank Selection and Validation for Generalised Tensor Factorisation}
+
+\title{A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference}
+
 \author{\name Tom Wenseleers \email tom.wenseleers@kuleuven.be\\
         \addr Laboratory of Socioecology and Social Evolution, Department of Biology\\
         KU Leuven, Naamsestraat 59, 3000 Leuven, Belgium}
+
 \maketitle
+
 \begin{abstract}%
-A response to treatment can differ across genes, cell types and people. Reducing such an array to a matrix can obscure which patterns recur across all three dimensions. We develop separate criteria for prediction and component detection in generalised tensor factorisation. A comparison of Gaussian processes gives a finite-sample reference for the largest noise component. We derive the prediction threshold for fixed dimensions and show how it changes with the number of modes. For validation, matrix unfoldings bound the error attainable by any sum of a specified number of tensor products. This gives a conservative likelihood ratio for a composite rank hypothesis, even when a best tensor approximation fails to exist. An exactly solvable family of crossed arrays distinguishes failure of a numerical search from an inadequate rank budget. In paired single-cell measurements from eight donors exposed to interferon, the fitted ranks differed by criterion. Neither selected model improved on averaging responses within cell types when predicting an unseen donor. The R package \pkg\ implements these methods for dense, sparse and nonnegative factors and includes a multilinear alternative.
+Multi-way arrays (tensors) arise naturally whenever biological, ecological, or spectroscopic measurements vary simultaneously across three or more experimental axes---such as genes $\times$ donors $\times$ immune cell types in multi-donor single-cell RNA-seq, sites $\times$ sampling dates $\times$ species in longitudinal community ecology, or samples $\times$ retention scans $\times$ mass channels in analytical chemistry. Flattening a tensor into a matrix discards higher-order structure and obscures shared profiles, yet tensor factorisation remains fragmented across incompatible canonical polyadic (CP/PARAFAC), generalised CP (GCP), nonnegative tensor factorisation (NTF), sparse tensor co-clustering, ordered chromatographic PARAFAC, multilinear Tucker (HOSVD/HOOI), and tensor completion packages, nearly all of which leave rank selection to slow cross-validation grids or unstable core-consistency heuristics. We introduce a single unified order-$M$ exponential-family tensor factorisation framework, implemented in the R/C++17 package \pkg, that encompasses all of these models under one Fisher-information penalised-deviance objective and automatically selects the optimal CP or multilinear Tucker rank for either \emph{prediction} or \emph{support discovery}. A finite-sample Gaussian comparison (Sudakov--Fernique and Borell--TIS) supplies an analytic white-tensor spectral edge $E_0 = (\sum_m \sqrt{a_m})^2$ for every rectangular order-$M$ shape, avoiding the catastrophic false positives of naive matrix-penalty extensions while reducing exactly to the Gavish--Donoho hard singular-value threshold at order $M = 2$. Mode-wise $\ell_0$ sparsity is priced via Kraft-budgeted subset codes, heterogeneous count precision via delayed Satterthwaite participation fractions, and missing entries via missing-entry invariance paired with a new \emph{masked EM-HOOI} algorithm for automatic-rank Tucker tensor completion. All CP/GCP/NTF updates execute via Left/Right Kronecker products in $O(Nk)$ operations per sweep with certified one-step log-curvature monotone descent and deterministic OpenMP parallelism, avoiding $O(k^3)$ Khatri--Rao inversions. For rigorous validation, multi-cut matrix unfoldings yield deterministic error lower bounds (\code{cp\_error\_bound()}) and single-array rank lower bounds (\code{cp\_rank\_lower()}) that remain valid even on the border-rank closure where no best tensor approximation exists, powering split-sample universal inference (\code{validate\_terms()}, \code{validate\_rank()}) with exact finite-sample FWER and FDR control. Benchmarks spanning 12 exponential-family/NTF regimes, 0--60\% CP and Tucker completion, Feng's exact crossed-array test, real three-way \code{vegan::pyrifos} aquatic mesocosm ecology (recovering the insecticide dose response at $|r|=0.945$ and completing missing field surveys), paired multi-donor interferon single-cell RNA-seq, Rayleigh-masked fluorescence EEM, and 60-peak co-eluting 3-way GC/MS PARAFAC demonstrate the unification, speed, and reliability of \pkg.
 \end{abstract}
+
 \begin{keywords}
-tensor decomposition, rank selection, exponential families, low-rank approximation, universal inference
+tensor factorisation, canonical polyadic decomposition, Tucker decomposition, tensor completion, automatic rank selection, exponential dispersion families, universal inference
 \end{keywords}
+
 \input{model}
 \input{algorithm}
 \input{inference}
 \input{experiments}
-%
+\input{applications}
 \input{discussion}
+
+\acks{The author thanks Nicolas Gillis and Pengbin Feng for stimulating methodological discussions on tensor rank geometry, border-rank lower bounds, and cross-disciplinary clarity.}
+
 \bibliography{references}
+
 \appendix
 \input{theory}
 \input{extensions}
 \input{validation}
+
 \end{document}

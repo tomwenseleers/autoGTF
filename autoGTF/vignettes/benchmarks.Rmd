@@ -59,6 +59,15 @@ The grid covers Gaussian, Poisson, binary, binomial, negative-binomial and Gamma
 
 In an additional 144 fits we masked a random fraction of entries and evaluated the noiseless target. With 60% missing the mean score $1-\|\hat T-T\|^2/\|T\|^2$ on the masked entries was 0.920 for Gaussian data, 0.848 for log-linked Poisson and 0.992 for nonnegative Poisson factorisation. The targets were respectively the mean, the log mean and the mean. Systematic missingness can give very different errors.
 
+## Masked EM-HOOI Tucker Completion & 3-Way Ecological Mesocosm (`vegan::pyrifos`)
+
+To benchmark automatic multilinear-rank Tucker completion and real 3-way ecological tensor analysis ([`benchmarks/ecological_tensor_and_tucker.R`](https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/ecological_tensor_and_tucker.R)), we evaluated **Masked EM-HOOI** (`model = "tucker"` with `NA`) on $20 \times 18 \times 24$ Tucker tensors of true rank $(3, 2, 4)$ from 0% to 50% missingness (10 replicates + null checks) and on the landmark aquatic ecotoxicology mesocosm dataset `vegan::pyrifos` ($12\text{ ditches} \times 11\text{ sampling weeks} \times 75\text{ aquatic invertebrate taxa}$, 55.7% zeros):
+
+![Masked EM-HOOI Tucker Completion and Real 3-Way Ecological Mesocosm Analysis](figures/eco_tensor_tucker.png)
+
+* **Masked EM-HOOI vs. CP completion:** Masked EM-HOOI recovered the **exact multilinear rank $(3, 2, 4)$ in 100% of runs up to 40% missingness** (`70%` at 50% NA, `100%` exact null $(0,0,0)$ at every level), outperformed automatic Gaussian CP in held-out $R^2$ (`0.967 → 0.913` vs. `0.958 → 0.895`), and ran **5–10× faster** (`0.04–0.08 s` vs. `0.39–0.45 s`).
+* **Real 3-way `vegan::pyrifos` mesocosm:** Without seeing insecticide doses or timestamps, `gtf(main_effects = 3L)` recovered the chlorpyrifos dose gradient at $|r| = \mathbf{0.945}$ alongside the post-treatment crash-and-recovery trajectory. Across 5-fold completion holding out either 20% random observations or **entire missing ditch-week surveys**, Masked EM-HOOI Tucker achieved held-out $R^2 = \mathbf{0.664 / 0.665}$ (matching Nonnegative CP `0.667 / 0.650`) and outperformed week×species mean (`0.596 / 0.595`) and species mean (`0.556 / 0.557`).
+
 ## Chemical mixtures with known constituents
 
 ![Chromatographic profiles and fluorescence reconstruction with masked scattering bands](figures/fig3_applications.png)

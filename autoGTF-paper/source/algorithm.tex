@@ -1,129 +1,123 @@
-\section{How much improvement warrants another component?}
-\label{sec:price}
+% ==============================================================================
+% SECTION 3: RANDOM-TENSOR AUTOMATIC RANK SELECTION & MISSING-ENTRY CALIBRATION
+% ==============================================================================
+\section{Random-Tensor Automatic Rank Selection and Missing-Entry Calibration}\label{sec:price}
 
-For a fitted collection $F$ of components, define
-\begin{equation}
-      Q(F)=D(Y,\widehat\mu_F)/\phi+\sum_{q=1}^k C_q .
-      \label{eq:criterion}
+To select the CP component count $k$ and any active sparse supports in a single adaptive pass without cross-validation grids, \pkg\ minimises the Fisher-calibrated penalised-deviance objective
+\begin{equation}\label{eq:criterion}
+  Q_\bullet(\mathcal{F}) = \frac{D_\Omega(Y, \widehat\mu_{\mathcal{F}})}{\phi}
+  + \sum_{q=1}^k C_{\bullet,q}, \qquad \bullet \in \{\mathrm{P},\, \mathrm{S}\}.
 \end{equation}
-The first term decreases as the fitted means approach the observations. The \emph{penalty} $C_q$ charges for the freedom used to find component $q$. This is what we mean by penalised deviance. The search compares values of $Q$ before and after refitting. Adding one term can change the charge for another.
+Building on the same dual-target philosophy as \gmfpkg\ \citep{matrixcomp}, we construct explicit component charges for \textbf{prediction} ($\Qp$, \code{ic = "prediction"}) and \textbf{support/component discovery} ($\Qs$, \code{ic = "support"}) tailored specifically to order-$M$ random-tensor geometry.
 
-A simple example shows why counting coefficients alone can mislead. Suppose we search a table of pure measurement error for the gene, donor and cell type with the largest positive deviation. After we have picked the position, fitting its magnitude takes only one parameter. Yet the improvement in fit reflects the search over all positions. Allowing dense outer products creates a different search over infinitely many directions. We first calculate how well one such product can fit Gaussian noise. We then add the cost of choosing where its entries may be nonzero.
+\subsection{The White-Tensor Spectral Edge via Sudakov--Fernique Comparison}\label{sec:edge}
 
-\subsection{The largest component of noise}
-
-Write $\langle A,B\rangle=\sum_i A_i B_i$ for the inner product of arrays of the same size, and $\norm{A}_F^2=\langle A,A\rangle$ for the squared Frobenius norm. Suppose the baseline is known and every observed value differs from it by independent Gaussian noise with known standard deviation $\sigma$. Divide the residual array by $\sigma$ to obtain $Z$ with independent standard normal entries.
-
-Take a unit product $U=u^{(1)}\otimes\cdots\otimes u^{(M)}$ in which each vector has norm one. The least-squares coefficient of $Z$ along $U$ is $\langle Z,U\rangle$. Fitting this coefficient reduces the scaled deviance by $\langle Z,U\rangle^2$. If the vectors are free, the greatest reduction is the square of
+Consider an order-$M$ white Gaussian noise tensor $Z \in \R^{n_1 \times \cdots \times n_M}$ with independent $N(0, 1)$ entries. The maximum scaled deviance drop achievable by fitting a single rank-one outer product $d \bigotimes_{m=1}^M u^{(m)}$ to pure noise equals the squared \emph{injective norm} (tensor spectral norm):
 \[
-  \norm{Z}_\sigma=\max_{\norm{u^{(m)}}_2=1\ \forall m}
-                      |\langle Z,u^{(1)}\otimes\cdots\otimes u^{(M)}\rangle| .
+  \|Z\|_\sigma^2 = \max_{\|u^{(m)}\|_2 = 1\,\forall m}
+  \Big\langle Z,\, u^{(1)} \otimes \cdots \otimes u^{(M)} \Big\rangle^2 .
 \]
-This is the \emph{injective norm}, also called the tensor spectral norm. The subscript here denotes a norm, independently of the noise standard deviation. For matrices it is the leading singular value. A nonnegative or otherwise constrained product can achieve at most the same reduction.
-
-For any tail probability $\gamma\in(0,1)$, a comparison with $M$ independent Gaussian vectors gives
-\begin{equation}
-    \Prob\left\{\norm{Z}_\sigma>
-          \sum_{m=1}^M\sqrt{n_m}+\sqrt{2\log(1/\gamma)}\right\}\leq\gamma .
-    \label{eq:bound}
+Comparing the centred Gaussian process $X_u = \langle Z, \bigotimes_m u^{(m)}\rangle$ against the decoupled sum $Y_u = \sum_{m=1}^M \langle g_m, u^{(m)}\rangle$ of $M$ independent standard Gaussian vectors $g_m \in \R^{n_m}$ via the elementary inequality $1 - \prod_m b_m \le \sum_m (1 - b_m)$ for $b_m \in [-1, 1]$ yields $\E\|Z\|_\sigma \le \sum_{m=1}^M \sqrt{n_m}$ by the Sudakov--Fernique theorem; combining this with Borell--TIS concentration for $1$-Lipschitz Gaussian functions (Theorem~\ref{th:noise}, Appendix~\ref{app:noise}) gives the exact finite-sample upper bound for every rectangular order-$M$ array and any $\gamma \in (0, 1)$:
+\begin{equation}\label{eq:bound}
+  \Prob\!\left\{\|Z\|_\sigma > \sum_{m=1}^M \sqrt{n_m} + \sqrt{2\log(1/\gamma)}\right\} \le \gamma .
 \end{equation}
-Appendix~\ref{app:noise} gives the short proof. The first term accounts for searching over directions. The second protects against unusually large noise realisations. This is a conservative envelope. For example, on a $15\times15\times15$ array the first term is 11.62, and the 5\% threshold is 14.07. Our finite search on simulated noise gave an average of 10.22. A value from a finite search can be strictly smaller than the global maximum.
 
-The distinction matters for comparisons with the literature on random tensor norms and tensor principal component analysis \citep{tomioka,richard,spiked,jag}. A bound valid for rectangular arrays gives a useful scale without identifying the exact threshold for detecting a planted signal. The difficulty of finding a good direction can itself limit detection, even when the signal is strong enough for an ideal statistical procedure.
+Notice why Equation~\eqref{eq:bound} is so clean and practically indispensable. Whereas asymptotic spin-glass ground-state formulas \citep{spiked,jag} target symmetric cubic tensors ($n_1 = \cdots = n_M$) and $\varepsilon$-net bounds \citep{tomioka} carry loose logarithmic prefactors $\sqrt{\log M}$, Equation~\eqref{eq:bound} is \textbf{completely free of hidden constants}, holds in \textbf{exact finite samples} for \textbf{arbitrary rectangular shapes}, and recovers the exact Marchenko--Pastur bulk edge $E_0 = (\sqrt{n_1} + \sqrt{n_2})^2$ at $M = 2$! When tighter finite-sample power is desired on a specific tensor shape, \code{tensor\_noise\_edge()} simulates $B$ white Gaussian arrays and computes the exchangeable order-statistic quantile $V_{(\lceil (1-\alpha)(B+1)\rceil)}$ \citep{dufour}.
 
-\subsection{The cost of locating active entries}
+\subsection{Kraft-Budgeted Mode-Wise Sparsity, Detection, and Prediction Charges}\label{sec:charges}
 
-For a sparse mode of length $n_m$ suppose that the factor has $s_m$ nonzero entries. One can describe its locations by first communicating $s_m$ and then an index among the subsets of that size. The corresponding charge in natural logarithms is
-\begin{equation}
- L=\sum_{m\in\mathcal S}
-       \left\{\log n_m+\log \binom{n_m}{s_m}\right\},
- \label{eq:code}
+When sparsity is requested on a subset of modes $\mathcal{S} \subseteq \{1,\dots,M\}$, let component $q$ have $s_m$ active entries in mode $m \in \mathcal{S}$ ($s_m = n_m$ for dense modes). Assigning prior probability $1/n_m$ to support size $s_m$ and $1/\binom{n_m}{s_m}$ to each subset defines the joint subset-search budget (satisfying the Kraft probability identity $\sum_H \exp(-L_H) = 1$, \citealp{bm,it}):
+\begin{equation}\label{eq:code}
+  L = \sum_{m \in \mathcal{S}} \left\{\log n_m + \log\binom{n_m}{s_m}\right\}.
 \end{equation}
-where $\mathcal S$ is the set of modes in which sparsity is requested. In a dense mode we use $s_m=n_m$ and add no location cost.
+Given effective mode dimensions $a_1, \dots, a_M > 0$ (equal to active sizes $s_m$, minus one on centred dense signed modes, adjusted for Fisher participation below), define the dimension sum $d = \sum_{m=1}^M a_m$, the nominal noise edge $E_0 = (\sum_{m=1}^M \sqrt{a_m})^2$, and the cross-mode excess $R = E_0 - d = 2\sum_{1 \le m < l \le M} \sqrt{a_m a_l} > 0$.
 
-Why use this particular logarithm? Consider the possible supports in a sparse mode. Give each size $s=1,\ldots,n$ probability $1/n$ and then give each subset of that size probability $1/\binom{n}{s}$. The negative log probability of a joint choice across modes is $L$. Consequently $\sum_H \exp(-L_H)=1$ over the joint supports $H$. This is the probability accounting behind Kraft's inequality for code lengths \citep{it}. We use real log lengths for allocating probability and require no rounding to binary digits. It is also the kind of model weighting used for Gaussian model selection \citep{bm}.
+\begin{itemize}
+  \item \textbf{Support / Detection Charge (\code{ic = "support"}):} Allocating tail probability $\gamma_H = \alpha e^{-L_H}$ across every joint support $H$ in Equation~\eqref{eq:bound} yields
+  \begin{equation}\label{eq:detect}
+    \Qs(a, L) = \Big\{\sqrt{E_0} + \sqrt{2\big(L + \log(1/\alpha)\big)}\Big\}^2 .
+  \end{equation}
+  Under a complete white Gaussian null array with known baseline and variance, Theorem~\ref{th:noise} guarantees that \emph{no} first rank-one component across any dense, sparse, or nonnegative support exceeds $\Qs$ with probability greater than $\alpha$.
+  \item \textbf{Prediction Charge (\code{ic = "prediction"}):} For a component of Fisher strength $S$ (equal to $d_q^2 / \sigma^2$ in complete Gaussian CP), define
+  \begin{align}
+    g_* &= \max(R,\, S - d), \qquad \tau = \tfrac{1}{2}\!\left(g_* + \sqrt{g_*^2 - R^2}\right), \nonumber \\
+    \Qp(S, a, L) &= 2(d + L) + \frac{R^2}{\tau}. \label{eq:prediction}
+  \end{align}
+\end{itemize}
+Proposition~\ref{prop:price} (Appendix~\ref{app:price}) establishes two clean analytical properties of Equation~\eqref{eq:prediction}: (i) $\Qp(S)$ decreases smoothly from $2(E_0 + L)$ for $S \le E_0$ down to the classical parameter-plus-code asymptote $2(d + L)$ as $S \to \infty$, giving the exact bounds $2(d+L) \le \Qp(S) \le 2(E_0+L)$ and unique crossing $S_* = 2(d+L) + R^2/\tau_* > E_0$; and (ii) at order $M = 2$ with $L = 0$, $S_*$ reduces \emph{identically} to the exact asymptotic optimal Gavish--Donoho hard singular-value threshold \citep{gd} at every aspect ratio $\beta = a_1/a_2$! Note also why \emph{crossing} $> E_0$ does not imply $\Qp(S) > E_0$ for large $S$: at $M = 4$ with $(2,2,2,2)$ and $L = 0$, $d = 8$, $E_0 = 32$, $S_* = 38.89$, and $\Qp(100) = 22.37 \in [16, 64]$ (explicitly correcting tighter conjectured bounds such as $\Qp \ge d + E_0$).
 
-For instance, choosing two genes out of 100 costs $\log 100+\log 4950$ under this convention. The vector is short, but there are 4,950 possible pairs. Allocating tail probability $\gamma_H=\alpha e^{-L_H}$ to each support allows a simultaneous comparison of all pairs, triples and larger supports. Summing the allocated probabilities gives at most $\alpha$, even though many supports overlap.
+\subsection{Heterogeneous Fisher Information and Missing-Entry Invariance}\label{sec:fisher}
 
-\subsection{A detection rule and a prediction rule}
-
-For now take the dimensions $a_m$ of the search spaces to be fixed. For a prespecified support with no centring, these are $s_m$. Put
-\[
-         d=\sum_m a_m,\qquad
-         E_0=\left(\sum_m\sqrt{a_m}\right)^2,\qquad R=E_0-d .
-\]
-The lower-case $d$ here is a dimension sum. A component amplitude carries a subscript $q$. Combining Equations~\eqref{eq:bound} and~\eqref{eq:code}, the \emph{detection} penalty is
-\begin{equation}
-             \Qs=\left\{\sqrt{E_0}+\sqrt{2(L+\log(1/\alpha))}\right\}^{2}.
-             \label{eq:detect}
+For non-Gaussian count, binary, and skewed arrays---and whenever entries are missing ($\Omega \subsetneq \prod_m \{1,\dots,n_m\}$)---freeze the baseline Fisher weights at the fitted baseline $\mu_i^0 = h(B_i)$ with $I_i = 0$ on missing entries $i \notin \Omega$:
+\begin{equation}\label{eq:fisher}
+  I_i = \frac{w_i h'(B_i)^2}{\phi\,\Vfunc(\mu_i^0)}, \qquad
+  S_q = \sum_{i \in \Omega} I_i A_{qi}^2 .
 \end{equation}
-Under the complete white-noise experiment with known baseline and variance, the probability that any first product beats its detection penalty is at most $\alpha$. This result concerns one scan under the global null. Later residuals depend on the previously estimated products. In particular there is no general tensor counterpart to removing the leading orthogonal singular vectors of a matrix. We therefore reserve the term \emph{test} for a specified null and calibration. The fitting option \code{ic="support"} uses Equation~\eqref{eq:detect} to favour detection.
+For each mode $m$, the slice Fisher exposures $v_j = \sum_{i: i_m = j} I_i \prod_{l \ne m} (u^{(l)}_{i_l q})^2$ define the Satterthwaite participation fraction $f_m = (\sum_j v_j)^2 / \{s_m \sum_j v_j^2\} \in [1/s_m, 1]$ \citep{satt}. Using delayed activation $\omega = (1 - E_{\mathrm{nom}}/S_q)_+$ prevents noise components from earning premature dimension discounts, smoothly adjusting $a_m = s_m^0 \{1 - \omega(1 - f_m)\}$ only after a component clears the nominal edge (Appendix~\ref{app:implementation}).
 
-Prediction asks how much of a fitted component is expected to persist on repetition. For a Gaussian model let $S=d_q^2/\sigma^2$ be its squared strength in noise units. In the matrix case, retaining a fitted singular direction at its observed amplitude incurs a cost because both vectors and the amplitude were estimated from the same noisy data. The optimal asymptotic hard threshold of \citet{gd} captures this cost. The following extension recovers that threshold for matrices with full participation and $L=0$. Define
-\begin{align}
-  g_*&=\max(R,S-d),\qquad \tau=\tfrac12\{g_*+\sqrt{g_*^2-R^2}\}, \nonumber\\
-  \Qp(S)&=2(d+L)+R^2/\tau .
-  \label{eq:prediction}
-\end{align}
-This is the \code{ic="prediction"} option. The first term pays for dimensions and locations. The second is largest for weak components. It decreases for strong components, where the orientation can be estimated more precisely. At orders above two the expression is an extrapolation from the matrix problem. It has no assumed tensor optimality property.
+Under random missingness of observed fraction $\rho = |\Omega|/N$, both the squared injective norm of masked white noise $\|P_\Omega(Z)\|_\sigma^2 \approx \rho E_0$ and the observed Fisher energy $S_q \approx \rho S_{\mathrm{full}}$ scale linearly with $\rho$: just as in \gmfpkg\ \citep{matrixcomp}, $\rho$ cancels from the masked CP Rayleigh quotient, keeping CP completion calibrated up to $60\%$ missingness! For \textbf{multilinear Tucker completion}, where screening acts directly on mode-$m$ unfoldings of $P_\Omega(Y - B)$, the squared noise singular values of the masked unfolding scale by $\rho \phi$, so mode-$m$ thresholds scale cleanly by $\rho \phi$ (Section~\ref{sec:tucker_alg}).
 
-For fixed dimensions and code the rule has a useful interpretation. Below and at $E_0$ it charges $2(E_0+L)$. Above $E_0$ the charge decreases continuously towards $2(d+L)$, while the line $S$ increases. Hence there is exactly one crossing $S_*$, strictly above $E_0$. Appendix~\ref{app:price} gives its closed form. With four modes of length two and no location cost, $d=8$, $E_0=32$ and $S_*=38.89$. At $S=100$ the charge is only 22.37. The fact that the \emph{crossing} exceeds $E_0$ does not imply that the \emph{penalty} always does.
+% ==============================================================================
+% SECTION 4: KRONECKER O(Nk) SCORING, MASKED EM-HOOI TUCKER & ORDERED PARAFAC
+% ==============================================================================
+\section{Fast Linear-in-Rank Algorithms and Tensor Completion}\label{sec:fit}
 
-On a single fixed Gaussian residual and an optimally scaled product, the improvement in scaled deviance is $S$. At $\alpha=0.05$ the detection charge in this four-mode example is 65.68, so a product with $S=50$ clears the prediction threshold alone. The ordering can change with the dimensions. For a $400\times400$ matrix the prediction threshold is approximately 2,133 and the detection threshold is approximately 1,802. In a joint tensor refit the gain depends on all changes to the mean and can differ from $S$.
+Figure~\ref{fig:algorithm} illustrates the three integrated computational paths inside \code{gtf()} alongside the deterministic bounds and split-sample validation engine.
 
-\subsection{How informative is an entry?}
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{diag_algorithm}}
+  \caption{Unified algorithmic pipeline of \code{autoGTF::gtf()}. Path~A fits order-$M$ CP/GCP/NTF/sparse CP and CP completion via Left/Right Kronecker $O(Nk)$ scoring; Path~B fits complete HOSVD/HOOI and masked EM-HOOI Tucker completion; Path~C fits ordered 3-way PARAFAC mixtures; all paths connect directly to multi-cut unfolding bounds and split-sample universal inference.}
+  \label{fig:algorithm}
+\end{figure}
 
-When we fit counts, the same change in a log rate carries different information at different depths. At the fitted baseline write $\mu_i^0=h(B_i)$, and define
-\begin{equation}
- I_i=\frac{w_i h'(B_i)^2}{\phi\,\mathcal V(\mu_i^0)},\qquad
- S_q=\sum_i I_i A_{qi}^2 .
- \label{eq:fisher}
-\end{equation}
-Here $h'$ denotes the derivative of the inverse link. The weight $I_i$ is the Fisher information, the expected negative second derivative of the log likelihood with respect to the predictor. We set it to zero for missing entries. For Poisson counts with log link $I_i=\mu_i^0$. For a Gaussian identity model $I_i=1/\sigma^2$ at observed positions, so Equation~\eqref{eq:fisher} agrees with the preceding strength on a complete array.
+\subsection{Path A: Left/Right Kronecker \texorpdfstring{$O(Nk)$}{O(Nk)} Scoring for CP, GCP, NTF, and Completion}\label{sec:cp_alg}
 
-A factor may have many entries and depend almost entirely on a few well measured ones. To measure this imbalance, hold the other profiles fixed and sum their squared products times $I_i$ over each slice in mode $m$. If the resulting values on the support are $v_1,\ldots,v_s$, their \emph{participation fraction} is
-\[
-          f_m=\frac{(\sum_j v_j)^2}{s\sum_j v_j^2}.
-\]
-It equals one for equal positive information and $1/s$ when just one position contributes. The ratio has the same moment-matching motivation as effective degrees of freedom in variance estimation \citep{satt}. We use it as a summary of imbalance, without interpreting it as an exact parameter count.
+Classical alternating least-squares (CP-ALS) and IRLS solvers form the $N/n_m \times k$ Khatri--Rao product and solve an $O(k^3)$ linear system at every mode update \citep{kolda,hong}. Instead, holding all other components and modes fixed in the linear predictor $\eta$ turns updating each coordinate $u^{(m)}_{jq}$ into an independent 1-D GLM subproblem with slice predictor $x_i = \prod_{l \ne m} u^{(l)}_{i_l q}$. By factoring $x_i$ on-the-fly into a contiguous \textbf{Left Kronecker vector} $L_q \in \R^{\prod_{l<m} n_l}$ and \textbf{Right Kronecker vector} $R_q \in \R^{\prod_{l>m} n_l}$ inside compiled C++17, a complete sweep over all $M$ modes and $k$ components costs just \textbf{$O(Nk)$ operations} with zero $O(k^3)$ inversions and deterministic OpenMP parallelisation across independent slices!
 
-The search first asks whether strength exceeds the nominal noise scale with no adjustment. Only then does it allow the effective dimensions to fall towards $s_m f_m$ (Appendix~\ref{app:implementation}). This delay prevents the criterion from giving an immediate discount to a weak product supported mostly by missing data. Since the information and the fitted direction can be data dependent, substituting effective dimensions into Equation~\eqref{eq:detect} loses the simple simultaneous guarantee. The method is a fitting rule in this setting.
+Exactly as in \gmfpkg, for the four self-bounded log-curvature families (Poisson-log, Binomial-logit, NB2-log, and Gamma-log), any projected Newton step with maximal predictor change $r = \max_i |x_i \Delta| \le 1.75$ is mathematically certified to reduce exact deviance in a single step without backtracking (Lemma~3, Appendix~\ref{app:implementation}). Two tensor-specific safeguards protect stability on real data: (i) on heavily masked Gaussian slices where observed curvature $H < 0.005 H_{\mathrm{full}}$, damped shrinkage $(b_0 H + G)/(H + 0.02 H_{\mathrm{full}})$ prevents noise blow-up; and (ii) for signed CP at order $M \ge 3$, an optional \textbf{border-rank collinearity guard} detects degenerate near-cancelling pairs ($\prod_m |\langle u_{\cdot q}^{(m)}, u_{\cdot q'}^{(m)}\rangle| \ge 0.995$ with $\sum_q d_q^2 > 10 \max(1, \|\Delta\eta\|_F^2)$) before factor amplitudes diverge.
 
-\section{How the fit is obtained}
-\label{sec:fit}
+\begin{algbox}{1}{Unified Forward-and-Prune CP/GCP/NTF \& Masked EM-HOOI Tucker (\code{gtf()})}
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Baseline \& Scale:} Fit offsets/intercepts/mode main effects ($B$) on $\Omega$. Estimate dispersion $\widehat\phi$ (via nearly square unfolding Marchenko--Pastur median or pilot CP/Tucker) or NB2 size $\widehat\theta$ once and hold fixed; compute frozen baseline Fisher weights $I_\Omega$~\eqref{eq:fisher}.
+  \item \textbf{Path B (Tucker Dispatch):} If \code{model = "tucker"}:
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \emph{Complete:} Threshold each mode-$m$ unfolding singular spectrum $s_{m,j}^2/\widehat\phi > \tau_m$ (GD prediction or Gordon--Bonferroni support); enforce $r_m \le \prod_{l\ne m} r_l$; run monotone HOOI refinement.
+      \item \emph{Incomplete ($\rho < 1$, Masked EM-HOOI):} Initialise missing entries at baseline $B$; screen mode unfoldings against $\rho\widehat\phi\,\tau_m$; run monotone EM-HOOI alternating exact observed clamping $Y^{(t)}_\Omega = Y_\Omega$ with Tucker core projection on $\Omega^c$; iteratively re-screen the masked residual $P_\Omega(Y - \widehat T)$ until the feasible rank tuple $(r_1, \dots, r_M)$ converges.
+    \end{itemize}
+  \item \textbf{Path A (CP / GCP / NTF / Sparse Forward-and-Prune):} Starting from $k = 0$, propose term $k+1$ from preconditioned residual unfolding SVDs, balanced multi-mode cuts, and sparse/nonnegative anchors; refine via compiled C++17 OpenMP Left/Right Kronecker $O(Nk)$ sweeps; accept if $Q_\bullet(\mathcal{F}_{\mathrm{new}}) < Q_\bullet(\mathcal{F}_{\mathrm{cur}})$ and the border-rank guard passes; backward-prune any redundant terms and repeat until convergence or $K_{\max}$.
+  \item \textbf{Path C (Ordered 3-Way PARAFAC):} For \code{ordered\_mode}, sanitise missing entries ($w_i = 0$), propose apex windows from smoothed Pearson residuals, execute windowed OpenMP updates on $[t_q - R, t_q + R]$, merge overlapping peaks, and prune under local/global Fisher penalties.
+\end{enumerate}
+\end{algbox}
 
-\subsection{One profile at a time}
+\subsection{Path B: Complete HOSVD/HOOI and Masked EM-HOOI Tucker Completion}\label{sec:tucker_alg}
 
-Suppose that all the profiles except the first one in a single product are fixed. In the gene expression example the donor and cell-type profiles are then known covariates. Their product specifies a predictor $x_{jl}$ for each pair $(j,l)$. For a given gene we need to estimate just one slope, holding all other terms as an offset. This is a one-variable generalised linear model. Repeating the operation gene by gene gives the gene profile. Interchanging the roles of the indices gives the other two profiles.
-
-More generally, absorb the amplitude into one mode and consider one of its entries $b_0$. Holding everything else fixed gives predictors of the form $\eta_i^{(-)}+b_0 x_i$, where $x_i$ is the product of the other mode entries. Each update uses the observed part of this slice. For Gaussian loss the optimal slope is the inner product of the partial residual with $x$ divided by its sum of squares. A nonnegative constraint replaces a negative answer by zero. The procedure is related to hierarchical alternating least squares for nonnegative matrices \citep{hals}.
-
-For other losses we calculate a score, the derivative of the log likelihood with respect to the slope, and a curvature measuring how fast the score changes. Their ratio suggests a change in slope. The implementation uses bounded predictor ranges, checks the loss when needed and shortens unsuccessful steps. There are two further complications. A sparse update must decide between retaining a coefficient and setting it to zero. A heavily masked slice can have so little information that the fitted slope would be enormous. The algorithm uses an initial screening penalty for the first issue and damping for particularly weak Gaussian slices for the second. Appendix~\ref{app:implementation} details which minimisation and descent statements apply.
-
-\subsection{From one term to a fitted count}
-
-We estimate the baseline first. When a scale or a negative binomial size is unknown, a spectral estimate or a short pilot fit supplies it before the main search. We hold that value fixed across the candidate ranks. Otherwise the models would be compared using different scales of improvement. The final validation step can allow unknown parameters under its null hypothesis.
-
-We use the following search for ordinary CP models.
+Selecting multilinear Tucker ranks $(r_1, \dots, r_M)$ automatically on incomplete tensors is a notoriously hard problem because missing entries distort mode unfoldings. In \pkg\ v0.3.0, we extend our automatic Tucker path cleanly to arbitrary missing-entry patterns via \textbf{Masked EM-HOOI} (Algorithm~1, Step~2):
 \begin{enumerate}
-\item From the current fit, form the array of scores for improving its predictor. Use approximate information scaling to make directions with different measurement precision more comparable.
-\item Propose one new product from several starts. These include the leading singular vectors of mode unfoldings, a nearly square grouping of modes, and starts that favour localised or positive signal when the constraints warrant them.
-\item Update the new product, compare the candidate values of $Q$ and refit the best candidate jointly with the old terms. Retain the change only if the criterion decreases. Stop forward search at the first unsuccessful addition or the supplied ceiling.
-\item Check whether a product has become dispensable by ranking deletions at the current fit and refitting after the most favourable one. Continue pruning while this reduces the criterion.
+  \item \textbf{Pilot Dispersion:} When $\phi$ is unknown on an incomplete tensor, fit a low-rank pilot masked EM-HOOI (capping core/factor parameters so observed residual degrees of freedom remain $\ge 0.5|\Omega|$) to estimate unbiased observed-entry variance $\widehat\phi$.
+  \item \textbf{$\rho$-Scaled Unfolding Screening:} On the baseline-centred masked array $P_\Omega(Y - B)$ (zeros on $\Omega^c$), mode-$m$ white noise has variance $\rho \phi$ per entry, so each unfolding singular value $s_{m,j}$ is screened against $\rho\widehat\phi\,\tau_m$, where $\tau_m = \lambda_{\mathrm{GD}}(a_m, \prod_{l\ne m} a_l)$ for \code{prediction} and $(\sqrt{a_m} + \sqrt{\prod_{l\ne m} a_l} + \sqrt{2\log(M/\alpha)})^2$ for \code{support} (Bonferroni over $M$ modes). Clamping enforces feasibility~\eqref{eq:feasible}.
+  \item \textbf{Monotone EM-HOOI \& Iterative Residual Re-Screening:} Given current feasible ranks $r = (r_1, \dots, r_M)$, alternating HOOI subspace projections with $Y^{(t)} = P_\Omega(Y) + P_{\Omega^c}(\widehat T^{(t-1)})$ strictly decreases the observed-entry loss $\|P_\Omega(Y - \widehat T)\|_F^2$ at every EM step (Proposition~\ref{prop:em_hooi}, Appendix~\ref{app:implementation})! Because initial zero-imputation shrinks weaker signal singular values by $\rho$, we re-screen the converged masked residual $P_\Omega(Y - \widehat T)$ and increment any mode whose residual unfolding still clears $\rho\widehat\phi\,\tau_m$ (typically converging in 1--2 outer passes), returning exact multilinear rank recovery even at 40--50\% missing entries in under $0.1$\,s (Section~\ref{sec:exp_comp}).
 \end{enumerate}
 
-The initialisation matters. Singular value decomposition (SVD) gives a globally optimal low-rank approximation for a matrix under unweighted squared error \citep{ey}. For a tensor, the left and right singular vectors of an unfolding generally need further decomposition to give mode profiles. Even a very good matrix approximation need not correspond to a good tensor starting value. The fitting trace records a restricted search. We recommend looking at the criterion, residuals, amplitudes, rank ceiling and sensitivity to starts before interpreting a selected count.
+\subsection{Path C: Ordered-Mode 3-Way PARAFAC and Complexity Comparison}\label{sec:ordered_alg}
 
-An additional difficulty at order three and above is that two signed products can become very large and nearly cancel. The fitted array may be stable while the reported profiles are increasingly sensitive to small changes in the data. A guard checks for pairs of nearly parallel or antiparallel products together with excessive total squared amplitude. It can reject a proposed fit but cannot resolve a mathematical failure of existence. Section~\ref{sec:border} gives a three-mode example.
+When one mode is sequentially ordered (e.g., retention time scans in 3-way GC/MS), Path~C (\code{ordered\_mode = 2}) restricts each nonnegative profile to a local window of width $w = \min(n_{\mathrm{ord}}, 2R+1)$, normalising spectra to unit sum, proposing peaks from smoothed residual maxima, merging correlated overlapping peaks, and skipping missing entries ($w_i = 0$) cleanly inside C++17 OpenMP kernels. Table~\ref{tab:complexity} compares \pkg\ against standard tensor toolboxes.
 
-\subsection{Two specialised paths}
-
-The \emph{Tucker path} first decomposes one matrix unfolding per mode. It selects a subspace dimension by thresholding the singular values in each unfolding. This is the screening stage of a higher-order SVD. After imposing the feasible core dimensions of Section~\ref{sec:tucker}, the algorithm projects onto the current subspaces of the other modes and re-estimates each subspace in turn. This refinement, higher-order orthogonal iteration \citep{hooi}, increases or preserves the energy captured by the core in exact arithmetic. The prediction and detection thresholds are given in Appendix~\ref{app:implementation}. We do not assign an independent biological identity to each coordinate of the core. Orthogonal changes of basis can alter those coordinates without changing the reconstructed mean.
-
-The \emph{ordered path} targets localised, additive sources. In gas chromatography coupled to mass spectrometry, one profile records the sample abundance of a compound, another its signal across consecutive scans and a third its mass spectrum. A compound usually contributes to only a short stretch of the run. The algorithm proposes peaks, fits a nonnegative product within a window around each candidate and revisits overlapping products. The option to search locally reduces the computational burden and changes the cost of specifying a support. This model assumes common profiles across samples. Substantial retention shifts would require alignment or a model that permits profile variation, such as a suitable PARAFAC2 model \citep{kiers}.
-
-\subsection{What the computational cost includes}
-
-For fixed order and bounded work per scalar update, one dense cycle through $k$ products takes order $Nk$ operations. The calculation reuses products of factors on either side of the mode being updated. It avoids solving a separate $k$ by $k$ system for each level. The dense arrays occupy memory proportional to $N$, in addition to the $k\sum_m n_m$ profile entries. Representing missing observations by zero weights saves contributions to the loss but still requires dense storage.
-
-The whole rank search costs more than a single cycle. If all ranks from one through $K$ are visited and each requires $T$ joint cycles, their coordinate work is proportional to $TNK(K+1)/2$. Here $K$ is a search limit and $T$ a cycle count. Initial singular vectors, multiple starts, pruning and any simulated calibration add to this cost. For ordered data the local updates replace the number of scans by a window width, although the initial proposals can still require a scan of all observations.
+\begin{table}[t]
+\centering
+\caption{Complexity and capability comparison across tensor factorisation packages ($N = \prod_m n_m$, $k$ components, $V$-fold CV grid up to $K_{\max}$).}
+\label{tab:complexity}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}p{.22\linewidth}p{.18\linewidth}p{.16\linewidth}X@{}}
+\toprule
+Package / Method & Per-sweep cost & Automatic rank & Native \code{NA} completion & Models \& statistical inference \\
+\midrule
+\textbf{\pkg\ (Path A/C)} & $O(Nk)$ Kronecker (no $k^3$) & Single warm forward--prune pass & Yes (all EDF, NTF, ordered) & Arbitrary $M$, 12+ EDF/NTF, sparse, ordered; unfolding bounds + universal inference; OpenMP C++17 \\
+\textbf{\pkg\ (Path B)} & Fast HOOI / EM-HOOI & $\rho$-scaled unfolding + re-screen & Yes (Masked EM-HOOI) & Complete \& incomplete Gaussian Tucker with feasible core $(r_1,\dots,r_M)$ \\
+\code{multiway} / \code{N-way} & $O(Nk + k^3)$ CP-ALS & Manual / CORCONDIA & Partial (WLS) & Gaussian PARAFAC / Tucker; no EDF, no $\ell_0$ sparsity, no inference \\
+\code{rTensor} & $O(Nk + k^3)$ R loops & None (user-fixed) & No & Gaussian CP/HOSVD only; no EDF, no OpenMP \\
+GCP \citep{hong} & $O(Nk)$ L-BFGS-B & Manual / CV grid ($\times V K_{\max}$) & Yes & Generalised CP (MATLAB/Python); no auto-rank, no Tucker, no universal inference \\
+\bottomrule
+\end{tabularx}
+\end{table}

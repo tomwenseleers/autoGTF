@@ -58,12 +58,14 @@ gtf_nb <- function(theta = NULL, link = "log") {
 #' }
 #'
 #' @param y Numeric array of order \eqn{M \ge 2}. Missing entries (\code{NA})
-#'   are supported natively on the CP/GCP/NTF path (treated as zero-weight cells).
+#'   are supported natively across CP/GCP/NTF/ordered paths (zero-weight cells)
+#'   and on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
+#'   completion.
 #' @param family A scalar R GLM family object or constructor, or
 #'   \code{\link{gtf_nb}()}.
 #' @param model Either \code{"cp"} (Canonical Polyadic / PARAFAC, default) or
 #'   \code{"tucker"} (multilinear HOSVD/HOOI for complete Gaussian identity
-#'   tensors).
+#'   tensors and Masked EM-HOOI for incomplete Gaussian tensors with \code{NA}s).
 #' @param nonnegative Logical; constrain all factor matrices to be nonnegative.
 #' @param sparse Entrywise \eqn{\ell_0} sparsity specification: \code{FALSE} for
 #'   dense factors, \code{TRUE} for sparsity on all modes, a length-\eqn{M}
@@ -213,14 +215,24 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   if (!is.null(dispersion) && (!is.numeric(dispersion) || length(dispersion) != 1L ||
       !is.finite(dispersion) || dispersion <= 0))
     stop("Supply a finite positive dispersion.")
-  # Path 1: Multilinear Tucker / HOSVD / HOOI
+  # Path 1: Multilinear Tucker / HOSVD / HOOI (complete or masked EM-HOOI)
   if (model == "tucker") {
-    if (!gauss_id || nn || any_sparse || any_main || !is.null(ordered_mode) || has_na) {
-      stop("model='tucker' currently supports complete signed dense Gaussian identity tensors.")
+    if (!gauss_id || nn || any_sparse || any_main || !is.null(ordered_mode)) {
+      stop("model='tucker' currently supports signed dense Gaussian identity tensors.")
+    }
+    if (has_na && length(center_modes) > 0L) {
+      stop("Bro-Smilde across-mode centring (center) in Tucker requires complete tensors.")
     }
     if (is.null(max_rank)) max_rank <- dims
-    if (any(!is.finite(trials)) || any(trials != 1))
-      stop("Gaussian Tucker fits require unit trial totals.")
+    obs_tk <- !is.na(y)
+    if (!any(obs_tk)) stop("Tensor has no observed entries.")
+    if (length(trials) == 1L) {
+      if (!is.finite(trials) || trials != 1) stop("Gaussian Tucker fits require unit trial totals.")
+    } else {
+      if (!identical(as.integer(dim(trials)), as.integer(dims)) ||
+          any(!is.finite(trials[obs_tk])) || any(trials[obs_tk] != 1))
+        stop("Gaussian Tucker fits require unit trial totals.")
+    }
     tucker_offset <- if (is.null(offset)) 0 else offset
     if (!is.numeric(tucker_offset) || any(!is.finite(tucker_offset)) ||
         (length(tucker_offset) != 1L && !identical(dim(tucker_offset),dims)))
@@ -234,14 +246,17 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   }
 
   # Prepare trials & offset arrays
+  obs_arr <- !is.na(y)
+  if (!any(obs_arr)) stop("Tensor has no observed entries.")
   if (length(trials) == 1L) {
     w_arr <- array(as.numeric(trials), dim = dims)
   } else {
     stopifnot(identical(as.integer(dim(trials)), as.integer(dims)))
     w_arr <- array(as.numeric(trials), dim = dims)
   }
-  stopifnot(all(is.finite(w_arr)), all(w_arr > 0), all(w_arr == floor(w_arr)))
-  if (has_na) w_arr[is.na(y)] <- 0
+  stopifnot(all(is.finite(w_arr[obs_arr])), all(w_arr[obs_arr] > 0),
+            all(w_arr[obs_arr] == floor(w_arr[obs_arr])))
+  if (has_na) w_arr[!obs_arr] <- 0
 
   user_off <- !is.null(offset)
   if (is.null(offset)) {
@@ -270,9 +285,11 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
     P$alpha <- alpha
     if (P$autoNB) stop("Specify negative-binomial size theta for ordered_mode fits.")
     if (P$autoPhi && P$id != 1L) stop("Supply dispersion for ordered non-Poisson fits.")
-    ans <- .ordered_gtf(y, w_arr, off_arr, P, ordered_mode, max_rank,
+    ans <- .ordered_gtf(array(P$y, dim = dims), w_arr, off_arr, P, ordered_mode, max_rank,
                         as.integer(radius), as.integer(sweeps), as.integer(rounds),
                         peak_cutoff, scope, sparse_modes, materialize, ncores)
+    ans$has_na <- has_na
+    ans$missing_fraction <- mean(!obs_arr)
     ans$dispersion <- P$phi
     ans$dispersion_method <- "fixed"
     if (P$id == 5L) { ans$theta <- P$theta; ans$theta_estimated <- FALSE }

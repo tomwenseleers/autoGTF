@@ -1,0 +1,91 @@
+% ==============================================================================
+% SECTION 7: HIGH-IMPACT ECOLOGICAL, SINGLE-CELL & SPECTROSCOPIC APPLICATIONS
+% ==============================================================================
+\section{High-Impact Applications Across Ecology, Multi-Donor Single-Cell Genomics, and Analytical Chemistry}\label{sec:applications}
+
+\subsection{Three-Way Ecological Community Dynamics and Missing-Survey Completion (\code{vegan::pyrifos})}\label{sec:app_pyrifos}
+
+Longitudinal ecological monitoring produces natural three-way tensors of sites $\times$ dates $\times$ taxa that are routinely analysed by flattening into a two-way matrix via Principal Response Curves (PRC; \citealp{vandenbrink}) or discarding missing field surveys. We analysed the landmark aquatic ecotoxicology dataset \code{vegan::pyrifos} \citep{vandenbrink,vegan}, recording $\log(10x + 1)$ abundances of aquatic invertebrates across $n_1 = 12$ experimental ditches (receiving chlorpyrifos insecticide at five concentrations: $0, 0.1, 0.9, 6, 44\,\mu\mathrm{g/L}$ at week~0) $\times$ $n_2 = 11$ sampling weeks (weeks $-4$ to $+24$) $\times$ $n_3 = 75$ prevalent invertebrate taxa (observed in $\ge 5$ ditch-week surveys; $9{,}900$ cells, $55.7\%$ zeros).
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{eco_tensor_tucker}
+  \caption{Masked EM-HOOI Tucker completion and real 3-way ecological mesocosm analysis (\code{ecological\_tensor\_and\_tucker.R}). (A) Masked EM-HOOI Tucker vs.\ Gaussian CP completion on $20\times 18\times 24$ rank-$(3,2,4)$ tensors from $0\%$ to $50\%$ NA. (B--C) Unsupervised \pkg\ (\code{main\_effects = 3}) recovers the chlorpyrifos dose--response gradient across the 12 ditches ($|r| = 0.945$ with $\log(1+\text{dose})$) and the sharp post-treatment crash-and-recovery trajectory across weeks $-4$ to $+24$ without ever seeing treatment labels. (D) 5-fold ecological tensor completion on both 20\% random entries and whole missing ditch-week field surveys.}
+  \label{fig:eco_tucker}
+\end{figure}
+
+Without seeing either insecticide doses or treatment timestamps, \pkg\ automatically selected $\widehat k = 12$ (CP prediction), $\widehat k = 11$ (CP support), $\widehat k = 10$ (CP with species main effects \code{main\_effects = 3}), $\widehat k = 9$ (nonnegative CP/NTF), and multilinear rank $(3, 3, 9)$ (Tucker: 3 ditch regimes $\times$ 3 temporal phases $\times$ 9 invertebrate response guilds). In the CP fit with species main effects, Component~3 cleanly isolated the ecotoxicological impact without supervision: its mode-1 ditch loadings tracked $\log(1 + \text{dose})$ with correlation \textbf{$|r| = 0.945$} (Figure~\ref{fig:eco_tucker}B), while its mode-2 temporal profile sat near zero before treatment (weeks $-4, -1$), spiked immediately following insecticide application (weeks $+1$ to $+4$), and decayed smoothly as the invertebrate community recovered through week $+24$ (Figure~\ref{fig:eco_tucker}C)!
+
+\begin{table}[t]
+\centering
+\caption{Five-fold ecological tensor completion on \code{vegan::pyrifos} ($12\text{ ditches} \times 11\text{ weeks} \times 75\text{ taxa}$; \code{pyrifos\_completion.csv}), evaluating both sporadic 20\% missing taxon counts and complete missing ditch-week field surveys (entire 75-species vectors absent).}
+\label{tab:pyrifos}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{20\% random entries} & \multicolumn{2}{c}{Whole missing ditch-week surveys} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & Held-out $R^2$ & RMSE & Held-out $R^2$ & RMSE \\
+\midrule
+\textbf{Masked EM-HOOI Tucker (auto rank)} & 0.664 & 1.605 & \textbf{0.665} & \textbf{1.599} \\
+\textbf{Nonnegative CP / NTF (auto rank)} & \textbf{0.667} & \textbf{1.597} & 0.650 & 1.636 \\
+CP + species main effects (auto rank) & 0.645 & 1.648 & 0.648 & 1.640 \\
+Week $\times$ species mean baseline & 0.596 & 1.759 & 0.595 & 1.760 \\
+Species mean baseline & 0.556 & 1.843 & 0.557 & 1.840 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pyrifos} and Figure~\ref{fig:eco_tucker}D demonstrate the practical value of unified multi-way completion on real field ecology data. Across 5-fold cross-validation holding out either 20\% random observations or \emph{entire missing ditch-week sampling surveys} (all 75 taxa missing simultaneously for a held-out site--date pair), \textbf{Masked EM-HOOI Tucker} achieved held-out $R^2 = \mathbf{0.664}$ (random) and $\mathbf{0.665}$ (missing surveys; RMSE $1.599$), closely matched by \textbf{Nonnegative CP / NTF} ($0.667 / 0.650$) and CP + species effects ($0.645 / 0.648$)---decisively outperforming both the week-by-species mean ($0.596 / 0.595$) and species mean ($0.556 / 0.557$) by exploiting the full ditch $\times$ week $\times$ guild interaction structure!
+
+\subsection{Paired Multi-Donor Single-Cell RNA-Seq Interferon Response Tensor}\label{sec:app_ifn}
+
+To study coordinated multicellular transcriptional responses across human donors, we analysed the multiplexed droplet scRNA-seq experiment of \citet{kang} (\code{muscData} GSE96583, \citealp{crowell}), measuring peripheral blood mononuclear cells from $n_2 = 8$ lupus patients before and 6\,h after interferon-$\beta$ stimulation across $n_3 = 6$ major immune cell types (CD14$^+$ and FCGR3A$^+$ monocytes, B cells, CD4 and CD8 T cells, and NK cells; $23{,}981$ singlets). Splitting cells randomly in half within every donor--cell-type--condition stratum produced paired training and validation pseudobulk log$_2$-CPM stimulation contrast tensors $Y_{ijl}$ across the $n_1 = 1{,}000$ most abundant genes ($1{,}000 \times 8 \times 6 = 48{,}000$ entries).
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{interferon}
+  \caption{Multi-donor single-cell RNA-seq interferon-$\beta$ contrast tensor ($1{,}000\text{ genes} \times 8\text{ donors} \times 6\text{ immune cell types}$; \citealp{kang}). (A) Leading induced genes ordered strictly on training predictions (e.g., pan-lineage \emph{IFIT1} vs.\ monocyte-enriched \emph{CXCL10}). (B) Held-out cell-split RMSE by immune cell type. (C) Contrast between within-donor cell splitting and leave-one-donor-out cross-validation.}
+  \label{fig:ifn}
+\end{figure}
+
+\pkg\ automatically selected $\widehat k = 13$ CP terms (prediction; range 13--15 across 12 random splits), $\widehat k = 16$ (detection; 16--17), and a feasible multilinear Tucker core of dimensions $(12, 3, 4)$ (raw mode screens $(13, 3, 4)$ clamped automatically by Equation~\eqref{eq:feasible}, since $3 \times 4 = 12$!). The fitted factorisations cleanly separated pan-lineage interferon-stimulated genes such as \emph{IFIT1} (training mean $+6.29$, held-out $+6.76$, cell-type range $1.37$) from strongly lineage-specific chemokines such as \emph{CXCL10} (training $+6.11$, held-out $+6.14$, cell-type range $4.81$ peaking in CD14$^+$ and FCGR3A$^+$ monocytes; Figure~\ref{fig:ifn}A). Across CD14$^+$ monocytes ($\ge 126$ singlets/stratum), gene-average correlation reached $0.990$ (RMSE $0.507$), whereas sparser CD8 T cells ($\ge 15$ singlets) exhibited much higher sampling noise (RMSE $1.815$).
+
+\begin{table}[t]
+\centering
+\caption{Prediction RMSE (log$_2$ contrast units) on the paired interferon scRNA-seq tensor (\code{interferon\_splits.csv}, \code{interferon\_donors.csv}), comparing resampling new cells from the same 8 donors versus predicting an unseen donor (leave-one-donor-out CV).}
+\label{tab:ifn}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Predictor & New cells (8 donors) & New donor (LODO) & Donors impr.\ vs.\ g$\times$t \\
+\midrule
+No change (zero) & 1.4455 & 1.4582 & 0/8 \\
+Mean by gene & 0.9804 & 0.9954 & 1/8 \\
+Mean by gene and cell type & \textbf{0.9282} & \textbf{0.9533} & --- \\
+\textbf{CP, shared-response variance ($\widehat k = 8$)} & 0.9315 & 0.9554 & 3/8 \\
+CP, prediction ($\widehat k = 13$--$15$) & 1.1368 & 0.9550 & 3/8 \\
+CP, detection ($\widehat k = 16$--$17$) & 1.1538 & 0.9544 & 2/8 \\
+Tucker, prediction (core $12\times 3\times 4$) & 1.1010 & 0.9580 & 2/8 \\
+Unsmoothed training contrasts & 1.2149 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ifn} reveals a vital methodological lesson for multi-donor genomics \citep{scitd}: when predicting a \emph{new unseen donor} (leave-one-donor-out CV, where donor-specific scores are unavailable), calibrating the noise scale to inter-donor variance ($\widehat\phi = 0.773$ vs.\ spectral $0.416$, automatically selecting $\widehat k = 8$ shared components) compresses the $48{,}000$-entry tensor into 8 interpretable trilinear programmes while matching the full $6{,}000$-parameter gene-by-cell-type mean within $0.002$ RMSE ($0.9554$ vs.\ $0.9533$, and $0.9315$ vs.\ $0.9282$ on new cells)! Conversely, fitting individual donor deviations on only 8 donors under a homoscedastic cell-level variance model improves over unsmoothed training contrasts ($1.10$--$1.14$ vs.\ $1.21$) but adds donor-level estimation variance when transferred to an unseen person.
+
+\subsection{Rayleigh-Masked Fluorescence EEM and 60-Peak Co-Eluting 3-Way GC/MS PARAFAC}\label{sec:app_chem}
+
+Finally, we evaluated \pkg\ on two classic analytical chemistry problems with structured missingness and severe peak overlap (Figure~\ref{fig:chem}):
+\begin{itemize}
+  \item \textbf{Fluorescence EEM with 22.7\% structured Rayleigh scatter mask (\code{eem\_fluorescence.csv}):} On a $30\text{ samples} \times 45\text{ emission} \times 30\text{ excitation}$ fluorophore cube ($\sigma = 0.25$, 4 fluorophores) where first- and second-order Rayleigh scatter bands mask $22.7\%$ of the emission--excitation plane identically across all 30 samples, nonnegative Gaussian CP (\code{nonnegative = TRUE}) automatically recovered the exact \textbf{4/4 fluorophores} in \textbf{0.77\,s}, achieving overall $R^2 = \mathbf{0.9992}$ and imputing the unobserved Rayleigh scatter bands at $R^2 = \mathbf{0.9271}$ (Figure~\ref{fig:chem}c--d).
+  \item \textbf{60-Peak co-eluting 3-way GC/MS PARAFAC (\code{gcms\_parafac.csv}):} On a $12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}$ Poisson ion-count tensor ($1.44$ million entries) containing 60 asymmetric eluting compounds including 12 closely co-eluting pairs separated by only 5 scans, Path~C (\code{ordered\_mode = 2}, \code{nonnegative = TRUE}, \code{family = poisson("identity")}) resolved \textbf{all 60/60 compounds} in \textbf{24.8\,s} (8 OpenMP threads) with \textbf{mean spectral cosine $0.99999$} and \textbf{mean within-compound abundance correlation $0.99985$} (Figure~\ref{fig:chem}a--b)!
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{fig3_applications}
+  \caption{Spectroscopic and chromatographic multi-way deconvolution (\code{gcms\_parafac.csv}, \code{eem\_fluorescence.csv}). (a--b) Ordered 3-way Poisson PARAFAC resolves all 60/60 co-eluting GC/MS compounds (mean spectral cosine $0.99999$, abundance $r = 0.99985$). (c--d) Nonnegative Gaussian CP recovers all 4/4 fluorophores across a $22.7\%$ Rayleigh scatter mask (masked-region $R^2 = 0.9271$ in $0.77$\,s).}
+  \label{fig:chem}
+\end{figure}

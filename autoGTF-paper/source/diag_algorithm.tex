@@ -1,0 +1,62 @@
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  node distance=4.5mm and 5.5mm,
+  io/.style={rectangle, rounded corners=4pt, draw=ink, fill=ink!7, line width=0.9pt,
+             align=center, inner sep=5pt, text width=2.45cm},
+  pathbox/.style={rectangle, rounded corners=3pt, line width=0.8pt, align=left, inner sep=4.5pt, text width=6.1cm},
+  valbox/.style={rectangle, rounded corners=3pt, draw=coralink, fill=coralink!7, line width=0.85pt,
+                 align=center, inner sep=5pt, text width=3.15cm}
+]
+% Input
+\node[io] (in) {\textbf{Order-$M$ Tensor}\\ $Y \in (\mathbb{R}\cup\{\mathrm{NA}\})^{n_1\times\cdots\times n_M}$\\[-1pt]\scriptsize Mask $\Omega$, family $h$,\\[-1pt]\scriptsize \code{model}, \code{sparse}, \code{nn}};
+
+% Three paths stacked neatly
+\node[pathbox, draw=tealink, fill=tealink!6, right=7mm of in, yshift=1.95cm] (p1) {
+  {\scriptsize\bfseries\color{tealink} Path A: General CP / GCP / NTF / Sparse CP / Completion}\\[1pt]
+  \scriptsize 1.\;Fit baseline ($O,b,\beta^{(m)}$) \& freeze $W_{0,\Omega}$; estimate $\hat\phi,\hat\theta$ via balanced SVD or pilot.\\[-1pt]
+  \scriptsize 2.\;Propose component $k\!+\!1$ via unfolding SVDs + balanced cut + NMF/sparse anchors.\\[-1pt]
+  \scriptsize 3.\;Update mode $m$ via \textbf{Left/Right Kronecker} $(L_q, R_q)$ in $O(Nk)$ (no $O(k^3)$ Khatri--Rao!).\\[-1pt]
+  \scriptsize 4.\;1-step log-curvature Newton + masked damping guard; check $Q_\bullet$, border-rank guard \& prune.
+};
+
+\node[pathbox, draw=indigoink, fill=indigoink!5, below=3.5mm of p1] (p2) {
+  {\scriptsize\bfseries\color{indigoink} Path B: Multilinear Tucker (Complete HOSVD/HOOI \& Masked EM-HOOI)}\\[1pt]
+  \scriptsize 1.\;Mode-$m$ unfolding screens $s_j^2/(\rho\phi) > \tau_m$ (GD prediction or Gordon--Bonferroni support).\\[-1pt]
+  \scriptsize 2.\;Enforce feasible core constraint $r_m \le \prod_{l\ne m} r_l$; alternate HOOI / EM-HOOI imputation.\\[-1pt]
+  \scriptsize 3.\;For missing entries ($\rho<1$), iteratively re-screen masked residual $P_\Omega(Y-\widehat T)$ until convergence.
+};
+
+\node[pathbox, draw=goldink, fill=goldink!6, below=3.5mm of p2] (p3) {
+  {\scriptsize\bfseries\color{goldink} Path C: Ordered-Mode 3-Way PARAFAC (Localised Additive Mixtures)}\\[1pt]
+  \scriptsize 1.\;Estimate quiet baseline (Poisson) \& propose apex peaks from smoothed Pearson residuals.\\[-1pt]
+  \scriptsize 2.\;OpenMP windowed 1-D updates on $[t_q\!-\!R, t_q\!+\!R]$ (skipping $w_i=0$ missing cells).\\[-1pt]
+  \scriptsize 3.\;Merge overlapping correlated peaks \& backward-prune under local/global Fisher criterion.
+};
+
+% Right validation & certification column
+\node[valbox, right=6.5mm of p2, minimum height=5.4cm] (val) {
+  \textbf{Deterministic Bounds}\\ \textbf{\& Universal Inference}\\[3pt]
+  \scriptsize \textbf{\code{cp\_error\_bound()}}\\[-1pt]
+  \scriptsize Multi-cut unfolding tail:\\[-1pt]
+  \scriptsize $L_r(H)=\max_A\sum_{j>r}s_{A,j}^2$\\[-1pt]
+  \scriptsize valid on border-rank closure\\[4pt]
+  \scriptsize \textbf{\code{cp\_rank\_lower()}}\\[-1pt]
+  \scriptsize Single-array $1\!-\!\alpha$ rank bound\\[4pt]
+  \color{coralink}\rule{2.8cm}{0.5pt}\\[4pt]
+  \scriptsize \textbf{\code{validate\_terms()}}\\[-1pt]
+  \scriptsize Split-LRT e-values for\\[-1pt]
+  \scriptsize fixed/scale/size/subspace nulls\\[3pt]
+  \scriptsize \textbf{\code{validate\_rank()}}\\[-1pt]
+  \scriptsize Composite CP rank-cap e-values\\[-1pt]
+  \scriptsize FWER (Bonf.) \& FDR (e-BH)
+};
+
+\draw[->, line width=0.8pt, tealink] (in.east) -- ++(3mm,0) |- (p1.west);
+\draw[->, line width=0.8pt, indigoink] (in.east) -- (p2.west);
+\draw[->, line width=0.8pt, goldink] (in.east) -- ++(3mm,0) |- (p3.west);
+
+\draw[->, line width=0.8pt, coralink] (p1.east) -- ++(3mm,0) |- ([yshift=1.4cm]val.west);
+\draw[->, line width=0.8pt, coralink] (p2.east) -- (val.west);
+\draw[->, line width=0.8pt, coralink] (p3.east) -- ++(3mm,0) |- ([yshift=-1.4cm]val.west);
+\end{tikzpicture}

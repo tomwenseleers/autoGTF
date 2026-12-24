@@ -9,9 +9,9 @@ repo:
     user: https://github.com/
 destination: ../docs
 home:
-  title: "autoGTF — Generalised tensor factorisation with automatic rank selection"
+  title: "autoGTF — Unified exponential-family tensor factorisation with automatic rank selection"
   description: >-
-    Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.
+    One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.
 template:
   bootstrap: 5
   math-rendering: katex

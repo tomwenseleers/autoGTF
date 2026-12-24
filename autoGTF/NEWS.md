@@ -1,5 +1,8 @@
 # autoGTF 0.3.0
 
+* Added **Masked EM-HOOI** (`model = "tucker"` with native `NA` entries) for automatic multilinear-rank Tucker tensor completion via $\rho$-scaled unfolding screening, feasible core clamping ($r_m \le \prod_{l\neq m} r_l$), monotone EM-HOOI updates, and iterative masked-residual re-screening.
+* Fixed missing-entry (`NA`) handling in compiled 3-way `ordered_mode` PARAFAC fits.
+* Added a real 3-way longitudinal aquatic mesocosm benchmark (`vegan::pyrifos`, 12 ditches × 11 weeks × 75 taxa) and Masked EM-HOOI vs. CP tensor completion experiments, and rewrote the accompanying manuscript in JMLR format.
 * Sparse validation now preserves contributions that the remaining directions cannot change. This can retain power under separation or a singular nuisance design. The `method` column identifies partial saturation.
 * Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.
 * `null = "subspace"` allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. `method` reports a conservative fallback if the likelihood cannot be certified.

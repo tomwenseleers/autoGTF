@@ -8,8 +8,8 @@
 <title>Benchmarks &amp; Applications • autoGTF</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Benchmarks &amp; Applications">
@@ -204,6 +204,45 @@ entries was 0.920 for Gaussian data, 0.848 for log-linked Poisson and
 0.992 for nonnegative Poisson factorisation. The targets were
 respectively the mean, the log mean and the mean. Systematic missingness
 can give very different errors.</p>
+</div>
+<div class="section level2">
+<h2 id="masked-em-hooi-tucker-completion-3-way-ecological-mesocosm-veganpyrifos">Masked EM-HOOI Tucker Completion &amp; 3-Way Ecological Mesocosm
+(<code>vegan::pyrifos</code>)<a class="anchor" aria-label="anchor" href="#masked-em-hooi-tucker-completion-3-way-ecological-mesocosm-veganpyrifos"></a>
+</h2>
+<p>To benchmark automatic multilinear-rank Tucker completion and real
+3-way ecological tensor analysis (<a href="https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/ecological_tensor_and_tucker.R" class="external-link"><code>benchmarks/ecological_tensor_and_tucker.R</code></a>),
+we evaluated <strong>Masked EM-HOOI</strong>
+(<code>model = "tucker"</code> with <code>NA</code>) on <span class="math inline">20 \times 18 \times 24</span> Tucker tensors of true
+rank <span class="math inline">(3, 2, 4)</span> from 0% to 50%
+missingness (10 replicates + null checks) and on the landmark aquatic
+ecotoxicology mesocosm dataset <code><a href="https://vegandevs.github.io/vegan/reference/pyrifos.html" class="external-link">vegan::pyrifos</a></code> (<span class="math inline">12\text{ ditches} \times 11\text{ sampling weeks}
+\times 75\text{ aquatic invertebrate taxa}</span>, 55.7% zeros):</p>
+<div class="float">
+<img src="figures/eco_tensor_tucker.png" alt="Masked EM-HOOI Tucker Completion and Real 3-Way Ecological Mesocosm Analysis"><div class="figcaption">Masked EM-HOOI Tucker Completion and Real 3-Way
+Ecological Mesocosm Analysis</div>
+</div>
+<ul>
+<li>
+<strong>Masked EM-HOOI vs. CP completion:</strong> Masked EM-HOOI
+recovered the <strong>exact multilinear rank <span class="math inline">(3, 2, 4)</span> in 100% of runs up to 40%
+missingness</strong> (<code>70%</code> at 50% NA, <code>100%</code>
+exact null <span class="math inline">(0,0,0)</span> at every level),
+outperformed automatic Gaussian CP in held-out <span class="math inline">R^2</span> (<code>0.967 → 0.913</code>
+vs. <code>0.958 → 0.895</code>), and ran <strong>5–10× faster</strong>
+(<code>0.04–0.08 s</code> vs. <code>0.39–0.45 s</code>).</li>
+<li>
+<strong>Real 3-way <code><a href="https://vegandevs.github.io/vegan/reference/pyrifos.html" class="external-link">vegan::pyrifos</a></code> mesocosm:</strong>
+Without seeing insecticide doses or timestamps,
+<code>gtf(main_effects = 3L)</code> recovered the chlorpyrifos dose
+gradient at <span class="math inline">|r| = \mathbf{0.945}</span>
+alongside the post-treatment crash-and-recovery trajectory. Across
+5-fold completion holding out either 20% random observations or
+<strong>entire missing ditch-week surveys</strong>, Masked EM-HOOI
+Tucker achieved held-out <span class="math inline">R^2 = \mathbf{0.664 /
+0.665}</span> (matching Nonnegative CP <code>0.667 / 0.650</code>) and
+outperformed week×species mean (<code>0.596 / 0.595</code>) and species
+mean (<code>0.556 / 0.557</code>).</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="chemical-mixtures-with-known-constituents">Chemical mixtures with known constituents<a class="anchor" aria-label="anchor" href="#chemical-mixtures-with-known-constituents"></a>

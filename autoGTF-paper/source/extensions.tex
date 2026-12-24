@@ -50,3 +50,19 @@ For a complete Gaussian CP model without an intercept or fitted main effects, we
 Other ordinary CP fits requiring dispersion estimation use a pilot with at most six terms. Its Pearson estimate sums squared residuals divided by fitted variances at unit scale and divides by an approximate residual dimension. For a negative binomial law the pilot maximises the log likelihood over a common size between $10^{-4}$ and $10^6$ with fitted means fixed. These limits apply to training only.
 
 The Tucker path uses the spectral scale or a supplied variance. For mode $m$, write $a$ for its remaining dimension and $b$ for the product of the other remaining dimensions after centring. Compare the squared singular values divided by variance with $S_*$ for dimensions $(a,b)$ in the prediction case, and with $(\sqrt a+\sqrt b+\sqrt{2\log(M/\alpha)})^2$ for detection. The feasible dimensions after screening are used in alternating projections. With all other factors fixed, replacing one subspace by the leading left singular vectors of the partially projected array maximises captured energy in that substep. This follows by the variational characterisation of singular values. It gives a monotone sequence of core energies bounded by $\norm{Y-B}_F^2$ for the fixed baseline. Convergence of those energies does not imply a globally optimal core.
+
+\begin{proposition}\label{prop:em_hooi}
+For an incomplete Gaussian tensor $Y$ observed on $\Omega$ with fixed baseline $B$ and fixed feasible multilinear rank $r = (r_1, \dots, r_M)$, define the masked EM-HOOI iteration $Y^{(t)} = P_\Omega(Y - B) + P_{\Omega^c}(\widehat T^{(t-1)})$ followed by one or more HOOI subspace projections yielding $\widehat T^{(t)} = \mathcal{G}^{(t)} \times_1 U^{(1,t)} \cdots \times_M U^{(M,t)}$. Then the observed-entry squared error is non-increasing at every iteration:
+\[
+  \norm{P_\Omega(Y - B - \widehat T^{(t)})}_F^2 \le \norm{P_\Omega(Y - B - \widehat T^{(t-1)})}_F^2.
+\]
+\end{proposition}
+\begin{proof}
+Because every HOOI mode update projects onto the leading $r_m$ left singular vectors of the partially contracted tensor, $\widehat T^{(t)}$ satisfies $\norm{Y^{(t)} - \widehat T^{(t)}}_F^2 \le \norm{Y^{(t)} - \widehat T^{(t-1)}}_F^2$. Splitting both sides across the orthogonal partition $\Omega \cup \Omega^c$ and noting that $P_{\Omega^c}(Y^{(t)} - \widehat T^{(t-1)}) = 0$ gives
+\[
+  \norm{P_\Omega(Y - B - \widehat T^{(t)})}_F^2 + \norm{P_{\Omega^c}(\widehat T^{(t-1)} - \widehat T^{(t)})}_F^2
+  \le \norm{P_\Omega(Y - B - \widehat T^{(t-1)})}_F^2.
+\]
+Dropping the nonnegative second term on the left yields the claim.
+\end{proof}
+Under random observation fraction $\rho = |\Omega|/N$, zero-filling $\Omega^c$ scales entrywise noise variance by $\rho$, so mode-$m$ unfolding screens test $s_{m,j}^2 / (\rho \widehat\phi) > \tau_m$. Re-screening the converged masked residual $P_\Omega(Y - B - \widehat T)$ removes initial zero-imputation attenuation of signal singular values while remaining calibrated against $\rho \widehat\phi\,\tau_m$ on pure noise.

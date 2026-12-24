@@ -1,0 +1,116 @@
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  box/.style={rectangle, rounded corners=3.5pt, draw=ink, fill=ink!5, line width=0.85pt,
+              align=center, inner sep=5pt},
+  fam/.style={rectangle, rounded corners=3pt, draw=slateink, fill=white, line width=0.75pt,
+              align=left, inner sep=4.5pt, text width=2.45cm, minimum height=2.65cm}
+]
+% Left visual: 3-way tensor Y -> CP sum of rank-1 outer products
+\begin{scope}[shift={(0,0)}]
+  \node[box, draw=tealink, fill=tealink!6, text width=6.1cm, minimum height=2.45cm, anchor=north west] (cpbox) at (0,0) {};
+  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=tealink] at (0.15,-0.12) {Canonical Polyadic (CP / GCP / NTF)};
+  % Draw small 3D cube Y
+  \draw[fill=ink!12, draw=ink, line width=0.6pt] (0.35,-1.55) rectangle (1.15,-0.75);
+  \draw[fill=ink!20, draw=ink, line width=0.6pt] (0.35,-0.75) -- (0.65,-0.50) -- (1.45,-0.50) -- (1.15,-0.75) -- cycle;
+  \draw[fill=ink!28, draw=ink, line width=0.6pt] (1.15,-1.55) -- (1.45,-1.30) -- (1.45,-0.50) -- (1.15,-0.75) -- cycle;
+  \node[font=\scriptsize\bfseries] at (0.75,-1.15) {$Y$};
+  \node[font=\small] at (1.80,-1.10) {$\approx h\Big($};
+  % Rank-1 outer product 1
+  \draw[fill=tealink!40, draw=tealink] (2.35,-1.55) rectangle (2.50,-0.80);
+  \draw[fill=coralink!40, draw=coralink] (2.55,-0.75) rectangle (3.25,-0.62);
+  \draw[fill=goldink!45, draw=goldink] (2.55,-0.80) -- (2.82,-0.55) -- (2.92,-0.63) -- (2.65,-0.88) -- cycle;
+  \node[font=\scriptsize] at (3.50,-1.10) {$+\cdots+$};
+  % Rank-1 outer product k
+  \draw[fill=tealink!40, draw=tealink] (3.95,-1.55) rectangle (4.10,-0.80);
+  \draw[fill=coralink!40, draw=coralink] (4.15,-0.75) rectangle (4.85,-0.62);
+  \draw[fill=goldink!45, draw=goldink] (4.15,-0.80) -- (4.42,-0.55) -- (4.52,-0.63) -- (4.25,-0.88) -- cycle;
+  \node[font=\small] at (5.12,-1.10) {$\Big)$};
+  \node[anchor=south, font=\scriptsize, text=ink] at (3.05,-2.35) {$\eta = B + \sum_{q=1}^{k} d_q\, u_q^{(1)}\!\otimes\cdots\otimes u_q^{(M)}$};
+\end{scope}
+
+% Right visual: Multilinear Tucker core + orthonormal mode factors
+\begin{scope}[shift={(6.45,0)}]
+  \node[box, draw=indigoink, fill=indigoink!5, text width=6.1cm, minimum height=2.45cm, anchor=north west] (tkbox) at (0,0) {};
+  \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=indigoink] at (0.15,-0.12) {Multilinear Tucker (HOSVD / EM-HOOI)};
+  % Mode-1 factor U1
+  \draw[fill=tealink!35, draw=tealink] (0.55,-1.70) rectangle (0.95,-0.85);
+  \node[font=\tiny\bfseries] at (0.75,-1.28) {$U^{(1)}$};
+  % Core G (small 3D cube)
+  \draw[fill=indigoink!25, draw=indigoink, line width=0.7pt] (1.35,-1.40) rectangle (1.85,-0.90);
+  \draw[fill=indigoink!38, draw=indigoink, line width=0.7pt] (1.35,-0.90) -- (1.58,-0.70) -- (2.08,-0.70) -- (1.85,-0.90) -- cycle;
+  \draw[fill=indigoink!50, draw=indigoink, line width=0.7pt] (1.85,-1.40) -- (2.08,-1.20) -- (2.08,-0.70) -- (1.85,-0.90) -- cycle;
+  \node[font=\scriptsize\bfseries] at (1.60,-1.15) {$\mathcal{G}$};
+  % Mode-2 factor U2
+  \draw[fill=coralink!35, draw=coralink] (2.35,-1.35) rectangle (3.20,-0.95);
+  \node[font=\tiny\bfseries] at (2.78,-1.15) {$U^{(2)\top}$};
+  % Mode-3 factor U3
+  \draw[fill=goldink!45, draw=goldink] (1.70,-0.65) -- (2.15,-0.40) -- (2.55,-0.52) -- (2.10,-0.77) -- cycle;
+  \node[font=\tiny\bfseries] at (2.12,-0.58) {$U^{(3)}$};
+  % Right text note
+  \node[anchor=west, align=left, font=\scriptsize, text=ink] at (3.26,-1.12) {
+    Feasible core:\\[-1pt]
+    $r_m \le \prod_{l\ne m} r_l$\\[2pt]
+    Complete \& masked\\[-1pt]
+    EM-HOOI completion
+  };
+  \node[anchor=south, font=\scriptsize, text=ink] at (3.05,-2.35) {$\eta = B + \mathcal{G}\times_1 U^{(1)}\times_2\cdots\times_M U^{(M)}$};
+\end{scope}
+
+% Unified middle penalty banner
+\node[box, draw=ink, fill=ink!7, text width=12.55cm, anchor=north west] (mid) at (0,-2.85) {
+  {\scriptsize\bfseries\color{ink} One Random-Tensor Calibrated Objective (Arbitrary Order $M\ge 2$, Observed Set $\Omega$)}\\[2pt]
+  \scriptsize $Q_\bullet = D_\Omega(Y,\widehat\mu)/\phi + \sum_{q=1}^k C_\bullet(S_q, \{a_{mq}\}, L_q)$ \quad with \quad
+  $E_0 = \big(\sum_{m=1}^M \sqrt{a_m}\big)^2$ (Sudakov--Fernique edge), \quad
+  $C_{\mathrm{P}}$ (reduces to GD at $M\!=\!2$), \quad
+  $C_{\mathrm{S}}$ (Borell--TIS / white-tensor MC)
+};
+\draw[->, line width=0.8pt, tealink] (cpbox.south) -- (cpbox.south |- mid.north);
+\draw[->, line width=0.8pt, indigoink] (tkbox.south) -- (tkbox.south |- mid.north);
+
+% Five unified tensor families
+\node[fam, anchor=north west, draw=indigoink, fill=indigoink!4] (f1) at (0,-4.45) {
+  {\scriptsize\bfseries\color{indigoink} 1.\;Gaussian CP \& Tucker}\\[2pt]
+  \scriptsize\textbullet\;Auto-rank CP / PARAFAC\\
+  \textbullet\;Auto-rank HOSVD / HOOI\\
+  \textbullet\;Bro--Smilde centring\\
+  \textbullet\;Masked EM-HOOI Tucker\\[2pt]
+  \tiny\color{muted} \code{model="cp"} or \code{"tucker"}
+};
+\node[fam, right=2.4mm of f1, draw=tealink, fill=tealink!4] (f2) {
+  {\scriptsize\bfseries\color{tealink} 2.\;Sparse CP / Co-clust.}\\[2pt]
+  \scriptsize\textbullet\;Mode-wise $\ell_0$ sparsity\\
+  \textbullet\;Tensor biclustering\\
+  \textbullet\;Sub-edge sparse signal\\
+  \textbullet\;Kraft support code $L_q$\\[2pt]
+  \tiny\color{muted} \code{sparse = c(F,T,T)}
+};
+\node[fam, right=2.4mm of f2, draw=greenink, fill=greenink!5] (f3) {
+  {\scriptsize\bfseries\color{greenink} 3.\;Generalised CP (GCP)}\\[2pt]
+  \scriptsize\textbullet\;Poisson, NB2 (auto $\theta$)\\
+  \textbullet\;Binomial / Bernoulli logit\\
+  \textbullet\;Gamma \& Inv.\ Gaussian\\
+  \textbullet\;Mode \code{main\_effects} \& \code{NA}\\[2pt]
+  \tiny\color{muted} Native tensor completion
+};
+\node[fam, right=2.4mm of f3, draw=coralink, fill=coralink!4] (f4) {
+  {\scriptsize\bfseries\color{coralink} 4.\;Bregman NTF (NCP)}\\[2pt]
+  \scriptsize\textbullet\;Euclidean NTF\\
+  \textbullet\;Poisson-KL NTF\\
+  \textbullet\;Gamma Itakura--Saito\\
+  \textbullet\;No border-rank swamps\\[2pt]
+  \tiny\color{muted} \code{nonnegative=TRUE}
+};
+\node[fam, right=2.4mm of f4, draw=goldink, fill=goldink!6] (f5) {
+  {\scriptsize\bfseries\color{goldink} 5.\;Ordered 3-Way PARAFAC}\\[2pt]
+  \scriptsize\textbullet\;Chromatographic GC/MS\\
+  \textbullet\;Contiguous time windows\\
+  \textbullet\;8 native EDF families\\
+  \textbullet\;Peak merge \& NA mask\\[2pt]
+  \tiny\color{muted} \code{ordered\_mode = m}
+};
+
+\foreach \x in {f1,f2,f3,f4,f5} {
+  \draw[->, line width=0.75pt, ink] (\x.north |- mid.south) -- (\x.north);
+}
+\end{tikzpicture}

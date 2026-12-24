@@ -1,7 +1,7 @@
 \section{A finite-sample reference for the first product}
 \label{app:noise}
 
-\begin{theorem}
+\begin{theorem}\label{th:noise}
 For a rectangular array $Z$ of independent standard normal variables,
 $\E\norm{Z}_\sigma\leq\sum_m\sqrt{n_m}$, and Equation~\eqref{eq:bound} holds. For a prespecified collection of product spaces $H$, let $a_m(H)$ be their mode dimensions. If $\sum_H\exp(-L_H)\leq1$, the probability that a single product in any of these spaces improves the scaled squared error over the true baseline by more than its charge in Equation~\eqref{eq:detect} is at most $\alpha$.
 \end{theorem}
@@ -35,7 +35,7 @@ For a new statistic exchangeable with these $B$ values, the probability of stric
 \section{The crossing of the prediction criterion}
 \label{app:price}
 
-\begin{proposition}
+\begin{proposition}\label{prop:price}
 For fixed positive mode dimensions $a_m$, at least two modes and a fixed charge $L\geq0$, put $A=d+2L$. With $\Qp$ as in Equation~\eqref{eq:prediction},
 \[
  2(d+L)\leq\Qp(S)\leq 2(E_0+L).

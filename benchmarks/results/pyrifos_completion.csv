@@ -1,0 +1,11 @@
+"task","method","r2","rmse"
+"20% random entries","CP + species effects",0.644986848183244,1.64811278286785
+"Missing ditch-week surveys","CP + species effects",0.647831334626076,1.64037984544271
+"20% random entries","Masked EM-HOOI Tucker",0.663553108689887,1.60462903239584
+"Missing ditch-week surveys","Masked EM-HOOI Tucker",0.664834866076916,1.59913267208791
+"20% random entries","Nonnegative CP (NTF)",0.666621778073807,1.59734028081933
+"Missing ditch-week surveys","Nonnegative CP (NTF)",0.649949954598313,1.635755080468
+"20% random entries","Species mean",0.556089695593461,1.84325213649134
+"Missing ditch-week surveys","Species mean",0.556841881041955,1.83995375601382
+"20% random entries","Week x species mean",0.595752457237195,1.75866024912386
+"Missing ditch-week surveys","Week x species mean",0.594978576781102,1.75992661674278

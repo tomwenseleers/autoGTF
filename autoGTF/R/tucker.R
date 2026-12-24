@@ -84,9 +84,216 @@
   cur
 }
 
+# Helper: enforce feasible Tucker core dimensions r_m <= prod(r_{-m})
+.tucker_feasible <- function(ranks) {
+  if (any(ranks <= 0L)) return(rep(0L, length(ranks)))
+  m <- which.max(ranks)
+  r <- prod(ranks[-m])
+  if (ranks[m] > r) ranks[m] <- as.integer(r)
+  as.integer(ranks)
+}
+
+# Helper: monotone EM-HOOI on observed entries for fixed positive Tucker ranks
+.em_hooi <- function(Y0, obs, ranks, tol = 1e-6, max_iter = 40L) {
+  dims <- dim(Y0)
+  M <- length(dims)
+  rho <- mean(obs)
+  Y_imp <- Y0 / max(rho, 0.05)
+  factors <- vector("list", M)
+  for (m in seq_len(M)) {
+    Ym <- .unfold(Y_imp, m)
+    if (dims[m] <= ncol(Ym)) {
+      eg <- eigen(tcrossprod(Ym), symmetric = TRUE)
+      factors[[m]] <- eg$vectors[, seq_len(ranks[m]), drop = FALSE]
+    } else {
+      sv <- svd(Ym, nu = ranks[m], nv = 0L)
+      factors[[m]] <- sv$u[, seq_len(ranks[m]), drop = FALSE]
+    }
+  }
+  prev_rss <- Inf
+  core <- NULL
+  fit_c <- array(0, dim = dims)
+  for (it in seq_len(max_iter)) {
+    for (m in seq_len(M)) {
+      Z <- Y_imp
+      for (l in seq_len(M)) {
+        if (l != m) Z <- .mode_prod(Z, t(factors[[l]]), l)
+      }
+      Zm <- .unfold(Z, m)
+      if (dims[m] <= ncol(Zm)) {
+        eg <- eigen(tcrossprod(Zm), symmetric = TRUE)
+        factors[[m]] <- eg$vectors[, seq_len(ranks[m]), drop = FALSE]
+      } else {
+        sv <- svd(Zm, nu = ranks[m], nv = 0L)
+        factors[[m]] <- sv$u[, seq_len(ranks[m]), drop = FALSE]
+      }
+    }
+    core <- Y_imp
+    for (m in seq_len(M)) core <- .mode_prod(core, t(factors[[m]]), m)
+    fit_c <- .tucker_reconstruct(core, factors)
+    rss <- sum((Y0[obs] - fit_c[obs])^2)
+    Y_imp <- fit_c
+    Y_imp[obs] <- Y0[obs]
+    if (it > 1L && abs(prev_rss - rss) <= tol * (1 + rss)) break
+    prev_rss <- rss
+  }
+  list(core = core, factors = factors, fit = fit_c, rss = prev_rss)
+}
+
+# Masked EM-HOOI automatic multilinear-rank Tucker completion
+.tucker_fit_masked <- function(Y, max_rank, dispersion, ic, alpha,
+                               materialize, tol, max_iter = 45L) {
+  dims <- dim(Y)
+  M <- length(dims)
+  N <- length(Y)
+  obs <- !is.na(Y)
+  n_obs <- sum(obs)
+  rho <- n_obs / N
+  if (n_obs < 1L) stop("Tensor has no observed entries.")
+  Y0 <- Y
+  Y0[!obs] <- 0
+
+  if (length(max_rank) == 1L) {
+    max_r <- pmin(dims, rep(as.integer(max_rank), M))
+  } else {
+    stopifnot(length(max_rank) == M)
+    max_r <- pmin(dims, as.integer(max_rank))
+  }
+
+  # Estimate dispersion via masked EM-HOOI pilot when unknown
+  if (is.null(dispersion)) {
+    r_pil <- pmin(max_r, pmax(1L, pmin(4L, as.integer(floor(dims / 4)))))
+    r_pil <- .tucker_feasible(r_pil)
+    df_pil <- prod(r_pil) + sum(r_pil * (dims - r_pil))
+    if (all(r_pil > 0L) && n_obs > df_pil + 5L) {
+      pil <- .em_hooi(Y0, obs, r_pil, tol = 1e-4, max_iter = 20L)
+      phi <- max(1e-10, pil$rss / (n_obs - df_pil))
+    } else {
+      phi <- max(1e-10, stats::var(Y0[obs]))
+    }
+    disp_method <- "pilot masked Tucker"
+  } else {
+    phi <- dispersion
+    disp_method <- "fixed"
+  }
+
+  # Mode-by-mode unfolding thresholds (matching complete Tucker)
+  mode_thresh <- numeric(M)
+  mode_sv <- vector("list", M)
+  ranks <- integer(M)
+  for (m in seq_len(M)) {
+    a <- dims[m]
+    b <- prod(dims[-m])
+    thr <- switch(ic,
+      prediction = .gd_matrix_threshold(a, b),
+      support = (sqrt(a) + sqrt(b) + sqrt(2 * log(M / alpha)))^2,
+      bic = (a + b - 1) * log(n_obs),
+      chen_li = max(a, b) * log(min(a, b))
+    )
+    mode_thresh[m] <- thr
+    Ym <- .unfold(Y0, m)
+    s2 <- if (dims[m] <= ncol(Ym)) pmax(0, eigen(tcrossprod(Ym), symmetric = TRUE, only.values = TRUE)$values) else svd(Ym, nu = 0L, nv = 0L)$d^2
+    mode_sv[[m]] <- sqrt(s2 / rho)
+    ranks[m] <- as.integer(min(max_r[m], sum((s2 / (rho * phi)) > thr)))
+  }
+  unfolding_ranks <- ranks
+
+  # If any mode passed the initial masked screen, allow iterative residual re-screening
+  # so strong signal mask-noise does not hide weaker modes.
+  if (any(ranks > 0L)) {
+    ranks <- pmax(1L, ranks)
+    ranks <- .tucker_feasible(ranks)
+    for (round in seq_len(8L)) {
+      sol <- .em_hooi(Y0, obs, ranks, tol = max(tol, 1e-5), max_iter = 25L)
+      R_res <- array(0, dim = dims)
+      R_res[obs] <- Y0[obs] - sol$fit[obs]
+      grew <- FALSE
+      for (m in seq_len(M)) {
+        if (ranks[m] >= max_r[m]) next
+        Rm <- .unfold(R_res, m)
+        s1_sq <- if (dims[m] <= ncol(Rm)) {
+          max(0, eigen(tcrossprod(Rm), symmetric = TRUE, only.values = TRUE)$values[1L])
+        } else {
+          svd(Rm, nu = 0L, nv = 0L)$d[1L]^2
+        }
+        if ((s1_sq / (rho * phi)) > mode_thresh[m]) {
+          cand_r <- ranks
+          cand_r[m] <- cand_r[m] + 1L
+          if (cand_r[m] <= prod(cand_r[-m])) {
+            ranks <- as.integer(cand_r)
+            grew <- TRUE
+          }
+        }
+      }
+      if (!grew) break
+    }
+    unfolding_ranks <- pmax(unfolding_ranks, ranks)
+    ranks <- .tucker_feasible(ranks)
+  }
+
+  # Final tight EM-HOOI solve & null check
+  null_loss <- sum(Y0[obs]^2) / phi
+  if (any(ranks == 0L)) {
+    ranks[] <- 0L
+    factors <- lapply(dims, function(dm) matrix(0, dm, 0L))
+    core <- array(0, dim = ranks)
+    fit_c <- array(0, dim = dims)
+    loss <- null_loss
+    pen <- 0
+  } else {
+    sol <- .em_hooi(Y0, obs, ranks, tol = tol, max_iter = max_iter)
+    loss <- sol$rss / phi
+    df_tucker <- prod(ranks) + sum(ranks * (dims - ranks))
+    pen <- if (ic == "bic") df_tucker * log(n_obs) else 2 * df_tucker
+    if (null_loss - loss <= min(mode_thresh)) {
+      ranks[] <- 0L
+      factors <- lapply(dims, function(dm) matrix(0, dm, 0L))
+      core <- array(0, dim = ranks)
+      fit_c <- array(0, dim = dims)
+      loss <- null_loss
+      pen <- 0
+    } else {
+      core <- sol$core
+      factors <- sol$factors
+      fit_c <- sol$fit
+    }
+  }
+
+  list(
+    model = "tucker",
+    k = ranks,
+    ranks = ranks,
+    unfolding_ranks = unfolding_ranks,
+    core = core,
+    factors = factors,
+    d = numeric(0),
+    a = 0,
+    main_effects = list(),
+    center_info = list(Y = Y0, shifts = list(), modes = integer(0)),
+    loss = loss,
+    penalty = pen,
+    gic = loss + pen,
+    dispersion = phi,
+    dispersion_method = disp_method,
+    mode_sv = mode_sv,
+    mode_thresholds = mode_thresh,
+    solver = "EM-HOOI",
+    dims = dims,
+    has_na = TRUE,
+    missing_fraction = 1 - rho,
+    eta = if (materialize) fit_c else NULL,
+    mu = if (materialize) fit_c else NULL,
+    cap_reached = any(unfolding_ranks == max_r & max_r < dims)
+  )
+}
+
 # Automatic multilinear-rank Tucker / HOSVD / HOOI for Gaussian tensors.
 .tucker_fit <- function(Y, max_rank, dispersion, ic, alpha, center_modes,
                         materialize, tol, max_iter = 25L) {
+  if (anyNA(Y)) {
+    return(.tucker_fit_masked(Y, max_rank, dispersion, ic, alpha,
+                              materialize, tol, max_iter = max(max_iter, 45L)))
+  }
   dims <- dim(Y)
   M <- length(dims)
   N <- length(Y)

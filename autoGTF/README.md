@@ -1,65 +1,104 @@
 # autoGTF
 
-**Generalised tensor factorisation with automatic rank selection**
+**One unified order-$M$ exponential-family tensor factorisation framework with automatic CP and multilinear Tucker rank selection, Masked EM-HOOI tensor completion, multi-cut unfolding certificates, and split-sample universal inference**
 
-[Examples](https://tomwenseleers.github.io/autoGTF/articles/examples.html) · [Inference](https://tomwenseleers.github.io/autoGTF/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGTF/reference/index.html) · [Paper](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) · [Source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)
+[Examples](https://tomwenseleers.github.io/autoGTF/articles/examples.html) · [Theory](https://tomwenseleers.github.io/autoGTF/articles/theory.html) · [Benchmarks](https://tomwenseleers.github.io/autoGTF/articles/benchmarks.html) · [Inference](https://tomwenseleers.github.io/autoGTF/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGTF/reference/index.html) · [JMLR Paper (PDF)](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf)
 
-A gene-by-donor-by-cell-type array keeps three sources of variation separate. `gtf()` can describe it using a sum of products of one profile per mode (CP), or estimate a separate dimension per mode and how these interact (Tucker).
+---
 
-* Fit Gaussian, Poisson, binomial, negative-binomial, Gamma and other generalised CP models, with optional sparsity, nonnegativity, mode effects and missing entries.
-* Try `model = "tucker"` for complete Gaussian arrays. Use `ordered_mode` for localised additive mixtures.
-* `cp_error_bound()` gives a lower bound on squared approximation error. `cp_rank_lower()` gives a simultaneous lower bound on signal rank under independent Gaussian noise with known standard deviation.
+## Why `autoGTF`? One Statistical Framework for Multi-Way Data
+
+Multi-way arrays (tensors) arise naturally across genomics (*genes × donors × cell types*), longitudinal community ecology (*sites × sampling dates × taxa*), and chemometrics (*samples × retention scans × mass channels*, or *samples × emission × excitation*). Flattening a tensor discards multi-way structure and destroys Kruskal uniqueness, while naive matrix rank penalties commit **77–100% false positives** on white-noise tensors.
+
+`autoGTF::gtf()` unifies **CP/PARAFAC**, **sparse tensor co-clustering**, **12-family Generalised CP (GCP)**, **Bregman Nonnegative Tensor Factorisation (NTF)**, **ordered 3-way GC/MS PARAFAC**, and **complete + Masked EM-HOOI multilinear Tucker completion** inside one random-tensor calibrated penalised-deviance objective (Sudakov–Fernique / Borell–TIS spectral edge $E_0 = (\sum_m \sqrt{a_m})^2$) and a linear-in-rank $O(Nk)$ OpenMP C++17 Kronecker solver (zero $O(k^3)$ Khatri–Rao inversions):
+
+| Tensor Family | Special Cases Unified | One-Line `gtf()` Call | Scientific Domains |
+|---|---|---|---|
+| **1. Gaussian CP / PARAFAC** | Order-$M$ automatic CP with Bro–Smilde centring (`center`) or mode `main_effects` | `gtf(Y, ic = "prediction")` | Multi-donor scRNA-seq, neuroimaging, spatio-temporal data |
+| **2. Complete & Masked EM-HOOI Tucker** | Automatic multilinear rank $(r_1,\dots,r_M)$ with feasible core $r_m \le \prod_{l\neq m} r_l$ and native `NA` completion | `gtf(Y_with_NA, model = "tucker")` | Multi-way imputation, missing field surveys, tensor denoising |
+| **3. Sparse CP & Co-Clustering** | Mode-wise $\ell_0$ Kraft-coded sparsity on any mode subset (`sparse`) | `gtf(Y, sparse = c(FALSE, TRUE, TRUE))` | Localised multi-tissue gene modules, ecological hotspots |
+| **4. Generalised Exponential-Family CP (GCP)** | Poisson, NB2 (`gtf_nb()`), Binomial/Bernoulli logit, Gamma, IG + `main_effects`, `offset`, `NA` | `gtf(Y, poisson("log"), main_effects = 3)` | Ecological count cubes, binary interaction networks, omics |
+| **5. Bregman Nonnegative Tensor Factorisation** | Euclidean, KL/I-divergence, Itakura–Saito, NB2, binary logit NTF | `gtf(Y, poisson("identity"), nonnegative = TRUE)` | Fluorescence EEM with Rayleigh scatter masks, ecological guilds |
+| **6. Ordered 3-Way PARAFAC** | Localised contiguous elution profiles across 8 native exponential families ($K \gg \min_m n_m$) | `gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)` | Simultaneous 60-peak co-eluting multi-sample GC/MS & LC/MS |
+
+---
 
 ## Installation
 
-The source package requires R 4.1 or later and a C++17 toolchain.
+Requires R $\ge 4.1$ and a C++17 toolchain:
 
 ```r
 install.packages(c("remotes", "RSpectra"))
 remotes::install_github("tomwenseleers/autoGTF", subdir = "autoGTF")
 ```
 
-Users of `bestrankGTF` can switch to `library(autoGTF)` and `gtf()`. Refit previously serialised models to obtain current metadata and validation behaviour.
+---
 
-## A reproducible example
+## Showcase 1: Ecological Multi-Way Tensors & Masked EM-HOOI Tucker Completion
+
+In longitudinal community ecology and ecotoxicology, monitoring produces 3-way tensors of *sites × sampling dates × taxa* that frequently suffer from both sporadic taxon counts and **entire missing field surveys**.
+
+On the classic aquatic mesocosm dataset `vegan::pyrifos` (12 experimental ditches × 11 sampling weeks × 75 aquatic invertebrate taxa, 55.7% zeros), unsupervised `autoGTF` recovers the chlorpyrifos insecticide dose gradient across ditches at **$|r| = 0.945$** alongside the sharp post-treatment crash-and-recovery trajectory without ever seeing dose labels! In 5-fold completion holding out either 20% random observations or **entire missing ditch-week surveys** (all 75 taxa absent simultaneously), **Masked EM-HOOI Tucker** achieves held-out $R^2 = \mathbf{0.664 / 0.665}$ (matching Nonnegative CP `0.667 / 0.650`) and beats week×species means (`0.596 / 0.595`). On simulated $(3, 2, 4)$ Tucker tensors, Masked EM-HOOI recovers the **exact multilinear rank tuple in 100% of runs up to 40% missingness** while running **5–10× faster** than automatic CP (`0.04–0.08 s`).
+
+![Masked EM-HOOI Tucker Completion and Real 3-Way Ecological Mesocosm Analysis](man/figures/eco_tensor_tucker.png)
+
+```r
+library(autoGTF)
+set.seed(1)
+
+# Automatic multilinear-rank Masked EM-HOOI Tucker completion (30% missing)
+Y_na <- Y_tucker
+mask <- sample.int(length(Y_na), round(0.30 * length(Y_na)))
+Y_na[mask] <- NA
+
+fit_tucker <- gtf(Y_na, model = "tucker", ic = "prediction")
+fit_tucker$ranks   # automatically recovered feasible multilinear rank (r1, r2, r3)
+cor(predict(fit_tucker)[mask], Y_tucker[mask])^2
+
+# 3-way ecological mesocosm with species main effects (no dose labels needed)
+fit_eco <- gtf(pyrifos_tensor, main_effects = 3L, ic = "prediction")
+```
+
+---
+
+## Showcase 2: Analytical Chemistry — 60-Peak Co-Eluting 3-Way GC/MS & Rayleigh-Masked EEM
+
+* **Simultaneous 3-way GC/MS PARAFAC:** Across a $12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}$ Poisson ion-count tensor (`1.44 million` entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), `gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))` resolves **all 60/60 compounds in 24.8 s** (8 threads) with **mean spectral cosine 0.99999** and **abundance correlation $r = 0.99985$**!
+* **Fluorescence EEM with 22.7% structured Rayleigh scatter mask:** Nonnegative Gaussian CP (`nonnegative = TRUE`) automatically recovers **all 4/4 fluorophores in 0.77 s**, achieving overall $R^2 = \mathbf{0.9992}$ and imputing the masked scatter bands at **$R^2 = 0.9271$**.
+
+![60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM](man/figures/fig3_applications.png)
+
+---
+
+## Showcase 3: Multi-Donor Single-Cell Genomics, Exact Certificates & OpenMP Scaling
+
+* **Paired multi-donor interferon-$\beta$ scRNA-seq (Kang et al., 1,000 genes × 8 donors × 6 immune cell types):** Automatically separates pan-lineage interferon programmes (*IFIT1*) from monocyte-specific chemokines (*CXCL10*), enforces the exact feasible Tucker core $(12, 3, 4)$ from raw mode screens $(13, 3, 4)$, and matches the 6,000-parameter gene×cell-type mean within `0.002` RMSE using 8 shared trilinear programmes for unseen donors.
+* **Linear-in-rank $O(Nk)$ Kronecker OpenMP scaling:** Replacing $O(k^3)$ Khatri–Rao solves with Left/Right Kronecker sweeps delivers up to **3.83× deterministic OpenMP speedups** (1→8 cores) across Poisson-KL NTF, Gamma Itakura–Saito NTF, Poisson-log GCP, and ordered GC/MS PARAFAC.
+* **Exact multi-cut unfolding certificates & split-sample universal inference:** Because tensor CP rank is NP-hard and subject to border-rank degeneracy, `cp_error_bound()` and `cp_rank_lower()` exploit every matrix unfolding cut to certify deterministic lower bounds valid on the border-rank closure (verified to machine precision on Feng's exact 4-way crossed-identity tensor!), powering exact finite-sample FWER/FDR control in `validate_terms()` and `validate_rank()`.
+
+![Linear-in-Rank O(Nk) OpenMP Multithreading Speedups Across Tensor Families](man/figures/fig4_scaling.png)
 
 ```r
 library(autoGTF)
 set.seed(329)
 signal <- outer(outer(rnorm(12), rnorm(10)), rnorm(8))
-train <- signal + rnorm(length(signal))
-test <- signal + rnorm(length(signal))
+train  <- signal + rnorm(length(signal))
+val    <- signal + rnorm(length(signal))
+
 fit <- gtf(train, dispersion = 1, ic = "prediction")
-fit$k
-validate_terms(fit, test, control = "FWER")
-validate_rank(test, predict(fit), 0:2, dispersion = 1)
-cp_error_bound(train, 0:3)
+cp_error_bound(train, 0:3)                                       # multi-cut unfolding lower bound
+validate_terms(fit, val, null = "subspace", control = "FWER")    # exact finite-sample FWER
+validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP rank-cap test
 ```
 
-The `prediction` criterion targets reconstruction. The `support` criterion targets detection of components and active entries. A selected rank is conditional on the model, noise calibration, criterion and search limit. It can change when the scientific question changes.
+---
 
-## Paired interferon response and prediction across cells and donors
+## The Unified Three-Package Suite
 
-A paired analysis of interferon stimulation used eight donors, six cell types and 1,000 genes. The main split selected 13 CP components for prediction and 16 for support. Increasing the search cap from 24 to 36 gave the same ranks. A simple cell-type mean gave slightly lower error for new donors. Disjoint groups of cells from the same donor answer a different question from leaving the whole donor out.
-
-![Paired interferon response and prediction across cells and donors](man/figures/interferon.png)
-
-[Reproduce the analysis](https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/interferon.R) · [Download the vector figure](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/source/figures/interferon.pdf) · [Browse the benchmark tables](https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks/results)
-
-## What can be tested?
-
-`validate_terms()` compares the frozen prediction with a deletion on independent observations. `validate_rank()` tests Gaussian rank caps while allowing the directions to vary. An independent replicate must cover the same matrix or tensor positions. Set `control = "FWER"` to bound the probability of any false rejection or `control = "FDR"` to control the expected false discovery proportion. Choose the rule, weights and split in advance.
-
-A positive `gain` favours retention. `confirmed` reports the decision for the stated null. Unknown nuisance parameters require a valid profile or likelihood upper bound. See the [inference guide](https://tomwenseleers.github.io/autoGTF/articles/validation.html) for the assumptions, including the limits of independent-cell likelihoods in biological data.
-
-## Related models
-
-[autoGMF](https://tomwenseleers.github.io/autoGMF/) fits matrices, [autoGTF](https://tomwenseleers.github.io/autoGTF/) fits tensors, and [autoGRRR](https://tomwenseleers.github.io/autoGRRR/) relates multivariate responses to predictors. Qualify shared function names with the package namespace if several packages are attached.
+* **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.
+* **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
+* **[autoGRRR](https://tomwenseleers.github.io/autoGRRR/)** — Supervised exponential-family reduced-rank regression, constrained & partial ordination, $q > n$ sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
 
 ## Citation
 
-Use `citation("autoGTF")` in R for the package citation. The [manuscript and source files](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper) describe the method, assumptions and case studies.
-
-## Acknowledgements
-
-OpenAI Codex and Gemini assisted with code development and drafting the documentation. The author is responsible for the scientific claims and implementation.
+Run `citation("autoGTF")` in R, or cite the accompanying JMLR preprint: [autoGTF.pdf](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)).

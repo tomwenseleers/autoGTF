@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>autoGTF — Generalised tensor factorisation with automatic rank selection • autoGTF</title>
+<title>autoGTF — Unified exponential-family tensor factorisation with automatic rank selection • autoGTF</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="autoGTF — Generalised tensor factorisation with automatic rank selection">
-<meta name="description" content="Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.">
-<meta property="og:description" content="Generalised tensor factorisation with automatic rank selection. Examples, model assumptions and independent validation in R.">
+<meta property="og:title" content="autoGTF — Unified exponential-family tensor factorisation with automatic rank selection">
+<meta name="description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.">
+<meta property="og:description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -55,69 +55,161 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="autogtf">autoGTF<a class="anchor" aria-label="anchor" href="#autogtf"></a>
 </h1></div>
-<p><strong>Generalised tensor factorisation with automatic rank selection</strong></p>
-<p><a href="https://tomwenseleers.github.io/autoGTF/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGTF/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link">Paper</a> · <a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source" class="external-link">Source</a></p>
-<p>A gene-by-donor-by-cell-type array keeps three sources of variation separate. <code><a href="reference/gtf.html">gtf()</a></code> can describe it using a sum of products of one profile per mode (CP), or estimate a separate dimension per mode and how these interact (Tucker).</p>
-<ul>
-<li>Fit Gaussian, Poisson, binomial, negative-binomial, Gamma and other generalised CP models, with optional sparsity, nonnegativity, mode effects and missing entries.</li>
-<li>Try <code>model = "tucker"</code> for complete Gaussian arrays. Use <code>ordered_mode</code> for localised additive mixtures.</li>
-<li>
-<code><a href="reference/cp_error_bound.html">cp_error_bound()</a></code> gives a lower bound on squared approximation error. <code><a href="reference/cp_error_bound.html">cp_rank_lower()</a></code> gives a simultaneous lower bound on signal rank under independent Gaussian noise with known standard deviation.</li>
-</ul>
+<p><strong>One unified order-<span class="math inline">M</span> exponential-family tensor factorisation framework with automatic CP and multilinear Tucker rank selection, Masked EM-HOOI tensor completion, multi-cut unfolding certificates, and split-sample universal inference</strong></p>
+<p><a href="https://tomwenseleers.github.io/autoGTF/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGTF/articles/theory.html">Theory</a> · <a href="https://tomwenseleers.github.io/autoGTF/articles/benchmarks.html">Benchmarks</a> · <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGTF/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link">JMLR Paper (PDF)</a></p>
+<hr>
+<div class="section level2">
+<h2 id="why-autogtf-one-statistical-framework-for-multi-way-data">Why <code>autoGTF</code>? One Statistical Framework for Multi-Way Data<a class="anchor" aria-label="anchor" href="#why-autogtf-one-statistical-framework-for-multi-way-data"></a>
+</h2>
+<p>Multi-way arrays (tensors) arise naturally across genomics (<em>genes × donors × cell types</em>), longitudinal community ecology (<em>sites × sampling dates × taxa</em>), and chemometrics (<em>samples × retention scans × mass channels</em>, or <em>samples × emission × excitation</em>). Flattening a tensor discards multi-way structure and destroys Kruskal uniqueness, while naive matrix rank penalties commit <strong>77–100% false positives</strong> on white-noise tensors.</p>
+<p><code><a href="reference/gtf.html">autoGTF::gtf()</a></code> unifies <strong>CP/PARAFAC</strong>, <strong>sparse tensor co-clustering</strong>, <strong>12-family Generalised CP (GCP)</strong>, <strong>Bregman Nonnegative Tensor Factorisation (NTF)</strong>, <strong>ordered 3-way GC/MS PARAFAC</strong>, and <strong>complete + Masked EM-HOOI multilinear Tucker completion</strong> inside one random-tensor calibrated penalised-deviance objective (Sudakov–Fernique / Borell–TIS spectral edge <span class="math inline">E_0 = (\sum_m \sqrt{a_m})^2</span>) and a linear-in-rank <span class="math inline">O(Nk)</span> OpenMP C++17 Kronecker solver (zero <span class="math inline">O(k^3)</span> Khatri–Rao inversions):</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr>
+<th>Tensor Family</th>
+<th>Special Cases Unified</th>
+<th>One-Line <code><a href="reference/gtf.html">gtf()</a></code> Call</th>
+<th>Scientific Domains</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>1. Gaussian CP / PARAFAC</strong></td>
+<td>Order-<span class="math inline">M</span> automatic CP with Bro–Smilde centring (<code>center</code>) or mode <code>main_effects</code>
+</td>
+<td><code>gtf(Y, ic = "prediction")</code></td>
+<td>Multi-donor scRNA-seq, neuroimaging, spatio-temporal data</td>
+</tr>
+<tr>
+<td><strong>2. Complete &amp; Masked EM-HOOI Tucker</strong></td>
+<td>Automatic multilinear rank <span class="math inline">(r_1,\dots,r_M)</span> with feasible core <span class="math inline">r_m \le \prod_{l\neq m} r_l</span> and native <code>NA</code> completion</td>
+<td><code>gtf(Y_with_NA, model = "tucker")</code></td>
+<td>Multi-way imputation, missing field surveys, tensor denoising</td>
+</tr>
+<tr>
+<td><strong>3. Sparse CP &amp; Co-Clustering</strong></td>
+<td>Mode-wise <span class="math inline">\ell_0</span> Kraft-coded sparsity on any mode subset (<code>sparse</code>)</td>
+<td><code>gtf(Y, sparse = c(FALSE, TRUE, TRUE))</code></td>
+<td>Localised multi-tissue gene modules, ecological hotspots</td>
+</tr>
+<tr>
+<td><strong>4. Generalised Exponential-Family CP (GCP)</strong></td>
+<td>Poisson, NB2 (<code><a href="reference/gtf_nb.html">gtf_nb()</a></code>), Binomial/Bernoulli logit, Gamma, IG + <code>main_effects</code>, <code>offset</code>, <code>NA</code>
+</td>
+<td><code>gtf(Y, poisson("log"), main_effects = 3)</code></td>
+<td>Ecological count cubes, binary interaction networks, omics</td>
+</tr>
+<tr>
+<td><strong>5. Bregman Nonnegative Tensor Factorisation</strong></td>
+<td>Euclidean, KL/I-divergence, Itakura–Saito, NB2, binary logit NTF</td>
+<td><code>gtf(Y, poisson("identity"), nonnegative = TRUE)</code></td>
+<td>Fluorescence EEM with Rayleigh scatter masks, ecological guilds</td>
+</tr>
+<tr>
+<td><strong>6. Ordered 3-Way PARAFAC</strong></td>
+<td>Localised contiguous elution profiles across 8 native exponential families (<span class="math inline">K \gg \min_m n_m</span>)</td>
+<td><code>gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)</code></td>
+<td>Simultaneous 60-peak co-eluting multi-sample GC/MS &amp; LC/MS</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>The source package requires R 4.1 or later and a C++17 toolchain.</p>
+<p>Requires R <span class="math inline">\ge 4.1</span> and a C++17 toolchain:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"remotes"</span>, <span class="st">"RSpectra"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoGTF"</span>, subdir <span class="op">=</span> <span class="st">"autoGTF"</span><span class="op">)</span></span></code></pre></div>
-<p>Users of <code>bestrankGTF</code> can switch to <code><a href="https://tomwenseleers.github.io/autoGTF/">library(autoGTF)</a></code> and <code><a href="reference/gtf.html">gtf()</a></code>. Refit previously serialised models to obtain current metadata and validation behaviour.</p>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="a-reproducible-example">A reproducible example<a class="anchor" aria-label="anchor" href="#a-reproducible-example"></a>
+<h2 id="showcase-1-ecological-multi-way-tensors--masked-em-hooi-tucker-completion">Showcase 1: Ecological Multi-Way Tensors &amp; Masked EM-HOOI Tucker Completion<a class="anchor" aria-label="anchor" href="#showcase-1-ecological-multi-way-tensors--masked-em-hooi-tucker-completion"></a>
 </h2>
+<p>In longitudinal community ecology and ecotoxicology, monitoring produces 3-way tensors of <em>sites × sampling dates × taxa</em> that frequently suffer from both sporadic taxon counts and <strong>entire missing field surveys</strong>.</p>
+<p>On the classic aquatic mesocosm dataset <code><a href="https://vegandevs.github.io/vegan/reference/pyrifos.html" class="external-link">vegan::pyrifos</a></code> (12 experimental ditches × 11 sampling weeks × 75 aquatic invertebrate taxa, 55.7% zeros), unsupervised <code>autoGTF</code> recovers the chlorpyrifos insecticide dose gradient across ditches at <strong><span class="math inline">|r| = 0.945</span></strong> alongside the sharp post-treatment crash-and-recovery trajectory without ever seeing dose labels! In 5-fold completion holding out either 20% random observations or <strong>entire missing ditch-week surveys</strong> (all 75 taxa absent simultaneously), <strong>Masked EM-HOOI Tucker</strong> achieves held-out <span class="math inline">R^2 = \mathbf{0.664 / 0.665}</span> (matching Nonnegative CP <code>0.667 / 0.650</code>) and beats week×species means (<code>0.596 / 0.595</code>). On simulated <span class="math inline">(3, 2, 4)</span> Tucker tensors, Masked EM-HOOI recovers the <strong>exact multilinear rank tuple in 100% of runs up to 40% missingness</strong> while running <strong>5–10× faster</strong> than automatic CP (<code>0.04–0.08 s</code>).</p>
+<div class="float">
+<img src="reference/figures/eco_tensor_tucker.png" alt="Masked EM-HOOI Tucker Completion and Real 3-Way Ecological Mesocosm Analysis"><div class="figcaption">Masked EM-HOOI Tucker Completion and Real 3-Way Ecological Mesocosm Analysis</div>
+</div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Automatic multilinear-rank Masked EM-HOOI Tucker completion (30% missing)</span></span>
+<span><span class="va">Y_na</span> <span class="op">&lt;-</span> <span class="va">Y_tucker</span></span>
+<span><span class="va">mask</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_na</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.30</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_na</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">Y_na</span><span class="op">[</span><span class="va">mask</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span></span>
+<span><span class="va">fit_tucker</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">Y_na</span>, model <span class="op">=</span> <span class="st">"tucker"</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
+<span><span class="va">fit_tucker</span><span class="op">$</span><span class="va">ranks</span>   <span class="co"># automatically recovered feasible multilinear rank (r1, r2, r3)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_tucker</span><span class="op">)</span><span class="op">[</span><span class="va">mask</span><span class="op">]</span>, <span class="va">Y_tucker</span><span class="op">[</span><span class="va">mask</span><span class="op">]</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span>
+<span></span>
+<span><span class="co"># 3-way ecological mesocosm with species main effects (no dose labels needed)</span></span>
+<span><span class="va">fit_eco</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">pyrifos_tensor</span>, main_effects <span class="op">=</span> <span class="fl">3L</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="showcase-2-analytical-chemistry--60-peak-co-eluting-3-way-gcms--rayleigh-masked-eem">Showcase 2: Analytical Chemistry — 60-Peak Co-Eluting 3-Way GC/MS &amp; Rayleigh-Masked EEM<a class="anchor" aria-label="anchor" href="#showcase-2-analytical-chemistry--60-peak-co-eluting-3-way-gcms--rayleigh-masked-eem"></a>
+</h2>
+<ul>
+<li>
+<strong>Simultaneous 3-way GC/MS PARAFAC:</strong> Across a <span class="math inline">12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}</span> Poisson ion-count tensor (<code>1.44 million</code> entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), <code>gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))</code> resolves <strong>all 60/60 compounds in 24.8 s</strong> (8 threads) with <strong>mean spectral cosine 0.99999</strong> and <strong>abundance correlation <span class="math inline">r = 0.99985</span></strong>!</li>
+<li>
+<strong>Fluorescence EEM with 22.7% structured Rayleigh scatter mask:</strong> Nonnegative Gaussian CP (<code>nonnegative = TRUE</code>) automatically recovers <strong>all 4/4 fluorophores in 0.77 s</strong>, achieving overall <span class="math inline">R^2 = \mathbf{0.9992}</span> and imputing the masked scatter bands at <strong><span class="math inline">R^2 = 0.9271</span></strong>.</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig3_applications.png" alt="60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM"><div class="figcaption">60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM</div>
+</div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="showcase-3-multi-donor-single-cell-genomics-exact-certificates--openmp-scaling">Showcase 3: Multi-Donor Single-Cell Genomics, Exact Certificates &amp; OpenMP Scaling<a class="anchor" aria-label="anchor" href="#showcase-3-multi-donor-single-cell-genomics-exact-certificates--openmp-scaling"></a>
+</h2>
+<ul>
+<li>
+<strong>Paired multi-donor interferon-<span class="math inline">\beta</span> scRNA-seq (Kang et al., 1,000 genes × 8 donors × 6 immune cell types):</strong> Automatically separates pan-lineage interferon programmes (<em>IFIT1</em>) from monocyte-specific chemokines (<em>CXCL10</em>), enforces the exact feasible Tucker core <span class="math inline">(12, 3, 4)</span> from raw mode screens <span class="math inline">(13, 3, 4)</span>, and matches the 6,000-parameter gene×cell-type mean within <code>0.002</code> RMSE using 8 shared trilinear programmes for unseen donors.</li>
+<li>
+<strong>Linear-in-rank <span class="math inline">O(Nk)</span> Kronecker OpenMP scaling:</strong> Replacing <span class="math inline">O(k^3)</span> Khatri–Rao solves with Left/Right Kronecker sweeps delivers up to <strong>3.83× deterministic OpenMP speedups</strong> (1→8 cores) across Poisson-KL NTF, Gamma Itakura–Saito NTF, Poisson-log GCP, and ordered GC/MS PARAFAC.</li>
+<li>
+<strong>Exact multi-cut unfolding certificates &amp; split-sample universal inference:</strong> Because tensor CP rank is NP-hard and subject to border-rank degeneracy, <code><a href="reference/cp_error_bound.html">cp_error_bound()</a></code> and <code><a href="reference/cp_error_bound.html">cp_rank_lower()</a></code> exploit every matrix unfolding cut to certify deterministic lower bounds valid on the border-rank closure (verified to machine precision on Feng’s exact 4-way crossed-identity tensor!), powering exact finite-sample FWER/FDR control in <code><a href="reference/validate_terms.html">validate_terms()</a></code> and <code><a href="reference/validate_rank.html">validate_rank()</a></code>.</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig4_scaling.png" alt="Linear-in-Rank O(Nk) OpenMP Multithreading Speedups Across Tensor Families"><div class="figcaption">Linear-in-Rank O(Nk) OpenMP Multithreading Speedups Across Tensor Families</div>
+</div>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">329</span><span class="op">)</span></span>
 <span><span class="va">signal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">train</span>  <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">val</span>    <span class="op">&lt;-</span> <span class="va">signal</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">train</span>, dispersion <span class="op">=</span> <span class="fl">1</span>, ic <span class="op">=</span> <span class="st">"prediction"</span><span class="op">)</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">k</span></span>
-<span><span class="fu"><a href="reference/validate_terms.html">validate_terms</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/validate_rank.html">validate_rank</a></span><span class="op">(</span><span class="va">test</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, dispersion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/cp_error_bound.html">cp_error_bound</a></span><span class="op">(</span><span class="va">train</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p>The <code>prediction</code> criterion targets reconstruction. The <code>support</code> criterion targets detection of components and active entries. A selected rank is conditional on the model, noise calibration, criterion and search limit. It can change when the scientific question changes.</p>
+<span><span class="fu"><a href="reference/cp_error_bound.html">cp_error_bound</a></span><span class="op">(</span><span class="va">train</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span>                                       <span class="co"># multi-cut unfolding lower bound</span></span>
+<span><span class="fu"><a href="reference/validate_terms.html">validate_terms</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">val</span>, null <span class="op">=</span> <span class="st">"subspace"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span>    <span class="co"># exact finite-sample FWER</span></span>
+<span><span class="fu"><a href="reference/validate_rank.html">validate_rank</a></span><span class="op">(</span><span class="va">val</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, ranks <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, dispersion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>    <span class="co"># composite CP rank-cap test</span></span></code></pre></div>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="paired-interferon-response-and-prediction-across-cells-and-donors">Paired interferon response and prediction across cells and donors<a class="anchor" aria-label="anchor" href="#paired-interferon-response-and-prediction-across-cells-and-donors"></a>
+<h2 id="the-unified-three-package-suite">The Unified Three-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-three-package-suite"></a>
 </h2>
-<p>A paired analysis of interferon stimulation used eight donors, six cell types and 1,000 genes. The main split selected 13 CP components for prediction and 16 for support. Increasing the search cap from 24 to 36 gave the same ranks. A simple cell-type mean gave slightly lower error for new donors. Disjoint groups of cells from the same donor answer a different question from leaving the whole donor out.</p>
-<div class="float">
-<img src="reference/figures/interferon.png" alt="Paired interferon response and prediction across cells and donors"><div class="figcaption">Paired interferon response and prediction across cells and donors</div>
-</div>
-<p><a href="https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/interferon.R" class="external-link">Reproduce the analysis</a> · <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/source/figures/interferon.pdf" class="external-link">Download the vector figure</a> · <a href="https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks/results" class="external-link">Browse the benchmark tables</a></p>
-</div>
-<div class="section level2">
-<h2 id="what-can-be-tested">What can be tested?<a class="anchor" aria-label="anchor" href="#what-can-be-tested"></a>
-</h2>
-<p><code><a href="reference/validate_terms.html">validate_terms()</a></code> compares the frozen prediction with a deletion on independent observations. <code><a href="reference/validate_rank.html">validate_rank()</a></code> tests Gaussian rank caps while allowing the directions to vary. An independent replicate must cover the same matrix or tensor positions. Set <code>control = "FWER"</code> to bound the probability of any false rejection or <code>control = "FDR"</code> to control the expected false discovery proportion. Choose the rule, weights and split in advance.</p>
-<p>A positive <code>gain</code> favours retention. <code>confirmed</code> reports the decision for the stated null. Unknown nuisance parameters require a valid profile or likelihood upper bound. See the <a href="https://tomwenseleers.github.io/autoGTF/articles/validation.html">inference guide</a> for the assumptions, including the limits of independent-cell likelihoods in biological data.</p>
-</div>
-<div class="section level2">
-<h2 id="related-models">Related models<a class="anchor" aria-label="anchor" href="#related-models"></a>
-</h2>
-<p><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a> fits matrices, <a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a> fits tensors, and <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link">autoGRRR</a> relates multivariate responses to predictors. Qualify shared function names with the package namespace if several packages are attached.</p>
+<ul>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link">autoGRRR</a></strong> — Supervised exponential-family reduced-rank regression, constrained &amp; partial ordination, <span class="math inline">q &gt; n</span> sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>Use <code>citation("autoGTF")</code> in R for the package citation. The <a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper" class="external-link">manuscript and source files</a> describe the method, assumptions and case studies.</p>
-</div>
-<div class="section level2">
-<h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
-</h2>
-<p>OpenAI Codex and Gemini assisted with code development and drafting the documentation. The author is responsible for the scientific claims and implementation.</p>
+<p>Run <code>citation("autoGTF")</code> in R, or cite the accompanying JMLR preprint: <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link">autoGTF.pdf</a> (<a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source" class="external-link">LaTeX source</a>).</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

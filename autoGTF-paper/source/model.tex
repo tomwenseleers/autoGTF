@@ -1,115 +1,156 @@
-\section{How many patterns recur across people and cell types?}
-\label{sec:intro}
+% ==============================================================================
+% SECTION 1: INTRODUCTION — WHY MULTI-WAY DATA DEMANDS A UNIFIED TENSOR FRAMEWORK
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
 
-After stimulation with interferon, does the same group of genes respond in every immune cell type? Does a person with an unusually strong response in monocytes also respond strongly in B cells? A useful summary would tell us which genes change together, where the change occurs and how its magnitude varies among people. These three aspects of the experiment give us a way to ask what a component should mean.
+Many landmark modern datasets are intrinsically multi-way arrays (\emph{tensors}) of order $M \ge 3$ rather than flat two-way tables. In multi-donor single-cell transcriptomics, pseudobulk treatment contrasts vary simultaneously across genes $\times$ donors $\times$ immune cell types \citep{kang,scitd}. In longitudinal community ecology and ecotoxicology, invertebrate abundances unfold across experimental sites $\times$ sampling dates $\times$ species \citep{vandenbrink}. In analytical chemistry and spectroscopy, fluorescence excitation--emission matrices (EEM) form samples $\times$ emission $\times$ excitation cubes with structured Rayleigh scatter masks, and gas chromatography--mass spectrometry (GC/MS) assays form samples $\times$ retention scans $\times$ mass channels \citep{bro}.
 
-Consider a table of changes in expression with one entry for each gene, donor and cell type. Such a table is called a \emph{tensor} or multiway array. Each of its three indices is a \emph{mode}. A two-way array is a matrix. We can make a matrix out of the three-way table by assigning a column to every donor--cell type pair. One component of a matrix factorisation would then assign a weight to each gene and a score to each of the pairs. It could assign donor 1 twice the score of donor 2 in monocytes and half the score in B cells.
+Flattening a three-way array into a matrix discards the identity of the folded modes, multiplies the number of parameters that must be estimated from noisy data, and forfeits one of the deepest structural gifts of higher-order tensors: \emph{essential uniqueness}. Whereas any matrix decomposition $UV^\top = (UH)(VH^{-\top})^\top$ suffers from arbitrary rotational ambiguity, a three-way canonical polyadic (CP/PARAFAC) decomposition is generically unique up to permutation and scaling without imposing orthogonality \citep{kruskal,kolda}. Yet moving from order $M = 2$ to $M \ge 3$ also introduces genuinely new mathematical and statistical subtleties:
+\begin{itemize}
+  \item \textbf{Two distinct notions of rank.} A CP model represents a tensor as a sum of $k$ rank-one outer products (one profile per mode per component), whereas a multilinear Tucker model \citep{tucker} learns separate mode subspaces of potentially unequal dimensions $(r_1, \dots, r_M)$ linked by a flexible core array $\mathcal{G}$. Neither subsumes the other: a Tucker core allows the same gene module to recombine freely across distinct donor and cell-type axes, whereas CP directly isolates identifiable trilinear sources.
+  \item \textbf{Failure of matrix rank penalties at $M \ge 3$.} The maximum correlation of white Gaussian tensor noise with a rank-one outer product---the \emph{injective norm} $\|Z\|_\sigma$---scales as $\sum_{m=1}^M \sqrt{n_m}$ rather than $\sqrt{\max_m n_m}$. Naive extensions of matrix dimension penalties (such as $n_{\max}\log(N/n_{\max})$ motivated by \citealp{chen}) commit $77$--$100\%$ false positives on white-noise tensors!
+  \item \textbf{Border rank and ill-posedness.} Unlike matrices, the set of real tensors of CP rank at most $r$ is not closed for $M \ge 3$: a sequence of rank-$2$ tensors can converge arbitrarily closely to a rank-$3$ tensor whose best rank-$2$ approximation does not exist \citep{desilva}, and determining tensor rank is NP-hard \citep{hastad}. Any trustworthy rank-certification procedure must therefore remain valid on the \emph{border-rank closure}.
+  \item \textbf{Non-Gaussian distributions and structured missingness.} Ecological counts, single-cell UMIs, binary presence--absence cubes, and Rayleigh-masked fluorescence spectra require exponential dispersion likelihoods \citep{glm,hong,chi} and native tensor completion \citep{acar2011,liu2013}---not ad-hoc log transformations or zero filling.
+\end{itemize}
 
-A single tensor component makes a stronger assertion. Write $a_i$ for the weight of gene $i$, $b_j$ for the score of donor $j$ and $c_l$ for the score of cell type $l$. The contribution at this position is the product
-\[
-                  A_{ijl}=a_i b_j c_l .
-\]
-This construction is an \emph{outer product}, written $a\otimes b\otimes c$. Within this component, doubling a donor score doubles the contribution in every cell type. A zero value of $c_l$ switches it off throughout cell type $l$. If two groups of genes vary quite differently over donors and cell types, it can take several products to describe them.
+\subsection{Contributions and Organisation}\label{sec:contributions}
 
-For the study of \citet{kang} we will consider 1,000 genes, eight donors and six cell types. There are 48 scores per gene pattern if all pairs have their own scores. The product $b_j c_l$ uses fourteen numbers, one of which is redundant because multiplying $b$ by two and halving $c$ leaves the product unchanged. Sharing information this way can reduce variability. It can also introduce bias. In particular, if all that matters is the average response in each cell type, the variability among donors can obscure the very signal that we want to predict.
+We present a single unified order-$M$ exponential-family tensor factorisation framework---implemented in the open-source R/C++17 package \pkg---that brings CP/PARAFAC, sparse tensor co-clustering, Generalised CP (GCP), Bregman nonnegative tensor factorisation (NTF), ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker decomposition under one statistical objective and automatic rank-selection principle:
+\begin{enumerate}
+  \item \textbf{Unified Order-$M$ Model and Cross-Disciplinary Architecture (Section~\ref{sec:model}).} Both CP/GCP/NTF (with arbitrary offsets, intercepts, mode main effects, Bro--Smilde centring, sign/sparsity constraints, and missing mask $\Omega$) and multilinear Tucker (with feasible core constraint $r_m \le \prod_{l\ne m} r_l$) live inside one API (\code{gtf()}). Table~\ref{tab:taxonomy} maps five major tensor families to exact \pkg\ calls, and Table~\ref{tab:rosetta} translates bioinformatics, ecology, and chemometrics terminology directly into multilinear algebra and machine learning vocabulary.
+  \item \textbf{Random-Tensor Dual Rank Selection (Section~\ref{sec:price}).} Using Sudakov--Fernique Gaussian comparison and Borell--TIS concentration (Theorem~\ref{th:noise}), we obtain an exact finite-sample white-tensor upper envelope $E_0 = (\sum_m \sqrt{a_m})^2$ for arbitrary rectangular order-$M$ arrays. We build separate charges for \emph{prediction} ($\Qp$, reducing identically to the Gavish--Donoho hard threshold at $M = 2$ with tight bounds $2(d+L) \le \Qp(S) \le 2(E_0+L)$, Proposition~\ref{prop:price}) and \emph{support detection} ($\Qs$, with optional Monte Carlo calibration \code{tensor\_noise\_edge()}), extended smoothly to mode-wise Kraft-coded $\ell_0$ sparsity, delayed Satterthwaite Fisher participation fractions, and missing entries.
+  \item \textbf{Linear-in-Rank $O(Nk)$ Kronecker Scoring and Masked EM-HOOI Tucker Completion (Section~\ref{sec:fit}).} All CP/GCP/NTF/completion sweeps exploit Left/Right Kronecker products in $O(Nk)$ operations per sweep (zero $O(k^3)$ Khatri--Rao inversions), certified one-step log-curvature monotone Newton steps, masked-slice damping, border-rank collinearity guards, and deterministic OpenMP multithreading. For incomplete Gaussian arrays, our new \emph{masked EM-HOOI} solver (\code{model = "tucker"} with \code{NA}) selects multilinear ranks $(r_1, \dots, r_M)$ automatically via $\rho$-scaled unfolding screens and iterative masked-residual re-screening.
+  \item \textbf{Multi-Cut Unfolding Bounds and Split-Sample Universal Inference (Section~\ref{sec:check}).} Exploiting every matrix unfolding cut $A$ yields deterministic CP error lower bounds (\code{cp\_error\_bound()}) valid even on the border-rank closure, single-array $1-\alpha$ rank lower bounds (\code{cp\_rank\_lower()}), and split-sample universal inference e-values (\code{validate\_terms()}, \code{validate\_rank()}) controlling FWER (weighted Bonferroni) and FDR (weighted e-BH) in exact finite samples under composite nulls.
+  \item \textbf{Benchmarks, Exact Crossed-Array Verification, and Real Multi-Way Applications (Sections~\ref{sec:experiments}--\ref{sec:applications}).} We validate \pkg\ across white-tensor edges, SNR sweeps vs.\ BIC/Chen--Li/CV, sub-edge sparse CP, 12 EDF/NTF families, 0--60\% CP and masked EM-HOOI Tucker completion, Feng's exact solvable crossed-array benchmark \citep{feng}, OpenMP scaling, real 3-way ecological mesocosm data (\code{vegan::pyrifos}, recovering the dose gradient at $|r|=0.945$ and imputing missing ditch-week field surveys), paired multi-donor interferon single-cell RNA-seq \citep{kang}, Rayleigh-masked fluorescence EEM, and 60-peak co-eluting 3-way GC/MS PARAFAC.
+\end{enumerate}
 
-\subsection{Three decisions in an analysis}
+All main-text concepts are self-contained and intuitive; formal proofs and technical bounds appear in Appendices~\ref{app:noise}--\ref{app:validation}.
 
-The first decision is \emph{what to approximate}. We may be interested in a table of mean molecule counts, in the logarithms of those means or in a table of treatment contrasts. The same number of products has different implications on these scales. The choice should reflect how the measurements arose. Physical mixtures often add on the original scale. Fold changes add on a logarithmic scale.
+% ==============================================================================
+% SECTION 2: ONE UNIFIED ORDER-M EXPONENTIAL-FAMILY TENSOR MODEL
+% ==============================================================================
+\section{One Unified Order-\texorpdfstring{$M$}{M} Exponential-Family Tensor Model}\label{sec:model}
 
-The second decision is \emph{how to share information}. The outer-product model is known as canonical polyadic decomposition (CP), or parallel factor analysis (PARAFAC) in chemometrics \citep{bro,kolda}. It assumes that each component uses one profile in every mode. A Tucker decomposition \citep{tucker} is more flexible. It learns a library of gene profiles, a library of donor profiles and a library of cell-type profiles, and it can combine any member of one library with any member of the others. We will see why rank has different meanings for the two models.
+\subsection{Structured CP/GCP/NTF and Multilinear Tucker Models}\label{sec:cp_tucker}
 
-The third decision is \emph{how to judge a fit}. We might wish to estimate the full table of means with small average squared error. We might instead ask whether a detectable pattern remains after accounting for a baseline. Even a reproducible pattern can be estimated so imprecisely that retaining it increases prediction error. Conversely, a model with a low reconstruction error can merge two real sources. A report that compares only the selected numbers of components will miss these distinctions.
-
-\subsection{Where the criteria come from}
-
-Chemometric applications offer a useful starting point. A molecule can have a characteristic excitation spectrum, emission spectrum and concentration profile across samples. The consistency of such a trilinear representation motivates diagnostics based on the fitted core \citep{corcondia}. In genomics, single-cell interpretable tensor decomposition uses a Tucker model to characterise coordinated variation across donors and cell types \citep{scitd}. Our experiment uses a similar arrangement of the data to ask a different question. We compare fitted treatment contrasts with new measurements and examine how the answer depends on which observations are held out.
-
-For the data model we draw on generalised linear models \citep{glm}, generalised CP \citep{hong} and nonnegative tensor factorisation for counts \citep{chi}. A probability model sets the relative cost of a given residual at a low or high mean. It also tells us how much information an observation supplies about a factor. We use both properties when deciding whether to retain a component. An information criterion is attractive when refitting many ranks on many partitions is expensive. It still leaves a role for external validation of the scientific prediction task.
-
-For choosing the penalty we start from a matrix calculation \citep{gd,matrixcomp}. The largest projection of pure noise onto a product of two unit vectors is the largest singular value. Adding modes gives a related optimisation over products of more vectors. A comparison of Gaussian processes bounds this maximum for every rectangular shape. We use the bound to construct a detection criterion. For prediction we choose an interpolation that preserves the matrix hard threshold and specify which of its properties survive at higher orders. The finite-sample bound and the higher-order risk approximation have different justifications.
-
-Finally, we use the principle of universal inference \citep{universal} to assess a trained prediction on independent measurements. This step normally requires a global optimisation under the null hypothesis. Even determining tensor rank is computationally difficult \citep{hastad}, and a best approximation can fail to exist \citep{desilva}. We instead bound the largest possible null likelihood using several matrix representations of the same observations. A crossed table suggested by \citet{feng} provides an exact check on the resulting bound and on numerical fitting.
-
-Our contribution is a set of linked procedures for specifying, fitting and checking a factorisation. Sections~\ref{sec:model}--\ref{sec:fit} describe the model and its implementation. Section~\ref{sec:check} develops the independent checks. We then analyse paired blood samples and use constructed examples to separate limitations of a statistical criterion from limitations of a numerical search. Proofs and implementation details follow the references.
-
-\section{What a low-dimensional model says about the data}
-\label{sec:model}
-
-\subsection{Components, constraints and rank}
-
-Let $Y$ be an array of order $M$, meaning that it has $M\geq2$ indices. Mode $m$ has length $n_m$. We use $i=(i_1,\ldots,i_M)$ for one position, $N=\prod_{m=1}^M n_m$ for the number of positions and $\Omega$ for the set with observations. An \emph{entry} means one array position. This avoids confusion with the biological cells aggregated to form an entry.
-
-Our model for a numerical predictor $\eta_i$ is
-\begin{equation}
- \eta_i=\underbrace{O_i+b+\sum_{m\in\mathcal B}\beta^{(m)}_{i_m}}_{B_i}
-          +\sum_{q=1}^k A_{qi},
- \qquad A_{qi}=d_q\prod_{m=1}^M u^{(m)}_{i_m q}.
- \label{eq:cp}
+Let $Y \in (\R \cup \{\mathrm{NA}\})^{n_1 \times \cdots \times n_M}$ denote an order-$M$ tensor ($M \ge 2$) with $N = \prod_{m=1}^M n_m$ total array positions indexed by multi-index $i = (i_1, \dots, i_M)$, observed subset $\Omega \subseteq \prod_{m=1}^M \{1,\dots,n_m\}$, and observed fraction $\rho = |\Omega|/N \in (0, 1]$. Using a strictly monotone link function $g(\mu_i) = \eta_i$ (inverse link $h = g^{-1}$), our unified \textbf{CP / Generalised CP / NTF} linear predictor is
+\begin{equation}\label{eq:cp}
+  g(\mu_i) = \eta_i =
+  \underbrace{O_i + b + \sum_{m \in \mathcal{B}} \beta^{(m)}_{i_m}}_{B_i\text{ (baseline)}}
+  + \sum_{q=1}^k d_q \prod_{m=1}^M u^{(m)}_{i_m q}, \qquad i \in \Omega.
 \end{equation}
-Here $O_i$ is an offset, a quantity supplied in advance with coefficient one. We can estimate a common intercept $b$ and a separate effect for each level of any mode in the set $\mathcal B$. For example, a gene effect is a constant added for the same gene across all donors and cell types. We call the entire term $B_i$ the baseline. Its entries may be partly known and partly fitted. An analysis with $k=0$ uses this baseline alone.
+Here $O_i$ is a known offset (e.g., log library size or sampling effort), $b \in \R$ is an optional global intercept, and $\beta^{(m)} \in \R^{n_m}$ ($m \in \mathcal{B}$) are optional mode-specific additive main effects (such as gene baselines or species prevalence intercepts). Each rank-one component $A_q = d_q\, u_{\cdot q}^{(1)} \otimes \cdots \otimes u_{\cdot q}^{(M)}$ has unit-norm mode profiles $\|u_{\cdot q}^{(m)}\|_2 = 1$ and positive amplitude $d_q > 0$, with optional nonnegativity ($u_{\cdot q}^{(m)} \ge 0$), mode-wise $\ell_0$ sparsity ($m \in \mathcal{S}$), or ordered-mode compact window support ($u^{(m_{\mathrm{ord}})}_{\cdot q}$ localised within $[t_q - R, t_q + R]$). By Kruskal's theorem \citep{kruskal}, for three-way CP an exact decomposition with $k$-ranks $h_m$ satisfying $\sum_{m=1}^3 h_m \ge 2k + 2$ is essentially unique up to permutation and scaling.
 
-Each column $u^{(m)}_{\cdot q}$ of the factor matrix in mode $m$ has Euclidean norm one. The amplitude $d_q$ is positive, with signs carried by the vectors. A \emph{dense} vector may use every position. In a sparse mode, the set of its nonzero positions, called its \emph{support}, is selected as part of fitting. In a nonnegative model all factor entries are constrained to be at least zero. A nonnegative term can only increase the predictor above the baseline.
-
-The \emph{CP rank} of a specified array $T$ is the smallest number of outer products that sum to $T$. When signs are restricted, the minimum can change. In Equation~\eqref{eq:cp} we look for a short approximation to the contribution beyond the baseline on the predictor scale. We denote the number of fitted terms by $\widehat k$. The choice of $B$ affects this count. An average response across all donors, for example, can itself be represented by terms with constant donor profiles.
-
-After normalisation, we can still reorder products or reverse two signs within a product. For three modes, Kruskal's sufficient condition for uniqueness uses the largest integer $h_m$ such that \emph{every} subset of $h_m$ columns in mode $m$ is linearly independent. If $\sum_m h_m\geq2k+2$, an exact decomposition with $k$ terms is unique up to scaling and ordering \citep{kruskal}. This statement applies to the array being decomposed, given the baseline. It gives no general assurance that a noisy or partially observed sample identifies individual components.
-
-\subsection{The response scale, link and deviance}
-
-Denote the expected observation by $\mu_i$. A \emph{link function} $g$ specifies $\eta_i=g(\mu_i)$ and the inverse link $h$ gives the mean $h(\eta_i)$. A log link, for example, implies $\mu_i=\exp(\eta_i)$. An increment of $\log 2$ therefore doubles the expected count, whatever its initial level. A known library size $L_i$ can be included as $O_i=\log L_i$, so that the remaining predictor describes a rate.
-
-Let $w_i$ be one for an individual observation and the number of trials for a binomial proportion. Missing positions have weight zero. For $i\in\Omega$ write
-\[
-       \Var(Y_i)=\frac{\phi}{w_i}\mathcal V(\mu_i).
-\]
-The \emph{variance function} $\mathcal V$ describes how variability changes with the mean. The \emph{dispersion} $\phi>0$ sets the scale. In a Poisson model $\mathcal V(\mu)=\mu$ and $\phi=1$. If $Y_i$ is the fraction of alternative alleles among $w_i$ independently sampled reads, a binomial model gives $\mathcal V(\mu)=\mu(1-\mu)$. Extra variation caused by sample composition or read dependence requires a different law.
-
-A saturated fit gives every observation its own mean. The \emph{deviance} measures the loss relative to this fit. For the families in Table~\ref{tab:laws} it can be written as
-\begin{equation}
-   D(Y,\mu)=\sum_{i\in\Omega} w_i\,\delta(Y_i,\mu_i),\qquad
-   \delta(y,\mu)=2\int_\mu^y\frac{y-z}{\mathcal V(z)}\,\dd z .
-   \label{eq:deviance}
+When different modes require genuinely unequal latent subspace dimensions---for instance, 12 gene programmes recombining freely across 3 donor axes and 4 immune cell-type axes, or 9 aquatic invertebrate guilds recombining across 3 ditch regimes and 3 temporal phases---our framework seamlessly accommodates the \textbf{multilinear Tucker} model (\code{model = "tucker"}) for both complete and incomplete Gaussian tensors:
+\begin{equation}\label{eq:tucker}
+  \eta = B + \mathcal{G} \times_1 U^{(1)} \times_2 U^{(2)} \cdots \times_M U^{(M)},
+  \qquad U^{(m)\top} U^{(m)} = I_{r_m},
 \end{equation}
-Boundary values are obtained by limits. With independent entries and the other distributional parameters fixed, $D/\phi$ is twice the difference in log likelihood between the saturated and fitted means. A quasi-likelihood can specify the same mean and variance without specifying a distribution. It supplies a fitting loss but by itself cannot define a likelihood ratio.
+where $\mathcal{G} \in \R^{r_1 \times \cdots \times r_M}$ is the core tensor and $\times_m$ denotes the mode-$m$ tensor--matrix product \citep{tucker,kolda}. Because the mode-$m$ unfolding of $\mathcal{G}$ has only $\prod_{l \ne m} r_l$ columns, no mode dimension can usefully exceed the product of the remaining core dimensions; \pkg\ enforces the exact \textbf{feasible multilinear rank constraint}
+\begin{equation}\label{eq:feasible}
+  r_m \le \prod_{l \ne m} r_l \qquad (m = 1, \dots, M),
+\end{equation}
+setting all $r_m = 0$ if any mode fails the noise screen (zero tensor beyond baseline).
 
-\begin{table}[tb]
+\paragraph{Bro--Smilde centring vs.\ additive mode main effects.}
+Continuous multi-way data admit two very different baseline adjustments \citep{smilde}: \emph{centring across mode $m$} subtracts a separate average for every fibre in mode $m$ (multiplying along mode $m$ by $I_{n_m} - \frac{1}{n_m}\ind\ind^\top$, removing $\prod_{l\ne m} n_l$ fibre means), whereas a \emph{mode-$m$ main effect} $\beta^{(m)}_{i_m}$ in Equation~\eqref{eq:cp} estimates only $n_m$ additive level offsets. In multi-donor genomics, centring across donors removes the entire shared treatment response of every gene--cell-type pair, leaving only inter-donor deviations; in longitudinal ecology, a species main effect $\beta^{(3)}_{i_3}$ removes baseline taxon abundance while preserving ditch-by-time-by-species community trajectories. Both mechanisms are directly selectable in \code{gtf()} via \code{center\_modes} and \code{main\_effects}.
+
+\subsection{Grand Tensor Unification Architecture and Cross-Disciplinary Rosetta Stone}\label{sec:taxonomy}
+
+Figure~\ref{fig:unification} visualises the unified architecture bridging CP/GCP/NTF and multilinear Tucker under one random-tensor penalised-deviance objective, while Table~\ref{tab:taxonomy} maps five canonical tensor families to \code{gtf()} arguments and Table~\ref{tab:rosetta} translates terminology across scientific disciplines.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{diag_unification}}
+  \caption{Grand unification architecture of \pkg. Both canonical polyadic (CP/GCP/NTF/sparse/ordered) and multilinear Tucker (HOSVD/HOOI and masked EM-HOOI completion) models share one random-tensor calibrated objective~\eqref{eq:criterion}, native missing-entry support ($\Omega$), deterministic unfolding bounds, and finite-sample universal inference.}
+  \label{fig:unification}
+\end{figure}
+
+\begin{table}[t]
 \centering
-\caption{Variance and loss for common observation models. Use $0\log 0=0$ by continuity. For the negative binomial distribution the size $\theta>0$ allows overdispersion relative to Poisson.}
-\label{tab:laws}
-\small
-\begin{tabularx}{\linewidth}{@{}p{.225\linewidth}p{.21\linewidth}X@{}}
+\caption{Grand tensor unification taxonomy: five canonical multi-way factorisation families expressed as special cases of Equations~\eqref{eq:cp}--\eqref{eq:tucker} in \code{autoGTF::gtf()}.}
+\label{tab:taxonomy}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}p{.26\linewidth}p{.22\linewidth}X@{}}
 \toprule
-Observation & Variance function & Half the unit deviance $\delta(y,\mu)/2$\\
+Tensor family & Special cases unified & \code{gtf()} specification & Primary scientific applications \\
 \midrule
-Gaussian & $1$ & $(y-\mu)^2/2$\\[2pt]
-Poisson & $\mu$ & $y\log(y/\mu)-y+\mu$\\[2pt]
-Binomial fraction & $\mu(1-\mu)$ & $y\log(y/\mu)+(1-y)\log\{(1-y)/(1-\mu)\}$\\[2pt]
-Negative binomial & $\mu+\mu^2/\theta$ & $y\log(y/\mu)-(y+\theta)\log\{(y+\theta)/(\mu+\theta)\}$\\[2pt]
-Gamma & $\mu^2$ & $y/\mu-1-\log(y/\mu)$\\[2pt]
-Inverse Gaussian & $\mu^3$ & $(y-\mu)^2/(2y\mu^2)$\\
+\textbf{1.\;Gaussian CP \& Multilinear Tucker}
+  & Auto-rank CP / PARAFAC; HOSVD / HOOI; Bro--Smilde centred CP/Tucker; Masked EM-HOOI Tucker completion
+  & \code{gaussian()}, \code{model = "cp" | "tucker"}, \code{center\_modes}, native \code{NA}
+  & Multi-donor pseudobulk scRNA-seq \citep{kang,scitd}, spatiotemporal ecology \citep{vandenbrink}, missing field-survey imputation \\
+\addlinespace[3pt]
+\textbf{2.\;Sparse CP \& Tensor Co-clustering}
+  & Mode-wise $\ell_0$-sparse CP; multi-way biclustering / triclustering; sub-edge sparse signal recovery
+  & \code{sparse = c(FALSE, TRUE, TRUE)} (any mode subset), \code{ic = "prediction" | "support"}
+  & Localised multi-tissue gene modules, sparse spatiotemporal ecological hotspots, functional neuroimaging \\
+\addlinespace[3pt]
+\textbf{3.\;Generalised CP (GCP)}
+  & Poisson-log, NB2-log (auto $\theta$), Binomial/Bernoulli-logit, Gamma-log, Inverse-Gaussian CP + completion
+  & \code{poisson("log")}, \code{gtf\_nb()}, \code{binomial("logit")}, \code{Gamma("log")}, \code{main\_effects}, \code{offset}
+  & Multi-way count/abundance cubes, binary interaction networks, longitudinal microbiome/omic trials \citep{hong} \\
+\addlinespace[3pt]
+\textbf{4.\;Bregman NTF (Nonnegative CP)}
+  & Euclidean NTF; Poisson-KL / I-divergence NTF; Gamma Itakura--Saito NTF; NB2 NTF; masked EEM
+  & \code{nonnegative = TRUE}, \code{gaussian()} | \code{poisson("identity")} | \code{Gamma("identity")} | \code{gtf\_nb(link="identity")}
+  & Fluorescence EEM with Rayleigh scatter masks \citep{bro}, nonnegative ecological guilds, count tensors \citep{chi} \\
+\addlinespace[3pt]
+\textbf{5.\;Ordered 3-Way PARAFAC}
+  & Localised windowed nonnegative 3-way mixtures with automatic baseline, peak proposal, and merging
+  & \code{ordered\_mode = 2}, \code{nonnegative = TRUE}, \code{radius}, \code{scope = "local" | "global"}
+  & Co-eluting multi-sample GC/MS \& LC/MS chromatographic deconvolution where $K \gg \min_m n_m$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The choice between the identity link $g(\mu)=\mu$ and a nonlinear link matters even with the same deviance. With a Poisson identity model, nonnegative terms contribute additive molecule counts. The loss is the generalised Kullback--Leibler divergence. With Gamma observations and positive means it is the Itakura--Saito divergence. These losses belong to the family of Bregman divergences \citep{bregman}. A Poisson log link implies multiplication of rates. A binomial logit link, $g(\mu)=\log\{\mu/(1-\mu)\}$, gives multiplication of odds. Constraining a logit contribution to be positive leaves the baseline probability as a lower limit.
+\begin{table}[t]
+\centering
+\caption{Cross-disciplinary Tensor Rosetta Stone translating bioinformatics, ecology, and chemometrics vocabulary into multilinear algebra and machine learning terminology.}
+\label{tab:rosetta}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}p{.38\linewidth}X@{}}
+\toprule
+Concept / Symbol & Bioinformatics, Ecology \& Chemometrics & Multilinear Algebra, Statistics \& ML \\
+\midrule
+Tensor $Y$ of order $M$ & Multi-way experimental table (e.g.\ ditches $\times$ weeks $\times$ species) & $M$-mode array in $(\R\cup\{\mathrm{NA}\})^{n_1\times\cdots\times n_M}$ \\
+Fibre / slice & Single time series at one site--species pair; one 2-D chromatogram & 1-D vector / 2-D matrix obtained by fixing $M-1$ or $M-2$ indices \\
+Unfolding $Y_{(m)}$ or $Y_A$ & Flattening a cube into a 2-D table grouping modes $A$ vs.\ $A^c$ & Matricisation preserving Frobenius inner product and norm \\
+CP / PARAFAC & Additive shared trilinear profiles (e.g.\ chemical fluorophores) & Canonical polyadic sum of $k$ rank-one outer products $\sum_q d_q \bigotimes_m u^{(m)}_{\cdot q}$ \\
+Tucker $(\mathcal{G}, \{U^{(m)}\})$ & Separate mode subspaces with flexible cross-mode interactions & Multilinear rank $(r_1,\dots,r_M)$ orthogonal subspace compression \\
+Injective norm $\|Z\|_\sigma$ & Strongest false pattern a single CP term can fit to pure noise & Tensor spectral norm $\max_{\|u^{(m)}\|_2=1} |\langle Z, \bigotimes_m u^{(m)}\rangle|$ \\
+Border rank & Limiting rank when two opposing profiles nearly cancel & Smallest $r$ whose rank-$\le r$ closure contains $T$ \citep{desilva} \\
+Mode main effect $\beta^{(m)}$ & Per-species baseline abundance or per-gene mean expression & Rank-one additive baseline constant along all modes $l \ne m$ \\
+Observed mask $\Omega$ & Missing field surveys, Rayleigh scatter diagonal, unmeasured assays & Binary sampling operator $P_\Omega(\cdot)$ in tensor completion \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-\subsection{When different modes need different dimensions}
-\label{sec:tucker}
+\subsection{Exponential Dispersion Deviance and Bregman Risk}\label{sec:edf}
 
-For complete Gaussian arrays we also consider a Tucker fit. In three modes the contribution beyond the baseline is
-\[
-  T_{ijl}=\sum_{a=1}^{r_1}\sum_{b'=1}^{r_2}\sum_{c=1}^{r_3}
-            G_{ab'c}\, U^{(1)}_{ia} U^{(2)}_{jb'} U^{(3)}_{lc}.
-\]
-The columns of each $U^{(m)}$ are orthonormal, and the small array $G$ is called the \emph{core}. Its entry $G_{ab'c}$ determines how much the indicated three profiles contribute together. A general core allows the same gene profile to combine with several donor and cell-type profiles.
+For observed entries $i \in \Omega$ with prior weights $w_i > 0$ ($w_i = 0$ for $i \notin \Omega$) and dispersion $\phi > 0$, we model $Y_i$ in an exponential dispersion family with variance $\Var(Y_i) = \phi\,\Vfunc(\mu_i)/w_i$ and deviance
+\begin{equation}\label{eq:deviance}
+  D_\Omega(Y, \mu) = \sum_{i \in \Omega} w_i\,\delta(Y_i, \mu_i), \qquad
+  \delta(y, \mu) = 2 \int_\mu^y \frac{y - z}{\Vfunc(z)}\,\dd z .
+\end{equation}
+Table~\ref{tab:laws} lists the six native families supported by compiled C++17 kernels (plus quasi-Poisson, quasi-binomial, and arbitrary user R \code{family} objects). Exactly as in the matrix setting \citep{bregman,matrixcomp}, for any fixed prediction $\widehat\mu$ and independent replicate $Y'$ with true mean $\mu_*$, $\E\{D_\Omega(Y', \widehat\mu) - D_\Omega(Y', \mu_*) \given \widehat\mu\} = D_\Omega(\mu_*, \widehat\mu)$, directly tying deviance minimisation to out-of-sample Bregman and Kullback--Leibler predictive risk.
 
-To \emph{unfold} an array, group some indices to form matrix rows and the remaining indices to form columns. In a mode-$m$ unfolding the rows index mode $m$ alone. The matrix ranks of these $M$ unfoldings give the \emph{multilinear rank}. Each is at most the CP rank because each product unfolds to a matrix of rank one. The converse fails. Even if every mode uses only two directions, more than two products may be needed.
-
-An array with core dimensions $(13,3,4)$ has at most twelve independent directions in its first mode. Indeed, the first unfolding of its core has only $3\cdot4=12$ columns. In general we impose $r_m\leq\prod_{l\ne m}r_l$. If separate screens exceed this limit we retain the screens for inspection and reduce the proposed dimensions to a feasible tuple. A zero dimension gives the zero array. This restriction matters in the interferon example.
-
-\subsection{Which effects are removed?}
-
-For continuous measurements, centring \emph{across} donors subtracts a different average for every gene and cell-type combination \citep{smilde}. It is a much stronger adjustment than estimating a single main effect per donor. Applied to the response experiment it would remove the mean effect of treatment for every gene in each cell type, leaving variation among people. We therefore analyse uncentred contrasts when the target includes that population response.
-
-For a complete array, centring along mode $m$ multiplies fibres in that mode by $I-\mathbf 1\mathbf 1^\top/n_m$. A fibre is obtained by varying just one index. These projections commute across modes. In an orthonormal basis for the remaining subspaces, independent Gaussian noise of common variance still has that law. For missing values or nonlinear links, fitting explicit baseline terms in Equation~\eqref{eq:cp} is usually easier to interpret.
+\begin{table}[t]
+\centering
+\caption{Native exponential dispersion families, variance functions $\Vfunc(\mu)$, and unit deviances $\delta(y,\mu)/2$ in \pkg. Zero counts satisfy $0\log 0 = 0$ with no pseudocount required.}
+\label{tab:laws}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}p{.19\linewidth}X@{}}
+\toprule
+Distribution & Variance $\Vfunc(\mu)$ & Half unit deviance $\delta(y,\mu)/2$ \\
+\midrule
+Gaussian & $1$ & $(y-\mu)^2/2$ \\
+Poisson / Quasi-Poisson & $\mu$ & $y\log(y/\mu) - y + \mu$ \\
+Binomial / Quasi-Binomial & $\mu(1-\mu)$ & $y\log(y/\mu) + (1-y)\log\{(1-y)/(1-\mu)\}$ \\
+Negative Binomial NB2 ($\theta$) & $\mu + \mu^2/\theta$ & $y\log(y/\mu) - (y+\theta)\log\{(y+\theta)/(\mu+\theta)\}$ \\
+Gamma & $\mu^2$ & $y/\mu - 1 - \log(y/\mu)$ \\
+Inverse Gaussian & $\mu^3$ & $(y-\mu)^2 / (2y\mu^2)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -33,6 +33,14 @@ fit_cp
 # Multilinear Tucker / HOSVD / HOOI with automatic multilinear rank (r1, r2, r3)
 fit_tuck <- gtf(Y, model = "tucker", ic = "prediction")
 fit_tuck
+
+# Masked EM-HOOI automatic-rank Tucker completion with 25% missing entries
+Y_na <- Y
+t_mask <- sample.int(length(Y_na), round(0.25 * length(Y_na)))
+Y_na[t_mask] <- NA
+fit_tuck_na <- gtf(Y_na, model = "tucker", ic = "prediction")
+c(recovered_ranks = fit_tuck_na$ranks,
+  heldout_r2 = round(cor(predict(fit_tuck_na)[t_mask], S[t_mask])^2, 3))
 ```
 
 ## 2. Sparse CP & Tensor Biclustering

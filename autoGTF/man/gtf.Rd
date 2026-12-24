@@ -39,14 +39,16 @@ gtf(
 }
 \arguments{
 \item{y}{Numeric array of order \eqn{M \ge 2}. Missing entries (\code{NA})
-are supported natively on the CP/GCP/NTF path (treated as zero-weight cells).}
+are supported natively across CP/GCP/NTF/ordered paths (zero-weight cells)
+and on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
+completion.}
 
 \item{family}{A scalar R GLM family object or constructor, or
 \code{\link{gtf_nb}()}.}
 
 \item{model}{Either \code{"cp"} (Canonical Polyadic / PARAFAC, default) or
 \code{"tucker"} (multilinear HOSVD/HOOI for complete Gaussian identity
-tensors).}
+tensors and Masked EM-HOOI for incomplete Gaussian tensors with \code{NA}s).}
 
 \item{nonnegative}{Logical; constrain all factor matrices to be nonnegative.}
 
