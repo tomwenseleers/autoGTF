@@ -112,3 +112,7 @@ validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP 
 ## Citation
 
 Run `citation("autoGTF")` in R, or cite the accompanying JMLR preprint: [autoGTF.pdf](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)).
+
+## Acknowledgements
+
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
