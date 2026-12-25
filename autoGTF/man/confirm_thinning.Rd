@@ -38,3 +38,11 @@ binomial count thinning \eqn{Y_{\mathrm{tr}} \sim \mathrm{Binomial}(Y, \rho)}
 and validates discovered CP components on the strictly independent complement
 \eqn{Y_{\mathrm{val}} = Y - Y_{\mathrm{tr}}} via \code{\link{validate_terms}}.
 }
+\examples{
+set.seed(2)
+dims <- c(14L, 10L, 8L)
+M <- outer(outer(rnorm(dims[1]), rnorm(dims[2])), rnorm(dims[3]))
+Y <- array(rpois(prod(dims), exp(1.5 + 0.6 * M)), dims)
+res <- confirm_thinning(Y, train_frac = 0.5, max_rank = 2, control = "FWER", ncores = 1)
+res$confirmed_terms
+}

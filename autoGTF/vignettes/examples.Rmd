@@ -137,23 +137,53 @@ validate_rank(Y_val, predict(fit_cp), 0:3, dispersion = fit_cp$dispersion)
 
 ## Harmonised Multi-Way Families, Sparse COO Tensors, and Single-Tensor Count Thinning
 
-`autoGTF` harmonises multi-way modelling with the rest of the `auto`-suite via `gtf_zip()`, `gtf_zinb()` (scRNA-seq dropout), mode-wise `gtf_dm()` (overdispersed Dirichlet–Multinomial microbiomes without pseudocounts), outlier-robust `gtf_student_t()`, coordinate-list `sparse_tensor()` inputs, and single-tensor `confirm_thinning()`:
+`autoGTF` harmonises multi-way modelling with the full five-package `auto`-suite via `gtf_zip()`, `gtf_zinb()` (multi-donor scRNA-seq dropout), mode-wise `gtf_dm()` (overdispersed Dirichlet–Multinomial longitudinal microbiomes without pseudocounts), outlier-robust `gtf_student_t()`, coordinate-list `sparse_tensor()` inputs, and single-tensor `confirm_thinning()`:
 
 ```{r harmonised-tensor-demo}
 set.seed(2026)
 dims <- c(18L, 12L, 14L)
-M3 <- 2.0 * outer(outer(rnorm(dims[1]), rnorm(dims[2])), rnorm(dims[3]))
+a1 <- rnorm(dims[1]); a2 <- rnorm(dims[2]); a3 <- rnorm(dims[3])
+M3 <- outer(outer(a1, a2), a3)
 
-# (A) Outlier-robust Student-t 3-way tensor under 6% gross spikes
-Y_rob <- M3 + array(rnorm(prod(dims), sd = 0.4), dims)
+# (A) 3-Way ZINB scRNA-seq tensor (35% dropout + NA) & ZIP tensor
+T_zinb <- array(rnbinom(prod(dims), mu = exp(1.3 + 0.7 * M3), size = 4), dims)
+T_zinb[runif(prod(dims)) < 0.35] <- 0
+T_zinb[sample.int(prod(dims), 50)] <- NA
+fit_zinb <- gtf(T_zinb, family = gtf_zinb(), max_rank = 3L, ncores = 2L)
+c(zinb_k = fit_zinb$k, pi0 = round(fit_zinb$pi0, 2),
+  eta_r = round(cor(as.numeric(fit_zinb$eta), as.numeric(1.3 + 0.7 * M3)), 3))
+
+T_zip <- array(rpois(prod(dims), exp(1.2 + 0.6 * M3)), dims)
+T_zip[runif(prod(dims)) < 0.30] <- 0
+fit_zip <- gtf(T_zip, family = gtf_zip(), max_rank = 3L, ncores = 2L)
+c(zip_k = fit_zip$k, pi0 = round(fit_zip$pi0, 2))
+
+# (B) 3-Way Mode-3 Dirichlet-Multinomial microbiome tensor (zero pseudocounts)
+A3 <- exp(0.8 + 0.6 * M3)
+T_dm <- array(0, dims); P3 <- array(0, dims)
+for (i in seq_len(dims[1])) for (j in seq_len(dims[2])) {
+  P3[i, j, ] <- A3[i, j, ] / sum(A3[i, j, ])
+  g <- rgamma(dims[3], A3[i, j, ], 1)
+  T_dm[i, j, ] <- as.numeric(rmultinom(1, 400, g / sum(g)))
+}
+fit_dm <- gtf(T_dm, family = gtf_dm(mode = 3L), max_rank = 3L, ncores = 2L)
+c(dm_k = fit_dm$k, simplex_r = round(cor(as.numeric(fit_dm$mu), as.numeric(P3)), 3))
+
+# (C) Outlier-robust Student-t 3-way tensor under 6% gross spikes
+Y_rob <- 2.0 * M3 + array(rnorm(prod(dims), sd = 0.4), dims)
 sp3 <- sample.int(prod(dims), round(0.06 * prod(dims)))
 Y_rob[sp3] <- Y_rob[sp3] + sample(c(-1, 1), length(sp3), TRUE) * 25
 fit_rob <- gtf(Y_rob, family = gtf_student_t(df = 4), max_rank = 3L, ncores = 2L)
-c(robust_k = fit_rob$k, signal_r = round(cor(as.numeric(fit_rob$eta), as.numeric(M3)), 4))
+c(robust_k = fit_rob$k, signal_r = round(cor(as.numeric(fit_rob$eta), as.numeric(2.0 * M3)), 4))
 
-# (B) Coordinate-list sparse tensor completion (missing_as_na = TRUE)
+# (D) Coordinate-list sparse tensor completion (missing_as_na = TRUE)
 idx <- which(abs(M3) > 0.25, arr.ind = TRUE)
-st <- sparse_tensor(idx, M3[idx] + rnorm(nrow(idx), sd = 0.3), dims = dims, missing_as_na = TRUE)
+st <- sparse_tensor(idx, 2.0 * M3[idx] + rnorm(nrow(idx), sd = 0.3), dims = dims, missing_as_na = TRUE)
 fit_st <- gtf(st, family = gaussian(), max_rank = 3L, ncores = 2L)
-c(sparse_k = fit_st$k, signal_r = round(cor(as.numeric(fit_st$eta), as.numeric(M3)), 4))
+c(sparse_k = fit_st$k, signal_r = round(cor(as.numeric(fit_st$eta), as.numeric(2.0 * M3)), 4))
+
+# (E) Single-tensor Poisson count thinning confirmation (exact FWER, no replicate)
+T_cnt <- array(rpois(prod(dims), exp(1.5 + 0.65 * M3)), dims)
+ct <- confirm_thinning(T_cnt, train_frac = 0.5, max_rank = 3L, control = "FWER", ncores = 2L)
+ct$confirmed_terms
 ```

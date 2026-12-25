@@ -62,3 +62,36 @@ Harmonises \pkg{autoGTF} with the broader \pkg{auto}-suite by adding:
     for 2-way tensors).
 }
 }
+\examples{
+set.seed(1)
+dims <- c(14L, 10L, 8L)
+M <- outer(outer(rnorm(dims[1]), rnorm(dims[2])), rnorm(dims[3]))
+
+# 1. 3-way ZINB (multi-donor scRNA-seq dropout) & ZIP
+Y_zinb <- array(rnbinom(prod(dims), mu = exp(1.2 + 0.6 * M), size = 3), dims)
+Y_zinb[runif(prod(dims)) < 0.30] <- 0
+f_zinb <- gtf(Y_zinb, family = gtf_zinb(), max_rank = 2, ncores = 1)
+c(rank = f_zinb$k, pi0 = round(f_zinb$pi0, 2))
+
+Y_zip <- array(rpois(prod(dims), exp(1.1 + 0.5 * M)), dims)
+Y_zip[runif(prod(dims)) < 0.25] <- 0
+gtf(Y_zip, family = gtf_zip(), max_rank = 2, ncores = 1)$k
+
+# 2. Mode-3 Dirichlet-Multinomial compositional tensor (zero pseudocounts)
+A <- exp(0.7 + 0.5 * M)
+Y_dm <- array(0, dims)
+for (i in seq_len(dims[1])) for (j in seq_len(dims[2])) {
+  g <- rgamma(dims[3], A[i, j, ], 1)
+  Y_dm[i, j, ] <- as.numeric(rmultinom(1, 300, g / sum(g)))
+}
+gtf(Y_dm, family = gtf_dm(mode = 3L), max_rank = 2, ncores = 1)$k
+
+# 3. Outlier-robust Student-t tensor & coordinate-list sparse_tensor()
+Y_rob <- 2.0 * M + array(rnorm(prod(dims), sd = 0.4), dims)
+Y_rob[sample.int(prod(dims), 30)] <- Y_rob[sample.int(prod(dims), 30)] + 25
+gtf(Y_rob, family = gtf_student_t(df = 4), max_rank = 2, ncores = 1)$k
+
+idx <- which(abs(M) > 0.3, arr.ind = TRUE)
+st <- sparse_tensor(idx, M[idx] + rnorm(nrow(idx), sd = 0.2), dims, missing_as_na = TRUE)
+gtf(st, family = gaussian(), max_rank = 2, ncores = 1)$k
+}
