@@ -131,3 +131,29 @@ Y_val <- S + array(rnorm(length(S)), dim = dims)
 validate_terms(fit_cp, Y_val, control = "FWER")
 validate_rank(Y_val, predict(fit_cp), 0:3, dispersion = fit_cp$dispersion)
 ```
+
+
+---
+
+## Harmonised Multi-Way Families, Sparse COO Tensors, and Single-Tensor Count Thinning
+
+`autoGTF` harmonises multi-way modelling with the rest of the `auto`-suite via `gtf_zip()`, `gtf_zinb()` (scRNA-seq dropout), mode-wise `gtf_dm()` (overdispersed Dirichlet–Multinomial microbiomes without pseudocounts), outlier-robust `gtf_student_t()`, coordinate-list `sparse_tensor()` inputs, and single-tensor `confirm_thinning()`:
+
+```{r harmonised-tensor-demo}
+set.seed(2026)
+dims <- c(18L, 12L, 14L)
+M3 <- 2.0 * outer(outer(rnorm(dims[1]), rnorm(dims[2])), rnorm(dims[3]))
+
+# (A) Outlier-robust Student-t 3-way tensor under 6% gross spikes
+Y_rob <- M3 + array(rnorm(prod(dims), sd = 0.4), dims)
+sp3 <- sample.int(prod(dims), round(0.06 * prod(dims)))
+Y_rob[sp3] <- Y_rob[sp3] + sample(c(-1, 1), length(sp3), TRUE) * 25
+fit_rob <- gtf(Y_rob, family = gtf_student_t(df = 4), max_rank = 3L, ncores = 2L)
+c(robust_k = fit_rob$k, signal_r = round(cor(as.numeric(fit_rob$eta), as.numeric(M3)), 4))
+
+# (B) Coordinate-list sparse tensor completion (missing_as_na = TRUE)
+idx <- which(abs(M3) > 0.25, arr.ind = TRUE)
+st <- sparse_tensor(idx, M3[idx] + rnorm(nrow(idx), sd = 0.3), dims = dims, missing_as_na = TRUE)
+fit_st <- gtf(st, family = gaussian(), max_rank = 3L, ncores = 2L)
+c(sparse_k = fit_st$k, signal_r = round(cor(as.numeric(fit_st$eta), as.numeric(M3)), 4))
+```

@@ -149,6 +149,16 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   ncores <- as.integer(ncores)
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or gtf_nb().")
+  if (inherits(y, "sparseMatrix") || inherits(y, "sparse_tensor")) {
+    y <- .unpack_sparse_tensor(y)
+  }
+  if (!is.null(attr(family, "gtf_ext"))) {
+    return(.gtf_extended(y = y, family = family, nonnegative = nonnegative,
+                         sparse = sparse, max_rank = max_rank, offset = offset,
+                         trials = trials, dispersion = dispersion, ic = ic,
+                         alpha = alpha, sweeps = sweeps, cycles = cycles,
+                         tol = tol, ncores = ncores))
+  }
   if (!is.function(family$valideta)) family$valideta <- function(x) TRUE
   if (!is.function(family$validmu)) family$validmu <- function(x) TRUE
 

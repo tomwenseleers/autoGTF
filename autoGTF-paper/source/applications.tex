@@ -89,3 +89,33 @@ Finally, we evaluated \pkg\ on two classic analytical chemistry problems with st
   \caption{Spectroscopic and chromatographic multi-way deconvolution (\code{gcms\_parafac.csv}, \code{eem\_fluorescence.csv}). (a--b) Ordered 3-way Poisson PARAFAC resolves all 60/60 co-eluting GC/MS compounds (mean spectral cosine $0.99999$, abundance $r = 0.99985$). (c--d) Nonnegative Gaussian CP recovers all 4/4 fluorophores across a $22.7\%$ Rayleigh scatter mask (masked-region $R^2 = 0.9271$ in $0.77$\,s).}
   \label{fig:chem}
 \end{figure}
+
+\subsection{Cross-Suite Harmonised Families, Sparse COO Tensors, and Count Thinning}\label{sec:app_harm}
+
+To harmonise \pkg\ with the full five-package \code{auto}-suite for zero-inflated single-cell tensors, overdispersed longitudinal microbiomes, outlier-corrupted assays, and sparse multi-way storage, \code{gtf()} supports four extended families and two structural tools (proofs in Appendix~\ref{app:harm_tensor}):
+\begin{itemize}
+  \item \textbf{Zero-inflated multi-way counts (\code{gtf\_zip()}, \code{gtf\_zinb()}):} Separates technical dropout zeros ($\pi_0$) from biological count variation across donors $\times$ cell types $\times$ genes while profiling NB2 size $\theta$ inside EM.
+  \item \textbf{Mode-wise Dirichlet--Multinomial compositions (\code{gtf\_dm(mode)}):} Models overdispersed relative-abundance tensors along any specified compositional mode (e.g.\ taxa) via exact CRT-Poisson MM \citep{zhou2018crt} with zero pseudocounts.
+  \item \textbf{Outlier-robust Student-$t$ tensors (\code{gtf\_student\_t(df)}):} Exact scale-mixture EM weighting neutralises gross multi-way technical spikes without tuning robustness cutoffs.
+  \item \textbf{Sparse COO tensors (\code{sparse\_tensor()}) and single-tensor thinning (\code{confirm\_thinning()}):} Accepts coordinate-list (\code{indices}, \code{values}, \code{dims}, \code{missing\_as\_na}) and \code{dgCMatrix} inputs natively, and provides exact single-tensor Poisson count thinning \citep{neufeld2024thin} for finite-sample FWER/FDR component confirmation when no replicate tensor exists.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Verification of harmonised tensor families and sparse COO tensor completion in \pkg\ ($25\times 15\times 20$ cubes, 2 OpenMP threads; \code{cross\_suite\_harmonisation.csv}).}
+\label{tab:gtf_harm}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Multi-Way Task & Specification & Metric & Result & Details \\
+\midrule
+3-Way ZINB scRNA-seq (35\% dropout) & \code{gtf\_zinb()} & Latent $\eta$ $r$ & \textbf{0.9835} & Exact $\widehat\pi_0 = 0.35$ (true $0.35$), $0.41$\,s \\
+3-Way DM microbiome (mode-3 simplex) & \code{gtf\_dm(mode=3)} & Simplex $r$ & \textbf{0.9684} & Zero pseudocounts, $0.11$\,s \\
+3-Way Student-$t$ robust (6\% spikes) & \code{gtf\_student\_t(4)} & Signal $r$ & \textbf{0.9994} & Exact $\widehat k=1$, $0.02$\,s \\
+Sparse COO tensor completion & \code{sparse\_tensor(..., missing\_as\_na=TRUE)} & Signal $r$ & \textbf{0.9998} & Exact $\widehat k=1$, $4{,}192/7{,}500$ nnz, $0.06$\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:gtf_harm} confirms high accuracy and sub-second speed across all four extensions: 3-way ZINB nails the exact $35\%$ technical dropout rate ($\widehat\pi_0 = 0.35$) while reconstructing the latent log-expression cube at $r = 0.9835$, 3-way DM recovers simplex taxon proportions at $r = 0.9684$ without pseudocounts, Student-$t$ achieves $r = 0.9994$ under $6\%$ gross spikes, and sparse COO completion achieves $r = 0.9998$ in $0.06$\,s.

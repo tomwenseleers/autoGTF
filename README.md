@@ -20,6 +20,7 @@ Multi-way arrays (tensors) arise naturally across genomics (*genes × donors × 
 | **4. Generalised Exponential-Family CP (GCP)** | Poisson, NB2 (`gtf_nb()`), Binomial/Bernoulli logit, Gamma, IG + `main_effects`, `offset`, `NA` | `gtf(Y, poisson("log"), main_effects = 3)` | Ecological count cubes, binary interaction networks, omics |
 | **5. Bregman Nonnegative Tensor Factorisation** | Euclidean, KL/I-divergence, Itakura–Saito, NB2, binary logit NTF | `gtf(Y, poisson("identity"), nonnegative = TRUE)` | Fluorescence EEM with Rayleigh scatter masks, ecological guilds |
 | **6. Ordered 3-Way PARAFAC** | Localised contiguous elution profiles across 8 native exponential families ($K \gg \min_m n_m$) | `gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)` | Simultaneous 60-peak co-eluting multi-sample GC/MS & LC/MS |
+| **7. Harmonised Families & Sparse COO Tensors** | ZIP/ZINB (`gtf_zinb()`), mode-wise DM (`gtf_dm()`), Student-$t$ (`gtf_student_t()`), COO `sparse_tensor()`, and single-tensor `confirm_thinning()` | `gtf(Y, gtf_zinb())` / `gtf(sparse_tensor(...))` | Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes |
 
 ---
 
@@ -93,11 +94,20 @@ validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP 
 
 ---
 
-## The Unified Three-Package Suite
+## Showcase 4: Harmonised Multi-Way Families, Sparse COO Tensors & Count Thinning
 
-* **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.
-* **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
+* **3-Way ZINB scRNA-seq (`gtf_zinb()`, `gtf_zip()`):** Nails exact 35% technical dropout (`pi0 = 0.35`) and recovers the latent multi-way expression tensor at `r = 0.9835` in `0.41 s`.
+* **3-Way Mode-Wise Dirichlet–Multinomial (`gtf_dm(mode = 3)`):** Pseudocount-free longitudinal microbiome tensor factorisation (`simplex r = 0.9684` in `0.11 s`) via exact CRT-Poisson MM.
+* **Outlier-Robust Student-$t$ (`gtf_student_t(4)`) & Sparse COO Tensors (`sparse_tensor()`):** Recovers exact signal under 6% gross spikes (`r = 0.9994`, exact $\widehat k = 1$ in `0.02 s`) and completes coordinate-list sparse tensors (`r = 0.9998` in `0.06 s`).
+* **Single-tensor Poisson count thinning (`confirm_thinning()`):** Exact finite-sample FWER/FDR validation of CP components from a single count tensor without an external replicate.
+
+## The Unified Five-Package Suite
+
+* **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.
+* **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
 * **[autoGRRR](https://tomwenseleers.github.io/autoGRRR/)** — Supervised exponential-family reduced-rank regression, constrained & partial ordination, $q > n$ sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
+* **[autoSelect](https://tomwenseleers.github.io/autoSelect/)** — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
+* **[autoCluster](https://tomwenseleers.github.io/autoCluster/)** — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.
 
 ## Citation
 

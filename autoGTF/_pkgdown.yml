@@ -11,7 +11,7 @@ destination: ../docs
 home:
   title: "autoGTF — Unified exponential-family tensor factorisation with automatic rank selection"
   description: >-
-    One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.
+    One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -48,19 +48,21 @@ navbar:
       href: articles/benchmarks.html
 reference:
 - title: Core Unified Tensor Factorisation Engine
-  desc: Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, Bregman NTF, and ordered 3-way PARAFAC with automatic rank selection.
+  desc: Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, extended harmonised families (ZIP, ZINB, mode-wise Dirichlet-Multinomial, Student-t), sparse COO tensors, Bregman NTF, and ordered 3-way PARAFAC with automatic rank selection.
   contents:
   - gtf
   - gtf_nb
+  - gtf_extended_families
   - predict.autoGTF
   - print.autoGTF
   - summary.autoGTF
-- title: Random-Tensor Calibration & Independent Validation
-  desc: Evaluate Sudakov-Fernique / Fisher-information component penalties, run OpenMP white-tensor Monte Carlo calibration, and test fitted components on held-out tensors.
+- title: Random-Tensor Calibration & Confirmatory Inference
+  desc: Evaluate Sudakov-Fernique / Fisher-information component penalties, run OpenMP white-tensor Monte Carlo calibration, and confirm fitted components via held-out universal inference or single-tensor Poisson count thinning.
   contents:
   - tensor_component_price
   - tensor_noise_edge
   - tensor_prediction_threshold
   - validate_terms
   - validate_rank
+  - confirm_thinning
   - cp_error_bound

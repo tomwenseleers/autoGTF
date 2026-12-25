@@ -66,3 +66,18 @@ Because every HOOI mode update projects onto the leading $r_m$ left singular vec
 Dropping the nonnegative second term on the left yields the claim.
 \end{proof}
 Under random observation fraction $\rho = |\Omega|/N$, zero-filling $\Omega^c$ scales entrywise noise variance by $\rho$, so mode-$m$ unfolding screens test $s_{m,j}^2 / (\rho \widehat\phi) > \tau_m$. Re-screening the converged masked residual $P_\Omega(Y - B - \widehat T)$ removes initial zero-imputation attenuation of signal singular values while remaining calibrated against $\rho \widehat\phi\,\tau_m$ on pure noise.
+
+
+\section{Exact EM and Mode-Wise CRT-Poisson MM Derivations}\label{app:harm_tensor}
+
+\begin{proposition}[Monotone Ascent for Harmonised Tensor Families]\label{prop:tensor_mm}
+On an order-$M$ tensor $Y$ with observed mask $\Omega$ and compiled Kronecker scoring kernel \code{tensor\_coordinate\_sweep}:
+\begin{enumerate}
+  \item \textbf{Tensor ZIP/ZINB (\code{gtf\_zip()}, \code{gtf\_zinb()}):} Updating structural-zero posteriors $\tau_i^{(t)} = \ind_{\{Y_i=0\}}\pi_0^{(t)} / \{\pi_0^{(t)} + (1-\pi_0^{(t)})P_{\mathrm{count}}(0\given \mu_i^{(t)},\theta^{(t)})\}$ and passing effective weights $\widetilde w_i^{(t)} = w_i(1-\tau_i^{(t)})$ to the compiled Poisson or NB2 Kronecker sweep (with 1-D weighted NB2 profile update for $\theta$) guarantees non-decreasing exact marginal tensor log-likelihood.
+  \item \textbf{Mode-$m$ Dirichlet--Multinomial (\code{gtf\_dm(mode = m)}):} Indexing each fibre along the compositional mode $m$ by $s = i_{-m}$ with total $N_s = \sum_{j:(s,j)\in\Omega} Y_{s,j}$ and concentration sum $A_s = \sum_{j:(s,j)\in\Omega} \alpha_{s,j}$ ($\alpha_i = e^{\eta_i}$), defining fibre-wise CRT pseudo-counts $\widetilde y_{s,j}^{(t)} = \alpha_{s,j}^{(t)}\{\psi(Y_{s,j} + \alpha_{s,j}^{(t)}) - \psi(\alpha_{s,j}^{(t)})\}$ and exposures $\widetilde e_s^{(t)} = \psi(N_s + A_s^{(t)}) - \psi(A_s^{(t)})$ constructs a tight global Poisson-log minoriser $\sum_{s,j\in\Omega}\{\widetilde y_{s,j}^{(t)}\eta_{s,j} - \widetilde e_s^{(t)} e^{\eta_{s,j}}\}$ \citep{zhou2018crt}. Each compiled Poisson-log Kronecker sweep with broadcast offset $\log \widetilde e_s^{(t)}$ strictly increases the exact multi-way Dirichlet--Multinomial log-likelihood without pseudocounts.
+  \item \textbf{Student-$t$ (\code{gtf\_student\_t()}):} Weighting each observed cell by $\widetilde w_i^{(t)} = w_i(\nu+1)/\{\nu + (Y_i-\eta_i^{(t)})^2/\phi\}$ reduces the tensor M-step identically to weighted Gaussian HALS inside \code{tensor\_coordinate\_sweep} with exact monotone EM ascent.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Parts~(1) and~(3) follow by standard EM Jensen minorisation on the latent zero-inflation and Gamma scale-mixture representations. Part~(2) applies the convexity of $\eta \mapsto \log\Gamma(y + e^\eta) - \log\Gamma(e^\eta)$ ($y \ge 1$) and $A \mapsto \log\Gamma(A) - \log\Gamma(N_s + A)$ independently to every fibre $s$ along mode $m$; summing the tight tangent lower bounds at $\eta^{(t)}$ yields the exact broadcast-offset Poisson-log surrogate.
+\end{proof}

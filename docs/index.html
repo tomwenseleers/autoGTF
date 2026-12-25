@@ -13,8 +13,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="autoGTF — Unified exponential-family tensor factorisation with automatic rank selection">
-<meta name="description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.">
-<meta property="og:description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 12-family GCP, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and split-sample universal inference.">
+<meta name="description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
+<meta property="og:description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -115,6 +115,15 @@
 <td><code>gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)</code></td>
 <td>Simultaneous 60-peak co-eluting multi-sample GC/MS &amp; LC/MS</td>
 </tr>
+<tr>
+<td><strong>7. Harmonised Families &amp; Sparse COO Tensors</strong></td>
+<td>ZIP/ZINB (<code><a href="reference/gtf_extended_families.html">gtf_zinb()</a></code>), mode-wise DM (<code><a href="reference/gtf_extended_families.html">gtf_dm()</a></code>), Student-<span class="math inline">t</span> (<code><a href="reference/gtf_extended_families.html">gtf_student_t()</a></code>), COO <code><a href="reference/gtf_extended_families.html">sparse_tensor()</a></code>, and single-tensor <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
+</td>
+<td>
+<code>gtf(Y, gtf_zinb())</code> / <code>gtf(sparse_tensor(...))</code>
+</td>
+<td>Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes</td>
+</tr>
 </tbody>
 </table>
 <hr>
@@ -195,15 +204,33 @@
 <hr>
 </div>
 <div class="section level2">
-<h2 id="the-unified-three-package-suite">The Unified Three-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-three-package-suite"></a>
+<h2 id="showcase-4-harmonised-multi-way-families-sparse-coo-tensors--count-thinning">Showcase 4: Harmonised Multi-Way Families, Sparse COO Tensors &amp; Count Thinning<a class="anchor" aria-label="anchor" href="#showcase-4-harmonised-multi-way-families-sparse-coo-tensors--count-thinning"></a>
 </h2>
 <ul>
 <li>
-<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.</li>
+<strong>3-Way ZINB scRNA-seq (<code><a href="reference/gtf_extended_families.html">gtf_zinb()</a></code>, <code><a href="reference/gtf_extended_families.html">gtf_zip()</a></code>):</strong> Nails exact 35% technical dropout (<code>pi0 = 0.35</code>) and recovers the latent multi-way expression tensor at <code>r = 0.9835</code> in <code>0.41 s</code>.</li>
 <li>
-<strong><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
+<strong>3-Way Mode-Wise Dirichlet–Multinomial (<code>gtf_dm(mode = 3)</code>):</strong> Pseudocount-free longitudinal microbiome tensor factorisation (<code>simplex r = 0.9684</code> in <code>0.11 s</code>) via exact CRT-Poisson MM.</li>
+<li>
+<strong>Outlier-Robust Student-<span class="math inline">t</span> (<code>gtf_student_t(4)</code>) &amp; Sparse COO Tensors (<code><a href="reference/gtf_extended_families.html">sparse_tensor()</a></code>):</strong> Recovers exact signal under 6% gross spikes (<code>r = 0.9994</code>, exact <span class="math inline">\widehat k = 1</span> in <code>0.02 s</code>) and completes coordinate-list sparse tensors (<code>r = 0.9998</code> in <code>0.06 s</code>).</li>
+<li>
+<strong>Single-tensor Poisson count thinning (<code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>):</strong> Exact finite-sample FWER/FDR validation of CP components from a single count tensor without an external replicate.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="the-unified-five-package-suite">The Unified Five-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-five-package-suite"></a>
+</h2>
+<ul>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
 <li>
 <strong><a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link">autoGRRR</a></strong> — Supervised exponential-family reduced-rank regression, constrained &amp; partial ordination, <span class="math inline">q &gt; n</span> sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoSelect/" class="external-link">autoSelect</a></strong> — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoCluster/" class="external-link">autoCluster</a></strong> — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.</li>
 </ul>
 </div>
 <div class="section level2">

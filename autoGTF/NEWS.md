@@ -1,5 +1,9 @@
 # autoGTF 0.3.0
 
+* Added **Cross-Suite Harmonised Families, Sparse COO Tensors, and Single-Tensor Count Thinning**:
+  * Zero-Inflated Poisson (`gtf_zip()`), Zero-Inflated Negative Binomial (`gtf_zinb()` with EM $\theta$ profiling for multi-donor scRNA-seq tensors), mode-wise Overdispersed Dirichlet–Multinomial (`gtf_dm(mode)` via exact CRT-Poisson MM without pseudocounts), and outlier-robust Student-$t$ (`gtf_student_t()`).
+  * Native coordinate-list sparse tensor support (`sparse_tensor(indices, values, dims, missing_as_na)`) and `Matrix::dgCMatrix` unpacking.
+  * Single-tensor exact Poisson count thinning confirmation (`confirm_thinning()`) paired with `validate_terms()`.
 * Added **Masked EM-HOOI** (`model = "tucker"` with native `NA` entries) for automatic multilinear-rank Tucker tensor completion via $\rho$-scaled unfolding screening, feasible core clamping ($r_m \le \prod_{l\neq m} r_l$), monotone EM-HOOI updates, and iterative masked-residual re-screening.
 * Fixed missing-entry (`NA`) handling in compiled 3-way `ordered_mode` PARAFAC fits.
 * Added a real 3-way longitudinal aquatic mesocosm benchmark (`vegan::pyrifos`, 12 ditches × 11 weeks × 75 taxa) and Masked EM-HOOI vs. CP tensor completion experiments, and rewrote the accompanying manuscript in JMLR format.
