@@ -26,7 +26,25 @@ Multi-way arrays (tensors) arise naturally across genomics (*genes × donors × 
 
 ## Installation
 
-Requires R $\ge 4.1$ and a C++17 toolchain:
+**Windows x64 with R 4.5 or 4.6**
+
+Run this in a fresh R session to install the compiled package and its dependencies without Rtools.
+
+```r
+install.packages(
+  c("autoGTF", "RSpectra"),
+  repos = c("https://tomwenseleers.github.io/autoGTF",
+            "https://cloud.r-project.org"),
+  type = "win.binary"
+)
+library(autoGTF)
+```
+
+**autoGTF 0.3.0** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoGTF/bin/windows/contrib/4.5/autoGTF_0.3.0.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoGTF/bin/windows/contrib/4.6/autoGTF_0.3.0.zip) · [Source](https://tomwenseleers.github.io/autoGTF/src/contrib/autoGTF_0.3.0.tar.gz)
+
+**Build from source**
+
+To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.
 
 ```r
 install.packages(c("remotes", "RSpectra"))

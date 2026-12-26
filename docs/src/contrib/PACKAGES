@@ -1,0 +1,10 @@
+Package: autoGTF
+Version: 0.3.0
+Depends: R (>= 4.1.0)
+Imports: Rcpp, MASS, parallel, stats, utils
+LinkingTo: Rcpp
+Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown,
+        ggplot2
+License: GPL (>= 2)
+MD5sum: fada9aa1ba2e57a289ffb49836380883
+NeedsCompilation: yes
