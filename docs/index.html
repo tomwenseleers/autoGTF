@@ -175,19 +175,105 @@
 <hr>
 </div>
 <div class="section level2">
-<h2 id="showcase-2-analytical-chemistry--60-peak-co-eluting-3-way-gcms--rayleigh-masked-eem">Showcase 2: Analytical Chemistry — 60-Peak Co-Eluting 3-Way GC/MS &amp; Rayleigh-Masked EEM<a class="anchor" aria-label="anchor" href="#showcase-2-analytical-chemistry--60-peak-co-eluting-3-way-gcms--rayleigh-masked-eem"></a>
+<h2 id="showcase-2-per-mode-shape-constraints--1000-compound-88m-cell-sparse-csf-gcms">Showcase 2: Per-Mode Shape Constraints &amp; 1,000-Compound 88M-Cell Sparse CSF GC/MS<a class="anchor" aria-label="anchor" href="#showcase-2-per-mode-shape-constraints--1000-compound-88m-cell-sparse-csf-gcms"></a>
 </h2>
-<ul>
-<li>
-<strong>Simultaneous 3-way GC/MS PARAFAC:</strong> Across a <span class="math inline">12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}</span> Poisson ion-count tensor (<code>1.44 million</code> entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), <code>gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))</code> resolves <strong>all 60/60 compounds in 24.8 s</strong> (8 threads) with <strong>mean spectral cosine 0.99999</strong> and <strong>abundance correlation <span class="math inline">r = 0.99985</span></strong>!</li>
-<li>
-<strong>1,000-compound 88M-cell zero-copy sparse CSF GC/MS &amp; shape constraints (<code>10,000 × 550 × 16</code>, each compound absent in half of the 16 samples, 8,000 compound–sample instances, 400 closely co-eluting within 2–5 scans):</strong> Stored natively as a <code>29.2 MB</code> <code><a href="reference/gtf_extended_families.html">csf_tensor()</a></code> (vs. <code>671 MB</code> dense, <code>nnz = 2.09M</code>, 2.38% nonzero), all modes recover <strong>998/1,000 compounds (<code>99.8%</code> recall, <code>99.9%</code> absent-sample specificity)</strong>. Under <code>ic = "support"</code>, <code>shape = c("unimodal", "none", "none")</code> cuts false positives by <strong>76%</strong> (<code>54 → 13</code>, <span class="math inline">F_1 = \mathbf{0.9925}</span>, co-eluting cosine <code>0.9991</code>, sample abundance <span class="math inline">r = 0.9992</span>, <code>0.59%</code> median area error, <code>0.0%</code> multi-peak artefacts, <code>90.8 s</code> on 6 threads), while <code>shape = c("logconcave", "none", "none")</code> runs <strong>2× faster</strong> than unconstrained (<code>63.5 s</code> vs. <code>124.2 s</code>) with the highest trace-peak cosine (<code>0.9992</code>) and full 88M-cell <span class="math inline">R^2 = \mathbf{0.99984}</span> (<code>0.0%</code> multi-peak artefacts).</li>
-<li>
-<strong>Fluorescence EEM with 22.7% structured Rayleigh scatter mask:</strong> Nonnegative Gaussian CP (<code>nonnegative = TRUE</code>) automatically recovers <strong>all 4/4 fluorophores in 0.77 s</strong>, achieving overall <span class="math inline">R^2 = \mathbf{0.9992}</span> and imputing the masked scatter bands at <strong><span class="math inline">R^2 = 0.9271</span></strong>.</li>
-</ul>
+<p>Any subset of tensor modes can be constrained to exact <span class="math inline">O(n_m)</span> <strong>unimodal</strong> (<code>"unimodal"</code>, Stout prefix/suffix PAVA) or exact <span class="math inline">O(q)</span> <strong>discrete log-concave / concave</strong> (<code>"logconcave"</code>, primal–dual active-set tridiagonal <span class="math inline">\mathrm{LDL}^\top</span>) profiles across both general CP/GCP/NTF (e.g. 2D GC×GC–MS with <code>shape = c("logconcave", "logconcave", "none")</code>) and dense or <strong>zero-copy <span class="math inline">O(\mathrm{nnz})</span> sparse COO/CSF</strong> <code>ordered_mode</code> PARAFAC (<code><a href="reference/gtf_extended_families.html">sparse_tensor()</a></code>, <code><a href="reference/gtf_extended_families.html">csf_tensor()</a></code>).</p>
+<p>On a strictly trilinear <strong><code>10,000</code> scans × <code>550</code> <span class="math inline">m/z</span> channels × <code>16</code> samples</strong> Poisson GC/MS tensor (<strong><code>88.0M</code> cells</strong>, <code>671 MB</code> dense) containing <strong><code>1,000</code> asymmetric EMG compounds</strong> (each absent in half of the 16 samples, <code>8,000</code> instances, <code>400</code> closely co-eluting within 2–5 scans, <code>250</code> trace peaks), storing the cube natively as a <code><a href="reference/gtf_extended_families.html">csf_tensor()</a></code> uses just <strong><code>29.2 MB</code> RAM</strong> (<code>nnz = 2.09M</code>, 2.38% nonzero) and fits with zero dense allocation (<code>materialize = FALSE</code>):</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="7%">
+<col width="7%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+<col width="9%">
+</colgroup>
+<thead><tr>
+<th>Criterion (<code>ic</code>)</th>
+<th>Elution <code>shape</code>
+</th>
+<th align="right">Time (6 thr)</th>
+<th align="right"><span class="math inline">\widehat{k}</span></th>
+<th align="right">Matched / 1,000</th>
+<th align="right">FP</th>
+<th align="right"><span class="math inline">F_1</span></th>
+<th align="right">Co-Eluting Cos</th>
+<th align="right">Trace Cos</th>
+<th align="right">Full 88M <span class="math inline">R^2</span>
+</th>
+<th align="right">Multi-Peak Artefacts</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>support</code></td>
+<td><code>none</code></td>
+<td align="right">124.2 s</td>
+<td align="right">1,052</td>
+<td align="right">998</td>
+<td align="right">54</td>
+<td align="right">0.9727</td>
+<td align="right">0.9975</td>
+<td align="right">0.9981</td>
+<td align="right">0.99984</td>
+<td align="right">4.4%</td>
+</tr>
+<tr>
+<td><code>support</code></td>
+<td><code>unimodal</code></td>
+<td align="right">90.8 s</td>
+<td align="right"><strong>1,011</strong></td>
+<td align="right">998</td>
+<td align="right"><strong>13</strong></td>
+<td align="right"><strong>0.9925</strong></td>
+<td align="right"><strong>0.9991</strong></td>
+<td align="right">0.9992</td>
+<td align="right">0.99971</td>
+<td align="right"><strong>0.0%</strong></td>
+</tr>
+<tr>
+<td><code>support</code></td>
+<td><code>logconcave</code></td>
+<td align="right"><strong>63.5 s</strong></td>
+<td align="right">1,051</td>
+<td align="right">998</td>
+<td align="right">53</td>
+<td align="right">0.9732</td>
+<td align="right">0.9989</td>
+<td align="right"><strong>0.9992</strong></td>
+<td align="right"><strong>0.99984</strong></td>
+<td align="right"><strong>0.0%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>All modes recover <strong>998/1,000 compounds (<code>99.8%</code> recall)</strong> with <strong><code>99.9%</code> absent-sample specificity</strong>. Enforcing shape constraints eliminates all multi-peak artefacts (<code>4.4% → 0.0%</code>) and cuts elution-profile error on co-eluting and trace peaks by <strong>60–65%</strong>; <code>shape = "unimodal"</code> cuts false positives by <strong>76%</strong> (<span class="math inline">F_1 = \mathbf{0.9925}</span>, <code>0.59%</code> median area error), while <code>shape = "logconcave"</code> runs <strong>2× faster</strong> (<code>63.5 s</code> vs. <code>124.2 s</code>) with exact 88M-cell <span class="math inline">R^2 = \mathbf{0.99984}</span>.</p>
 <div class="float">
 <img src="reference/figures/gcms_shape_1000.png" alt="1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark"><div class="figcaption">1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark</div>
 </div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># (A) Zero-copy 88M-cell sparse CSF 3-way GC/MS with unimodal or log-concave elution profiles</span></span>
+<span><span class="va">csf_gc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf_extended_families.html">csf_tensor</a></span><span class="op">(</span><span class="va">indices</span>, <span class="va">counts</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10000L</span>, <span class="fl">550L</span>, <span class="fl">16L</span><span class="op">)</span><span class="op">)</span>  <span class="co"># 29.2 MB vs 671 MB dense!</span></span>
+<span><span class="va">fit_uni</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">csf_gc</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>               ordered_mode <span class="op">=</span> <span class="fl">1L</span>, shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"unimodal"</span>, <span class="st">"none"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>               ic <span class="op">=</span> <span class="st">"support"</span>, radius <span class="op">=</span> <span class="fl">15L</span>, materialize <span class="op">=</span> <span class="cn">FALSE</span>, ncores <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="va">fit_lc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">csf_gc</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>               ordered_mode <span class="op">=</span> <span class="fl">1L</span>, shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logconcave"</span>, <span class="st">"none"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>               ic <span class="op">=</span> <span class="st">"support"</span>, radius <span class="op">=</span> <span class="fl">15L</span>, materialize <span class="op">=</span> <span class="cn">FALSE</span>, ncores <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_uni</span>, indices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fl">4000</span><span class="op">:</span><span class="fl">4035</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">50</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">16</span><span class="op">)</span><span class="op">)</span>  <span class="co"># reconstruct any scan slice on demand</span></span>
+<span></span>
+<span><span class="co"># (B) 3-way 2D GCxGC-MS (GC1 x GC2 x m/z): double log-concave elution modes + free mass spectra</span></span>
+<span><span class="va">fit_2d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gtf.html">gtf</a></span><span class="op">(</span><span class="va">Y_gcxgc</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>              shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logconcave"</span>, <span class="st">"logconcave"</span>, <span class="st">"none"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<ul>
+<li>
+<strong>60-peak co-eluting 3-way GC/MS PARAFAC &amp; Rayleigh-masked fluorescence EEM:</strong> On <span class="math inline">12 \times 1{,}200 \times 100</span> dense GC/MS (<code>1.44M</code> entries, 12 co-eluting pairs separated by 5 scans), <code>ordered_mode = 2</code> resolves <strong>all 60/60 compounds in 24.8 s</strong> (mean spectral cosine <code>0.99999</code>, abundance <span class="math inline">r = 0.99985</span>). On <span class="math inline">30 \times 45 \times 30</span> fluorescence EEM with 22.7% structured Rayleigh scatter masked as <code>NA</code>, nonnegative Gaussian CP recovers <strong>all 4/4 fluorophores in 0.77 s</strong> (overall <span class="math inline">R^2 = \mathbf{0.9992}</span>, masked-band <span class="math inline">R^2 = \mathbf{0.9271}</span>).</li>
+</ul>
 <div class="float">
 <img src="reference/figures/fig3_applications.png" alt="60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM"><div class="figcaption">60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM</div>
 </div>
@@ -207,7 +293,7 @@
 <div class="float">
 <img src="reference/figures/fig4_scaling.png" alt="Linear-in-Rank O(Nk) OpenMP Multithreading Speedups Across Tensor Families"><div class="figcaption">Linear-in-Rank O(Nk) OpenMP Multithreading Speedups Across Tensor Families</div>
 </div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGTF/">autoGTF</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">329</span><span class="op">)</span></span>
 <span><span class="va">signal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>

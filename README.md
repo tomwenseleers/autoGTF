@@ -80,13 +80,41 @@ fit_eco <- gtf(pyrifos_tensor, main_effects = 3L, ic = "prediction")
 
 ---
 
-## Showcase 2: Analytical Chemistry — 60-Peak Co-Eluting 3-Way GC/MS & Rayleigh-Masked EEM
+## Showcase 2: Per-Mode Shape Constraints & 1,000-Compound 88M-Cell Sparse CSF GC/MS
 
-* **Simultaneous 3-way GC/MS PARAFAC:** Across a $12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}$ Poisson ion-count tensor (`1.44 million` entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), `gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))` resolves **all 60/60 compounds in 24.8 s** (8 threads) with **mean spectral cosine 0.99999** and **abundance correlation $r = 0.99985$**!
-* **1,000-compound 88M-cell zero-copy sparse CSF GC/MS & shape constraints (`10,000 × 550 × 16`, each compound absent in half of the 16 samples, 8,000 compound–sample instances, 400 closely co-eluting within 2–5 scans):** Stored natively as a `29.2 MB` `csf_tensor()` (vs. `671 MB` dense, `nnz = 2.09M`, 2.38% nonzero), all modes recover **998/1,000 compounds (`99.8%` recall, `99.9%` absent-sample specificity)**. Under `ic = "support"`, `shape = c("unimodal", "none", "none")` cuts false positives by **76%** (`54 → 13`, $F_1 = \mathbf{0.9925}$, co-eluting cosine `0.9991`, sample abundance $r = 0.9992$, `0.59%` median area error, `0.0%` multi-peak artefacts, `90.8 s` on 6 threads), while `shape = c("logconcave", "none", "none")` runs **2× faster** than unconstrained (`63.5 s` vs. `124.2 s`) with the highest trace-peak cosine (`0.9992`) and full 88M-cell $R^2 = \mathbf{0.99984}$ (`0.0%` multi-peak artefacts).
-* **Fluorescence EEM with 22.7% structured Rayleigh scatter mask:** Nonnegative Gaussian CP (`nonnegative = TRUE`) automatically recovers **all 4/4 fluorophores in 0.77 s**, achieving overall $R^2 = \mathbf{0.9992}$ and imputing the masked scatter bands at **$R^2 = 0.9271$**.
+Any subset of tensor modes can be constrained to exact $O(n_m)$ **unimodal** (`"unimodal"`, Stout prefix/suffix PAVA) or exact $O(q)$ **discrete log-concave / concave** (`"logconcave"`, primal–dual active-set tridiagonal $\mathrm{LDL}^\top$) profiles across both general CP/GCP/NTF (e.g. 2D GC×GC–MS with `shape = c("logconcave", "logconcave", "none")`) and dense or **zero-copy $O(\mathrm{nnz})$ sparse COO/CSF** `ordered_mode` PARAFAC (`sparse_tensor()`, `csf_tensor()`).
+
+On a strictly trilinear **`10,000` scans × `550` $m/z$ channels × `16` samples** Poisson GC/MS tensor (**`88.0M` cells**, `671 MB` dense) containing **`1,000` asymmetric EMG compounds** (each absent in half of the 16 samples, `8,000` instances, `400` closely co-eluting within 2–5 scans, `250` trace peaks), storing the cube natively as a `csf_tensor()` uses just **`29.2 MB` RAM** (`nnz = 2.09M`, 2.38% nonzero) and fits with zero dense allocation (`materialize = FALSE`):
+
+| Criterion (`ic`) | Elution `shape` | Time (6 thr) | $\widehat{k}$ | Matched / 1,000 | FP | $F_1$ | Co-Eluting Cos | Trace Cos | Full 88M $R^2$ | Multi-Peak Artefacts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `support` | `none` | 124.2 s | 1,052 | 998 | 54 | 0.9727 | 0.9975 | 0.9981 | 0.99984 | 4.4% |
+| `support` | `unimodal` | 90.8 s | **1,011** | 998 | **13** | **0.9925** | **0.9991** | 0.9992 | 0.99971 | **0.0%** |
+| `support` | `logconcave` | **63.5 s** | 1,051 | 998 | 53 | 0.9732 | 0.9989 | **0.9992** | **0.99984** | **0.0%** |
+
+All modes recover **998/1,000 compounds (`99.8%` recall)** with **`99.9%` absent-sample specificity**. Enforcing shape constraints eliminates all multi-peak artefacts (`4.4% → 0.0%`) and cuts elution-profile error on co-eluting and trace peaks by **60–65%**; `shape = "unimodal"` cuts false positives by **76%** ($F_1 = \mathbf{0.9925}$, `0.59%` median area error), while `shape = "logconcave"` runs **2× faster** (`63.5 s` vs. `124.2 s`) with exact 88M-cell $R^2 = \mathbf{0.99984}$.
 
 ![1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark](autoGTF/man/figures/gcms_shape_1000.png)
+
+```r
+library(autoGTF)
+
+# (A) Zero-copy 88M-cell sparse CSF 3-way GC/MS with unimodal or log-concave elution profiles
+csf_gc <- csf_tensor(indices, counts, dims = c(10000L, 550L, 16L))  # 29.2 MB vs 671 MB dense!
+fit_uni <- gtf(csf_gc, family = poisson("identity"), nonnegative = TRUE,
+               ordered_mode = 1L, shape = c("unimodal", "none", "none"),
+               ic = "support", radius = 15L, materialize = FALSE, ncores = 6L)
+fit_lc  <- gtf(csf_gc, family = poisson("identity"), nonnegative = TRUE,
+               ordered_mode = 1L, shape = c("logconcave", "none", "none"),
+               ic = "support", radius = 15L, materialize = FALSE, ncores = 6L)
+predict(fit_uni, indices = list(4000:4035, 1:50, 1:16))  # reconstruct any scan slice on demand
+
+# (B) 3-way 2D GCxGC-MS (GC1 x GC2 x m/z): double log-concave elution modes + free mass spectra
+fit_2d <- gtf(Y_gcxgc, family = poisson("identity"), nonnegative = TRUE,
+              shape = c("logconcave", "logconcave", "none"))
+```
+
+* **60-peak co-eluting 3-way GC/MS PARAFAC & Rayleigh-masked fluorescence EEM:** On $12 \times 1{,}200 \times 100$ dense GC/MS (`1.44M` entries, 12 co-eluting pairs separated by 5 scans), `ordered_mode = 2` resolves **all 60/60 compounds in 24.8 s** (mean spectral cosine `0.99999`, abundance $r = 0.99985$). On $30 \times 45 \times 30$ fluorescence EEM with 22.7% structured Rayleigh scatter masked as `NA`, nonnegative Gaussian CP recovers **all 4/4 fluorophores in 0.77 s** (overall $R^2 = \mathbf{0.9992}$, masked-band $R^2 = \mathbf{0.9271}$).
 
 ![60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM](autoGTF/man/figures/fig3_applications.png)
 
