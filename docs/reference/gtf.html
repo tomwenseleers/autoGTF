@@ -88,7 +88,8 @@ without cross-validation grids or cubic \(O(k^3)\) Khatri–Rao inversions.</p>
 <span>  materialize <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  compiled <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  bounds <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  ncores <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  shape <span class="op">=</span> <span class="st">"none"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -97,10 +98,16 @@ without cross-validation grids or cubic \(O(k^3)\) Khatri–Rao inversions.</p>
 
 
 <dl><dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>Numeric array of order \(M \ge 2\). Missing entries (<code>NA</code>)
-are supported natively across CP/GCP/NTF/ordered paths (zero-weight cells)
-and on <code>model = "tucker"</code> via Masked EM-HOOI automatic-rank Tucker
-completion.</p></dd>
+<dd><p>Numeric array of order \(M \ge 2\), a <code>Matrix::dgCMatrix</code>
+(for \(M = 2\)), or a sparse tensor container created by
+<code><a href="gtf_extended_families.html">sparse_tensor</a></code> (COO) or <code><a href="gtf_extended_families.html">csf_tensor</a></code> /
+<code><a href="gtf_extended_families.html">as_csf_tensor</a></code> (CSF). Missing entries (<code>NA</code>) are
+supported natively across CP/GCP/NTF/ordered paths (zero-weight cells) and
+on <code>model = "tucker"</code> via Masked EM-HOOI automatic-rank Tucker
+completion. With <code>ordered_mode</code>, COO/CSF sparse tensors run natively
+in \(O(\mathrm{nnz})\) memory without allocating a dense 3-way array
+(for Gaussian, Poisson/quasi-Poisson, or any family with
+<code>missing_as_na = TRUE</code>).</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -245,6 +252,17 @@ unconstrained real CP (\(M \ge 3\)).</p></dd>
 <dt id="arg-ncores">ncores<a class="anchor" aria-label="anchor" href="#arg-ncores"></a></dt>
 <dd><p>Positive integer number of OpenMP threads. Leave <code>NULL</code>
 to use <code>max(1L, round(parallel::detectCores() / 2))</code>.</p></dd>
+
+
+<dt id="arg-shape">shape<a class="anchor" aria-label="anchor" href="#arg-shape"></a></dt>
+<dd><p>Optional per-mode shape constraint: a character vector of length
+1 (applied to all modes) or length \(M\) with values in
+<code>c("none", "unimodal", "logconcave")</code>. <code>"unimodal"</code> enforces
+exact \(O(n_m)\) prefix/suffix PAVA unimodality; <code>"logconcave"</code>
+enforces exact \(O(q)\) tridiagonal \(\mathrm{LDL}^\top\) discrete
+log-concavity (nonnegative on identity/non-log links, or concave on log
+links so \(\exp(u)\) is log-concave). Supported on both general
+<code>model = "cp"</code> and dense or sparse <code>ordered_mode</code> fits.</p></dd>
 
 </dl></div>
     <div class="section level2">

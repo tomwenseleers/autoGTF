@@ -74,6 +74,23 @@ To benchmark automatic multilinear-rank Tucker completion and real 3-way ecologi
 
 In a simulated gas chromatography and mass spectrometry experiment we measured 12 samples at 1,200 scans and 100 mass channels. All 60 fitted terms could be matched to the 60 generating compounds. In a simulated fluorescence array with 22.7% of entries masked by scatter bands the fitted count was four and the reconstruction score in the masked region was 0.927. Both examples use known simulated profiles so the matching can be checked directly.
 
+### 1,000-Compound 88M-Cell Sparse CSF GC/MS & Elution Shape Constraints
+
+To stress-test zero-copy sparse CSF `ordered_mode` and compare per-mode elution shape constraints (`"none"`, `"unimodal"`, `"logconcave"`) at realistic metabolomics scale ([`benchmarks/gcms_shape_10000x550x16.R`](https://github.com/tomwenseleers/autoGTF/blob/main/benchmarks/gcms_shape_10000x550x16.R)), we simulated a strictly trilinear **`10,000` scans × `550` $m/z$ channels × `16` samples** Poisson ion-count tensor (**`88,000,000` cells**, `671 MB` dense) containing **`K = 1,000` asymmetric exponentially modified Gaussian (EMG) compounds**, each present in **exactly 8 of the 16 samples** and absent in the other 8 (`8,000` compound–sample instances, including `400` closely co-eluting doublets separated by 2–5 scans with shared EI fragment ions and `250` trace low-SNR peaks). Stored natively as a `csf_tensor()` (`nnz = 2,090,441`, 2.38% nonzero), the cube occupies just **`29.2 MB` RAM** (`materialize = FALSE`) and is fitted with 6 OpenMP threads:
+
+![1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark](figures/gcms_shape_1000.png)
+
+| Criterion (`ic`) | Elution `shape` | Time (s, 6 thr) | $\widehat{k}$ | Matched / 1,000 | FP | $F_1$ | Mean Elution Cos | Co-Eluting Cos | Trace Cos | Sample Abund $r$ | Median Area Error | Full 88M $R^2$ | Multi-Peak Artefacts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `prediction` | `none` | 136.3 | 1,059 | 998 | 61 | 0.9694 | 0.9986 | 0.9974 | 0.9978 | 0.9985 | 0.68% | 0.99984 | 4.8% |
+| `prediction` | `unimodal` | 108.0 | 1,016 | 998 | 18 | 0.9901 | 0.9994 | 0.9990 | 0.9992 | 0.9992 | 0.60% | 0.99971 | **0.0%** |
+| `prediction` | `logconcave` | 80.0 | 1,067 | 998 | 69 | 0.9657 | 0.9993 | 0.9989 | 0.9992 | 0.9989 | 0.65% | **0.99984** | **0.0%** |
+| `support` ($\alpha=0.05$) | `none` | 124.2 | 1,052 | 998 | 54 | 0.9727 | 0.9986 | 0.9975 | 0.9981 | 0.9985 | 0.67% | 0.99984 | 4.4% |
+| `support` ($\alpha=0.05$) | `unimodal` | 90.8 | **1,011** | 998 | **13** | **0.9925** | **0.9995** | **0.9991** | 0.9992 | **0.9992** | **0.59%** | 0.99971 | **0.0%** |
+| `support` ($\alpha=0.05$) | `logconcave` | **63.5** | 1,051 | 998 | 53 | 0.9732 | 0.9993 | 0.9989 | **0.9992** | 0.9989 | 0.64% | **0.99984** | **0.0%** |
+
+All six configurations recover **998/1,000 compounds (`99.8%` recall)** with **`99.9%` absent-sample specificity**. Enforcing shape constraints completely eliminates multi-peak artefacts (`4.4–4.8% → 0.0%`) and cuts elution-profile error (`1 - cos`) by **60–65%** on co-eluting doublets and trace peaks: `shape = "unimodal"` with `ic = "support"` achieves the highest precision and $F_1$ (**`0.9925`**, cutting false positives by **76%** from `54` to `13`), while `shape = "logconcave"` runs **2× faster** than unconstrained (`63.5 s` vs. `124.2 s`) with the highest trace-peak elution fidelity (`0.99922`) and exact 88M-cell ground-truth $R^2$ (`0.99984`).
+
 ## Independent tests of rank
 
 ![Frequency of fitting a single component and rejecting zero rank with one or sixteen training arrays](figures/independent-arrays.png)

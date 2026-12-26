@@ -23,7 +23,7 @@ Description: A unified, scalable framework for low-rank tensor factorisation
     border-rank degeneracy guards, and split-sample likelihood-ratio deletion
     tests.
 Depends: R (>= 4.1.0)
-Imports: Rcpp, MASS, parallel, stats, utils
+Imports: methods, Rcpp, MASS, parallel, stats, utils
 Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown, ggplot2
 LinkingTo: Rcpp
 VignetteBuilder: knitr

@@ -90,6 +90,37 @@ Finally, we evaluated \pkg\ on two classic analytical chemistry problems with st
   \label{fig:chem}
 \end{figure}
 
+\paragraph{1,000-Compound 88M-cell sparse CSF GC/MS and elution shape constraints.}
+To evaluate Path~C at full cohort scale without allocating a dense 3-way array, we simulated a strictly trilinear $10{,}000\text{ scans} \times 550\text{ m/z} \times 16\text{ samples}$ Poisson ion-count tensor ($88.0\times 10^6$ cells, $671$\,MB dense) containing $K = 1{,}000$ asymmetric exponentially modified Gaussian (EMG) compounds, each present in \emph{exactly half} (8 of 16) of the samples ($8{,}000$ compound--sample instances, including $400$ closely co-eluting doublets separated by $2$--$5$ scans with shared EI fragment ions and $250$ trace low-SNR peaks) plus heterogeneous column bleed (\code{gcms\_shape\_1000\_10000x550x16.csv}). Stored natively as a \code{csf\_tensor()} ($\mathrm{nnz} = 2.09\times 10^6$, $2.38\%$ nonzero), the cube requires just $29.2$\,MB RAM (\code{materialize = FALSE}). Table~\ref{tab:gcms_1000} and Figure~\ref{fig:gcms_1000} compare unconstrained (\code{"none"}), unimodal (\code{"unimodal"}), and log-concave (\code{"logconcave"}) elution profiles under both \code{ic = "prediction"} and \code{ic = "support"} (6 OpenMP threads). Every configuration recovers \textbf{998/1,000 compounds} ($99.8\%$ recall) and achieves $99.9\%$ absent-sample specificity. Both shape constraints completely eliminate multi-peak artefacts ($4.4$--$4.8\% \to 0.0\%$) and cut co-eluting and trace-peak elution error ($1 - \cos$) by $60$--$65\%$: \code{"unimodal"} with \code{ic = "support"} attains $F_1 = \mathbf{0.9925}$ (cutting false positives by $76\%$, from $54$ down to $13$), while \code{"logconcave"} runs $2\times$ faster than unconstrained ($63.5$\,s vs.\ $124.2$\,s) with the highest trace-peak cosine ($0.9992$) and exact 88M-cell ground-truth $R^2 = \mathbf{0.99984}$.
+
+\begin{table}[t]
+\centering
+\caption{1,000-compound $10{,}000\text{ scans} \times 550\text{ m/z} \times 16\text{ samples}$ ($88.0\text{M}$-cell, $29.2$\,MB sparse CSF) trilinear GC/MS benchmark, each compound absent in half of the 16 samples (\code{gcms\_shape\_1000\_10000x550x16.csv}, 6 threads).}
+\label{tab:gcms_1000}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
+\toprule
+\code{ic} & \code{shape} & Time (s) & $\widehat k$ & Match & FP & $F_1$ & Cos$_{\mathrm{co}}$ & Cos$_{\mathrm{tr}}$ & Abund.\ $r$ & 88M $R^2$ & Multi-pk \\
+\midrule
+\code{prediction} & \code{none}       & 136.3 & 1,059 & 998 & 61 & 0.9694 & 0.9974 & 0.9978 & 0.9985 & 0.99984 & 4.8\% \\
+\code{prediction} & \code{unimodal}   & 108.0 & 1,016 & 998 & 18 & 0.9901 & 0.9990 & 0.9992 & 0.9992 & 0.99971 & \textbf{0.0\%} \\
+\code{prediction} & \code{logconcave} &  80.0 & 1,067 & 998 & 69 & 0.9657 & 0.9989 & 0.9992 & 0.9989 & \textbf{0.99984} & \textbf{0.0\%} \\
+\addlinespace[2pt]
+\code{support}    & \code{none}       & 124.2 & 1,052 & 998 & 54 & 0.9727 & 0.9975 & 0.9981 & 0.9985 & 0.99984 & 4.4\% \\
+\code{support}    & \code{unimodal}   &  90.8 & \textbf{1,011} & 998 & \textbf{13} & \textbf{0.9925} & \textbf{0.9991} & 0.9992 & \textbf{0.9992} & 0.99971 & \textbf{0.0\%} \\
+\code{support}    & \code{logconcave} & \textbf{63.5} & 1,051 & 998 & 53 & 0.9732 & 0.9989 & \textbf{0.9992} & 0.9989 & \textbf{0.99984} & \textbf{0.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{gcms_shape_1000}
+  \caption{1,000-compound $10{,}000 \times 550 \times 16$ ($88.0\text{M}$-cell, $29.2$\,MB CSF) trilinear GC/MS benchmark (\code{gcms\_shape\_10000x550x16.R}). (A) Compound discovery $F_1$ and false positives under \code{ic = "prediction"} and \code{"support"} (998/1,000 matched across all modes). (B) Elution-profile error $10^3(1-\cos)$ on co-eluting doublets and trace peaks. (C) Illustrative co-eluting doublet showing elimination of unconstrained secondary-lobe distortion. (D) Runtime (6 threads) and multi-peak artefact rates.}
+  \label{fig:gcms_1000}
+\end{figure}
+
 \subsection{Cross-Suite Harmonised Families, Sparse COO Tensors, and Count Thinning}\label{sec:app_harm}
 
 To harmonise \pkg\ with the full five-package \code{auto}-suite for zero-inflated single-cell tensors, overdispersed longitudinal microbiomes, outlier-corrupted assays, and sparse multi-way storage, \code{gtf()} supports four extended families and two structural tools (proofs in Appendix~\ref{app:harm_tensor}):

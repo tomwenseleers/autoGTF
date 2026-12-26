@@ -42,6 +42,14 @@
 
 .ev_array <- function(x, dims, what, default = 1) {
     if (is.null(x)) x <- default
+    if (inherits(x, "autoGTF_slice_offset")) {
+        om <- attr(x, "ordered_mode")
+        other <- setdiff(seq_along(dims), om)
+        perm_o <- c(om, other)
+        inv_p <- order(perm_o)
+        return(as.numeric(aperm(array(rep(as.numeric(x), each = dims[om]),
+                                      dim = dims[perm_o]), inv_p)))
+    }
     if (inherits(x, "Matrix")) x <- as.matrix(x)
     if (!is.numeric(x) || !(length(x) == 1L ||
         identical(as.integer(dim(x)), as.integer(dims))))

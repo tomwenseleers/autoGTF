@@ -68,6 +68,24 @@ Dropping the nonnegative second term on the left yields the claim.
 Under random observation fraction $\rho = |\Omega|/N$, zero-filling $\Omega^c$ scales entrywise noise variance by $\rho$, so mode-$m$ unfolding screens test $s_{m,j}^2 / (\rho \widehat\phi) > \tau_m$. Re-screening the converged masked residual $P_\Omega(Y - B - \widehat T)$ removes initial zero-imputation attenuation of signal singular values while remaining calibrated against $\rho \widehat\phi\,\tau_m$ on pure noise.
 
 
+\subsection{Per-Mode Shape Projections and Zero-Copy Sparse CSF Identities}\label{app:tensor_shape_csf}
+
+\paragraph{Exact $O(n_m)$ unimodal and $O(q)$ discrete log-concave mode updates.}
+For any mode $m$ carrying \code{shape = "unimodal"}, prefix non-decreasing and suffix non-increasing weighted PAVA \citep{stout2008} locate the globally optimal apex and unimodal projection in $O(n_m)$ flops; under \code{nonnegative = TRUE}, merging adjacent PAVA blocks whenever their clamped values $\max(0, \sum h_j z_j / \sum h_j)$ violate monotonicity preserves exact KKT optimality while pooling raw sufficient statistics. For \code{shape = "logconcave"}, discrete concavity $D u \le 0$ on a contiguous support of length $q$ is solved exactly in $O(q)$ flops per active-set iteration via tridiagonal $\mathrm{LDL}^\top$ projection and the exact $2q$-flop KKT dual recurrence $p_i = -\sum_{j=0}^i w_j(u_j - z_j)$, $\lambda_i = \lambda_{i-1} + \Delta_i p_i$ ($i = 0, \dots, q - 3$, $\lambda_{-1} = 0$). On identity-link nonnegative profiles $b_j = \exp(\eta_j)$, using the exact positive log-parameter curvature $h_{\eta,j} = b_j^2 h_j + \max(0, -b_j g_j)$ keeps every zero-count Poisson tail scan strictly well-conditioned. In ordered-mode BIC/prediction pricing, replacing $\log\binom{w_q}{s_1}$ by $\min\{\log\binom{w_q}{s_1}, (2 + \max(0, \mathrm{df}_{\mathrm{lc}} - 2))\log w_q\}$ (where $\mathrm{df}_{\mathrm{lc}}$ counts active affine knots) reflects the reduced face complexity of concave log-profiles.
+
+\paragraph{Zero-copy $O(\mathrm{nnz})$ sparse CSF ordered-mode identities.}
+Storing a 3-way sparse tensor in Compressed Sparse Fiber (CSF) order \citep{smith2015csf} along time-slice pointers \code{t\_ptr} and fiber indices \code{(c\_idx, s\_idx)} allows exact \code{ordered\_mode} optimisation without ever materialising an $n_t \times n_c \times n_s$ dense array:
+\begin{itemize}
+  \item \emph{Missing-as-NA (\code{missing\_as\_na = TRUE}):} All six native EDF deviances, scores, and Hessians evaluate strictly over the $\mathrm{nnz}$ stored entries.
+  \item \emph{Poisson / quasi-Poisson structural zeros (\code{missing\_as\_na = FALSE}):} Splitting $\sum_{\text{all}} \{y\log(y/\mu) - y + \mu\} = \sum_{p\in\mathrm{nnz}} (y_p\log(y_p/\mu_p) - y_p) + n_t\sum_{c,s} b_{cs} + \sum_{q=1}^k (\sum_{t=r_{0q}}^{r_{1q}} T_{tq})(\sum_c C_{cq})(\sum_s S_{sq})$ evaluates exact deviance in $O(\mathrm{nnz} + k(w + n_c + n_s))$ time. Likewise, the exact per-component deletion deviance increase for backward pruning simplifies to
+  \[
+    \Delta D_q = \frac{2}{\phi}\!\left\{\sum_{p \in \mathrm{win}_q:\, y_p > 0} y_p \log\!\left(\frac{\mu_p}{\max(\mu_{\min}, \mu_p - T_{t_p q} C_{c_p q} S_{s_p q})}\right) - \left(\sum_{t=r_{0q}}^{r_{1q}} T_{tq}\right)\!\left(\sum_c C_{cq}\right)\!\left(\sum_s S_{sq}\right)\right\},
+  \]
+  evaluated across all $k$ components in one $O(\sum_q \mathrm{nnz}_{\mathrm{win}_q})$ OpenMP pass.
+  \item \emph{Gaussian structural zeros (\code{missing\_as\_na = FALSE}):} Exact squared error expands as $\|Y\|_F^2 - 2\langle Y, \mu\rangle + \|\mu\|_F^2$, combining $O(\mathrm{nnz}_{\mathrm{win}_q})$ sparse MTTKRP inner products with exact overlapping factor Gram products $(T_q^\top T_{q'})(C_q^\top C_{q'})(S_q^\top S_{q'})$.
+  \item \emph{Deterministic OpenMP interval colouring:} Greedy interval colouring partitions the $k$ component windows $[r_{0q}, r_{1q}]$ into colour classes of mutually disjoint time intervals. Sweeping components in parallel within each colour class touches strictly disjoint slices of $\mu_{\mathrm{nz}}$ and is race-free and bit-for-bit identical across thread counts.
+\end{itemize}
+
 \section{Exact EM and Mode-Wise CRT-Poisson MM Derivations}\label{app:harm_tensor}
 
 \begin{proposition}[Monotone Ascent for Harmonised Tensor Families]\label{prop:tensor_mm}

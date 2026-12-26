@@ -1,3 +1,14 @@
+.parse_shape_gtf <- function(shape, M) {
+  valid <- c("none", "unimodal", "logconcave")
+  if (is.null(shape)) shape <- rep("none", M)
+  if (!is.character(shape) || !(length(shape) %in% c(1L, M)) ||
+      anyNA(shape) || !all(shape %in% valid)) {
+    stop(sprintf("shape must be a character vector of length 1 or %d with values in c('none', 'unimodal', 'logconcave').", M))
+  }
+  if (length(shape) == 1L) shape <- rep(shape, M)
+  list(names = unname(shape), id = as.integer(match(shape, valid) - 1L))
+}
+
 .parse_modes_arg <- function(arg, M, name) {
   if (is.null(arg) || (is.logical(arg) && length(arg) == 1L && isFALSE(arg))) {
     return(rep(FALSE, M))
@@ -334,9 +345,10 @@
 .sweep_gtf <- function(P, eta, factors, d, prices, cycles = 1L, mode_sel = 0L) {
   if (length(d) == 0L) return(list(factors = factors, eta = eta))
   f_in <- .scale_mode1(factors, d)
+  sh_id <- if (is.null(P$shape_id)) rep(0L, P$M) else as.integer(P$shape_id)
   if (!is.null(P$native)) {
     return(P$native(P$y, P$w, eta, f_in, P$dims, P$cfg, prices, P$nn,
-                    as.integer(cycles), as.integer(mode_sel), as.integer(P$ncores)))
+                    as.integer(cycles), as.integer(mode_sel), as.integer(P$ncores), sh_id))
   }
   .sweep_r_gtf(P, eta, f_in, prices, cycles, mode_sel)
 }
@@ -449,8 +461,15 @@
                als1, scales, SIMPLIFY = FALSE)
 
   ans <- list()
+  sh_id <- if (is.null(P$shape_id)) rep(0L, M) else P$shape_id
+  pos_modes <- (sh_id == 2L) & (P$f$link != "log")
   if (!P$nn) {
     ans[[1L]] <- u1
+    if (any(pos_modes)) {
+      pn <- function(v) { v <- pmax(v, 0); nrm <- sqrt(sum(v^2)); if (nrm > 1e-14) v / nrm else rep(1 / sqrt(length(v)), length(v)) }
+      ans[[length(ans) + 1L]] <- mapply(function(v, pm) if (pm) pn(v) else v, u1, pos_modes, SIMPLIFY = FALSE)
+      ans[[length(ans) + 1L]] <- mapply(function(v, pm) if (pm) pn(-v) else -v, u1, pos_modes, SIMPLIFY = FALSE)
+    }
     # Balanced matricisation SVD start for M >= 3 (bridges tensor-PCA gap)
     if (M >= 3L) {
       sp <- .balanced_split(dims)
@@ -637,6 +656,8 @@
   A$any_sparse <- FALSE
   A$sparse_modes <- rep(FALSE, P$M)
   A$prices <- rep(0, P$M)
+  A$shape_id <- rep(0L, P$M)
+  A$any_shape <- FALSE
   A$sweeps <- min(P$sweeps, 3L)
   A$cycles <- 1L
   A$anchors <- min(P$anchors, 2L)

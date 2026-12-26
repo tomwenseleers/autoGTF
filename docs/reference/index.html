@@ -38,7 +38,7 @@
     <div class="section level2">
       <h2 id="core-unified-tensor-factorisation-engine">Core Unified Tensor Factorisation Engine<a class="anchor" aria-label="anchor" href="#core-unified-tensor-factorisation-engine"></a></h2>
 
-      <div class="section-desc"><p>Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, extended harmonised families (ZIP, ZINB, mode-wise Dirichlet-Multinomial, Student-t), sparse COO tensors, Bregman NTF, and ordered 3-way PARAFAC with automatic rank selection.</p></div>
+      <div class="section-desc"><p>Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, extended harmonised families (ZIP, ZINB, mode-wise Dirichlet-Multinomial, Student-t), per-mode unimodal/log-concave shape constraints, sparse COO &amp; CSF tensors (<code><a href="../reference/gtf_extended_families.html">sparse_tensor()</a></code>, <code><a href="../reference/gtf_extended_families.html">csf_tensor()</a></code>), Bregman NTF, and zero-copy dense/sparse ordered 3-way PARAFAC with automatic rank selection.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -61,7 +61,7 @@
 
         <dt>
 
-          <code><a href="gtf_extended_families.html">gtf_zip()</a></code> <code><a href="gtf_extended_families.html">gtf_zinb()</a></code> <code><a href="gtf_extended_families.html">gtf_dm()</a></code> <code><a href="gtf_extended_families.html">gtf_student_t()</a></code> <code><a href="gtf_extended_families.html">sparse_tensor()</a></code>
+          <code><a href="gtf_extended_families.html">gtf_zip()</a></code> <code><a href="gtf_extended_families.html">gtf_zinb()</a></code> <code><a href="gtf_extended_families.html">gtf_dm()</a></code> <code><a href="gtf_extended_families.html">gtf_student_t()</a></code> <code><a href="gtf_extended_families.html">sparse_tensor()</a></code> <code><a href="gtf_extended_families.html">csf_tensor()</a></code> <code><a href="gtf_extended_families.html">as_coo_tensor()</a></code> <code><a href="gtf_extended_families.html">as_csf_tensor()</a></code> <code><a href="gtf_extended_families.html">print(<i>&lt;sparse_tensor&gt;</i>)</a></code>
 
         </dt>
         <dd>Extended Harmonised Noise Families and Sparse Tensor Support for autoGTF</dd>

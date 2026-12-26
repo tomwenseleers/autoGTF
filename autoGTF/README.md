@@ -19,8 +19,8 @@ Multi-way arrays (tensors) arise naturally across genomics (*genes × donors × 
 | **3. Sparse CP & Co-Clustering** | Mode-wise $\ell_0$ Kraft-coded sparsity on any mode subset (`sparse`) | `gtf(Y, sparse = c(FALSE, TRUE, TRUE))` | Localised multi-tissue gene modules, ecological hotspots |
 | **4. Generalised Exponential-Family CP (GCP)** | Poisson, NB2 (`gtf_nb()`), Binomial/Bernoulli logit, Gamma, IG + `main_effects`, `offset`, `NA` | `gtf(Y, poisson("log"), main_effects = 3)` | Ecological count cubes, binary interaction networks, omics |
 | **5. Bregman Nonnegative Tensor Factorisation** | Euclidean, KL/I-divergence, Itakura–Saito, NB2, binary logit NTF | `gtf(Y, poisson("identity"), nonnegative = TRUE)` | Fluorescence EEM with Rayleigh scatter masks, ecological guilds |
-| **6. Ordered 3-Way PARAFAC** | Localised contiguous elution profiles across 8 native exponential families ($K \gg \min_m n_m$) | `gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)` | Simultaneous 60-peak co-eluting multi-sample GC/MS & LC/MS |
-| **7. Harmonised Families & Sparse COO Tensors** | ZIP/ZINB (`gtf_zinb()`), mode-wise DM (`gtf_dm()`), Student-$t$ (`gtf_student_t()`), COO `sparse_tensor()`, and single-tensor `confirm_thinning()` | `gtf(Y, gtf_zinb())` / `gtf(sparse_tensor(...))` | Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes |
+| **6. Ordered & Shape-Constrained 3-Way PARAFAC** | Dense or zero-copy $O(\mathrm{nnz})$ sparse COO/CSF 3-way mixtures + per-mode exact unimodal / log-concave shape constraints (`shape`) | `gtf(csf_Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 1, shape = c("logconcave", "none", "none"))` | 88M-cell multi-sample GC/MS & LC/MS (`10,000 × 550 × 16`), 2D GC×GC–MS |
+| **7. Harmonised Families & Sparse COO/CSF Tensors** | ZIP/ZINB (`gtf_zinb()`), mode-wise DM (`gtf_dm()`), Student-$t$ (`gtf_student_t()`), COO `sparse_tensor()`, CSF `csf_tensor()`, and `confirm_thinning()` | `gtf(Y, gtf_zinb())` / `gtf(as_csf_tensor(Y))` | Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes |
 
 ---
 
@@ -83,7 +83,10 @@ fit_eco <- gtf(pyrifos_tensor, main_effects = 3L, ic = "prediction")
 ## Showcase 2: Analytical Chemistry — 60-Peak Co-Eluting 3-Way GC/MS & Rayleigh-Masked EEM
 
 * **Simultaneous 3-way GC/MS PARAFAC:** Across a $12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}$ Poisson ion-count tensor (`1.44 million` entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), `gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))` resolves **all 60/60 compounds in 24.8 s** (8 threads) with **mean spectral cosine 0.99999** and **abundance correlation $r = 0.99985$**!
+* **1,000-compound 88M-cell zero-copy sparse CSF GC/MS & shape constraints (`10,000 × 550 × 16`, each compound absent in half of the 16 samples, 8,000 compound–sample instances, 400 closely co-eluting within 2–5 scans):** Stored natively as a `29.2 MB` `csf_tensor()` (vs. `671 MB` dense, `nnz = 2.09M`, 2.38% nonzero), all modes recover **998/1,000 compounds (`99.8%` recall, `99.9%` absent-sample specificity)**. Under `ic = "support"`, `shape = c("unimodal", "none", "none")` cuts false positives by **76%** (`54 → 13`, $F_1 = \mathbf{0.9925}$, co-eluting cosine `0.9991`, sample abundance $r = 0.9992$, `0.59%` median area error, `0.0%` multi-peak artefacts, `90.8 s` on 6 threads), while `shape = c("logconcave", "none", "none")` runs **2× faster** than unconstrained (`63.5 s` vs. `124.2 s`) with the highest trace-peak cosine (`0.9992`) and full 88M-cell $R^2 = \mathbf{0.99984}$ (`0.0%` multi-peak artefacts).
 * **Fluorescence EEM with 22.7% structured Rayleigh scatter mask:** Nonnegative Gaussian CP (`nonnegative = TRUE`) automatically recovers **all 4/4 fluorophores in 0.77 s**, achieving overall $R^2 = \mathbf{0.9992}$ and imputing the masked scatter bands at **$R^2 = 0.9271$**.
+
+![1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark](man/figures/gcms_shape_1000.png)
 
 ![60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM](man/figures/fig3_applications.png)
 

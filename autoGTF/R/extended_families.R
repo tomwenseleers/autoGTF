@@ -12,9 +12,11 @@
 #'     (CRT) Poisson Majorisation--Minimisation without pseudocounts.
 #'   \item \code{gtf_student_t()}: Outlier-robust Student-\eqn{t} CP tensor
 #'     factorisation via exact scale-mixture EM.
-#'   \item \code{sparse_tensor()}: Coordinate-list (COO) sparse tensor container
-#'     accepted natively by \code{\link{gtf}} (alongside \code{Matrix::dgCMatrix}
-#'     for 2-way tensors).
+#'   \item \code{sparse_tensor()} & \code{csf_tensor()}: Coordinate-list (COO)
+#'     and Compressed Sparse Fiber (CSF) sparse tensor containers accepted
+#'     natively by \code{\link{gtf}} (including zero-copy \eqn{O(\mathrm{nnz})}
+#'     \code{ordered_mode} fitting without dense array allocation, alongside
+#'     \code{Matrix::dgCMatrix} for 2-way tensors).
 #' }
 #'
 #' @param theta Positive NB2 size parameter for \code{gtf_zinb()}, or
@@ -24,12 +26,17 @@
 #'   \code{NULL}, e.g., taxa/genes mode).
 #' @param df Student-\eqn{t} degrees of freedom \eqn{\nu > 1.5} (default \code{4}).
 #' @param indices Integer matrix (\code{nnz x M}) of 1-based coordinates for
-#'   \code{sparse_tensor()}.
+#'   \code{sparse_tensor()} and \code{csf_tensor()}.
 #' @param values Numeric vector of length \code{nnz} of observed entries.
 #' @param dims Integer vector of tensor mode dimensions.
+#' @param mode_order Optional integer permutation of \code{1..length(dims)}
+#'   defining outer-to-inner CSF fiber hierarchy (defaults to \code{seq_along(dims)}).
+#' @param x Dense array, \code{Matrix::dgCMatrix}, \code{sparse_tensor}, or
+#'   \code{csf_tensor} to convert via \code{as_csf_tensor()} / \code{as_coo_tensor()}.
 #' @param missing_as_na Logical; if \code{TRUE}, unlisted entries are treated as
 #'   missing (\code{NA}) for tensor completion; if \code{FALSE} (default),
 #'   unlisted entries are structural zeros.
+#' @param ... Further S3 arguments.
 #' @return A tagged family object or \code{"sparse_tensor"} object.
 #' @examples
 #' set.seed(1)
@@ -104,18 +111,187 @@ gtf_student_t <- function(df = 4) {
 #' @rdname gtf_extended_families
 #' @export
 sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
+  dims <- as.integer(dims)
+  M <- length(dims)
+  if (M < 2L || anyNA(dims) || any(dims < 2L)) {
+    stop("dims must be an integer vector of length >= 2 with entries >= 2.")
+  }
   idx <- as.matrix(indices)
-  stopifnot(is.numeric(idx), ncol(idx) == length(dims), nrow(idx) == length(values))
-  structure(list(indices = idx, values = as.numeric(values),
-                 dims = as.integer(dims), missing_as_na = isTRUE(missing_as_na)),
+  storage.mode(idx) <- "integer"
+  vals <- as.numeric(values)
+  stopifnot(ncol(idx) == M, nrow(idx) == length(vals))
+  if (nrow(idx) > 0L) {
+    if (anyNA(idx)) stop("indices cannot contain NA.")
+    for (m in seq_len(M)) {
+      if (any(idx[, m] < 1L | idx[, m] > dims[m])) {
+        stop(sprintf("indices in mode %d out of range [1, %d].", m, dims[m]))
+      }
+    }
+    if (any(is.infinite(vals) | is.nan(vals))) stop("values must be finite.")
+    # Aggregate duplicate coordinates cleanly when present
+    ord <- do.call(order, lapply(seq_len(M), function(m) idx[, m]))
+    idx <- idx[ord, , drop = FALSE]
+    vals <- vals[ord]
+    if (nrow(idx) > 1L) {
+      same <- rep(TRUE, nrow(idx) - 1L)
+      for (m in seq_len(M)) same <- same & (idx[-1L, m] == idx[-nrow(idx), m])
+      if (any(same)) {
+        grp <- cumsum(c(TRUE, !same))
+        first <- !duplicated(grp)
+        idx <- idx[first, , drop = FALSE]
+        vals <- as.numeric(rowsum(vals, grp, reorder = FALSE))
+      }
+    }
+  }
+  structure(list(indices = idx, values = vals, dims = dims,
+                 nnz = nrow(idx), missing_as_na = isTRUE(missing_as_na)),
             class = "sparse_tensor")
+}
+
+#' @rdname gtf_extended_families
+#' @export
+csf_tensor <- function(indices, values, dims, mode_order = NULL, missing_as_na = FALSE) {
+  coo <- sparse_tensor(indices, values, dims, missing_as_na = missing_as_na)
+  M <- length(coo$dims)
+  if (is.null(mode_order)) {
+    mode_order <- seq_len(M)
+  } else {
+    mode_order <- as.integer(mode_order)
+    if (length(mode_order) != M || !setequal(mode_order, seq_len(M))) {
+      stop("mode_order must be a permutation of 1..length(dims).")
+    }
+  }
+  idx_p <- coo$indices[, mode_order, drop = FALSE]
+  vals <- coo$values
+  nnz <- nrow(idx_p)
+  if (nnz > 0L) {
+    ord <- do.call(order, lapply(seq_len(M), function(l) idx_p[, l]))
+    idx_p <- idx_p[ord, , drop = FALSE]
+    vals <- vals[ord]
+  }
+  # Build Smith-Karypis Compressed Sparse Fiber (CSF) tree pointers & fiber IDs
+  fptr <- vector("list", M - 1L)
+  fids <- vector("list", M)
+  if (nnz == 0L) {
+    for (l in seq_len(M - 1L)) fptr[[l]] <- 0L
+    for (l in seq_len(M)) fids[[l]] <- integer(0)
+  } else {
+    # Track unique prefix nodes at each level 1..(M-1)
+    fids[[M]] <- idx_p[, M]
+    node_ids <- vector("list", M - 1L)
+    for (l in seq_len(M - 1L)) {
+      if (nnz == 1L) {
+        chg <- TRUE
+      } else {
+        chg <- rep(FALSE, nnz)
+        chg[1L] <- TRUE
+        for (r in seq_len(l)) chg[-1L] <- chg[-1L] | (idx_p[-1L, r] != idx_p[-nnz, r])
+      }
+      starts_l <- which(chg)
+      fids[[l]] <- idx_p[starts_l, l]
+      node_ids[[l]] <- starts_l
+    }
+    # Link parent nodes at level l to child node spans at level l + 1
+    for (l in seq_len(M - 1L)) {
+      p_starts <- node_ids[[l]]
+      if (l == M - 1L) {
+        fptr[[l]] <- as.integer(c(p_starts - 1L, nnz))
+      } else {
+        c_starts <- node_ids[[l + 1L]]
+        pos <- match(p_starts, c_starts)
+        fptr[[l]] <- as.integer(c(pos - 1L, length(c_starts)))
+      }
+    }
+  }
+  structure(list(dims = coo$dims, mode_order = mode_order,
+                 fptr = fptr, fids = fids, vals = vals,
+                 nnz = nnz, missing_as_na = isTRUE(missing_as_na)),
+            class = c("csf_tensor", "sparse_tensor"))
+}
+
+#' @rdname gtf_extended_families
+#' @export
+as_coo_tensor <- function(x) {
+  if (inherits(x, "csf_tensor")) {
+    M <- length(x$dims)
+    nnz <- x$nnz
+    if (nnz == 0L) {
+      return(sparse_tensor(matrix(integer(0), 0L, M), numeric(0), x$dims, x$missing_as_na))
+    }
+    idx_p <- matrix(0L, nnz, M)
+    idx_p[, M] <- x$fids[[M]]
+    # Expand each level's fids down to the nnz leaves via nested fiber pointers
+    # Start from leaf count per level-(M-1) node and lift upwards
+    leaf_counts <- diff(x$fptr[[M - 1L]])
+    idx_p[, M - 1L] <- rep.int(x$fids[[M - 1L]], leaf_counts)
+    if (M >= 3L) {
+      cur_counts <- leaf_counts
+      for (l in seq.int(M - 2L, 1L, by = -1L)) {
+        fp <- x$fptr[[l]]
+        n_par <- length(x$fids[[l]])
+        par_counts <- integer(n_par)
+        for (i in seq_len(n_par)) {
+          a <- fp[i] + 1L; b <- fp[i + 1L]
+          if (b >= a) par_counts[i] <- sum(cur_counts[a:b])
+        }
+        idx_p[, l] <- rep.int(x$fids[[l]], par_counts)
+        cur_counts <- par_counts
+      }
+    }
+    inv_ord <- order(x$mode_order)
+    idx <- idx_p[, inv_ord, drop = FALSE]
+    return(structure(list(indices = idx, values = x$vals, dims = x$dims,
+                          nnz = nnz, missing_as_na = x$missing_as_na),
+                     class = "sparse_tensor"))
+  }
+  if (inherits(x, "sparse_tensor")) return(x)
+  if (inherits(x, "sparseMatrix")) {
+    sm <- methods::as(x, "TsparseMatrix")
+    idx <- cbind(sm@i + 1L, sm@j + 1L)
+    return(sparse_tensor(idx, sm@x, dim(x), missing_as_na = FALSE))
+  }
+  if (is.array(x) || is.matrix(x)) {
+    dims <- dim(x)
+    has_na <- anyNA(x)
+    sel <- if (has_na) which(!is.na(x), arr.ind = TRUE) else which(x != 0, arr.ind = TRUE)
+    return(sparse_tensor(sel, as.numeric(x[sel]), dims, missing_as_na = has_na))
+  }
+  stop("Cannot coerce object to COO sparse_tensor.")
+}
+
+#' @rdname gtf_extended_families
+#' @export
+as_csf_tensor <- function(x, mode_order = NULL, missing_as_na = NULL) {
+  if (inherits(x, "csf_tensor") && (is.null(mode_order) || identical(as.integer(mode_order), x$mode_order)) &&
+      (is.null(missing_as_na) || identical(isTRUE(missing_as_na), x$missing_as_na))) {
+    return(x)
+  }
+  coo <- as_coo_tensor(x)
+  mna <- if (is.null(missing_as_na)) coo$missing_as_na else isTRUE(missing_as_na)
+  csf_tensor(coo$indices, coo$values, coo$dims, mode_order = mode_order, missing_as_na = mna)
+}
+
+#' @rdname gtf_extended_families
+#' @export
+print.sparse_tensor <- function(x, ...) {
+  fmt <- if (inherits(x, "csf_tensor")) "CSF" else "COO"
+  nnz <- if (!is.null(x$nnz)) x$nnz else length(x$values)
+  N <- prod(as.double(x$dims))
+  cat(sprintf("autoGTF %s sparse tensor | dims = %s | nnz = %d (%.2f%%) | unlisted = %s\n",
+              fmt, paste(x$dims, collapse = " x "), nnz, 100 * nnz / max(1, N),
+              if (isTRUE(x$missing_as_na)) "NA (missing)" else "0 (structural zero)"))
+  if (inherits(x, "csf_tensor")) {
+    cat("Fiber mode order:", paste(x$mode_order, collapse = " -> "), "\n")
+  }
+  invisible(x)
 }
 
 .unpack_sparse_tensor <- function(y) {
   if (inherits(y, "sparseMatrix")) return(as.matrix(y))
+  if (inherits(y, "csf_tensor")) y <- as_coo_tensor(y)
   if (inherits(y, "sparse_tensor")) {
     arr <- array(if (y$missing_as_na) NA_real_ else 0.0, dim = y$dims)
-    arr[y$indices] <- y$values
+    if (nrow(y$indices) > 0L) arr[y$indices] <- y$values
     return(arr)
   }
   y
@@ -154,9 +330,12 @@ sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
 .gtf_extended <- function(y, family, nonnegative = FALSE, sparse = FALSE,
                           max_rank = NULL, offset = NULL, trials = 1,
                           dispersion = NULL, ic = "prediction", alpha = 0.05,
-                          sweeps = 6L, cycles = 2L, tol = 1e-6, ncores = 1L) {
+                          sweeps = 6L, cycles = 2L, tol = 1e-6, ncores = 1L,
+                          shape_id = NULL, shape_names = NULL) {
   y <- .unpack_sparse_tensor(y)
   dims <- as.integer(dim(y)); M <- length(dims); N <- prod(dims)
+  if (is.null(shape_id)) shape_id <- rep(0L, M)
+  if (is.null(shape_names)) shape_names <- rep("none", M)
   obs <- is.finite(y)
   ext_type <- attr(family, "gtf_ext")
   if (is.null(max_rank)) max_rank <- min(8L, min(dims))
@@ -186,6 +365,7 @@ sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
       criterion = ic, alpha = alpha, trials = trials,
       offset = if (is.null(offset)) 0 else offset,
       sparse = .parse_modes_arg(sparse, M, "sparse"),
+      shape = shape_names,
       ncores = ncores, model = "cp", has_na = !all(obs),
       missing_fraction = mean(!obs), cap_reached = (k >= max_rank)
     ), extra)
@@ -249,7 +429,7 @@ sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
         }
         sw <- tensor_coordinate_sweep(as.numeric(Y0), as.numeric(W_em), as.numeric(eta_try),
                                       f_try, dims, cfg, rep(0, M), isTRUE(nonnegative),
-                                      cycles, 0L, ncores)
+                                      cycles, 0L, ncores, shape_id)
         f_try <- sw$factors
         eta_try <- array(sw$eta, dim = dims)
       }
@@ -310,7 +490,7 @@ sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
         eta_sh <- eta_try + log(e_crt)
         sw <- tensor_coordinate_sweep(as.numeric(y_crt), as.numeric(W_base), as.numeric(eta_sh),
                                       f_try, dims, cfg, rep(0, M), isTRUE(nonnegative),
-                                      cycles, 0L, ncores)
+                                      cycles, 0L, ncores, shape_id)
         f_try <- sw$factors
         eta_try <- array(sw$eta, dim = dims) - log(e_crt)
       }
@@ -352,7 +532,7 @@ sparse_tensor <- function(indices, values, dims, missing_as_na = FALSE) {
       Y_em <- ifelse(obs, y, 0.0)
       sw <- tensor_coordinate_sweep(as.numeric(Y_em), as.numeric(W_em), as.numeric(eta_try),
                                     f_try, dims, cfg, rep(0, M), isTRUE(nonnegative),
-                                    cycles, 0L, ncores)
+                                    cycles, 0L, ncores, shape_id)
       f_try <- sw$factors
       eta_try <- array(sw$eta, dim = dims)
     }

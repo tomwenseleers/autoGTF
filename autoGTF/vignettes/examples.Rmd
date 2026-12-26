@@ -187,3 +187,36 @@ T_cnt <- array(rpois(prod(dims), exp(1.5 + 0.65 * M3)), dims)
 ct <- confirm_thinning(T_cnt, train_frac = 0.5, max_rank = 3L, control = "FWER", ncores = 2L)
 ct$confirmed_terms
 ```
+
+---
+
+## Per-Mode Shape Constraints (`shape`) & Zero-Copy Sparse COO/CSF `ordered_mode`
+
+Both general `gtf()` models and 3-way `ordered_mode` fits support per-mode `shape = c("none", "unimodal", "logconcave")` enforced in compiled C++17 via exact $O(n_m)$ prefix/suffix PAVA (`"unimodal"`) and exact $O(q)$ tridiagonal $\mathrm{LDL}^\top$ discrete log-concave projection (`"logconcave"`). For large sparse 3-way chromatographic cubes, pass a coordinate-list `sparse_tensor()` or Compressed Sparse Fiber `csf_tensor()` directly into `gtf(..., ordered_mode = ..., materialize = FALSE)` to fit in $O(\mathrm{nnz})$ memory without ever allocating a dense 3-way array:
+
+```{r shape-and-csf-demo}
+set.seed(2027)
+
+# (A) 3-way 2D GCxGC-MS tensor (GC1 x GC2 x m/z): double log-concave elution modes + free spectra
+g1 <- seq_len(20); g2 <- seq_len(18); nc_m <- 12L
+A1 <- cbind(exp(-0.5 * ((g1 - 6) / 2.2)^2), exp(-0.5 * ((g1 - 14) / 2.4)^2))
+A2 <- cbind(exp(-0.5 * ((g2 - 6) / 2.0)^2), exp(-0.5 * ((g2 - 13) / 2.2)^2))
+A3 <- matrix(0, nc_m, 2L); A3[1:6, 1] <- runif(6, 0.5, 1.5); A3[7:12, 2] <- runif(6, 0.5, 1.5)
+mu_2d <- array(0.4, c(20L, 18L, nc_m))
+for (q in 1:2) mu_2d <- mu_2d + 45 * outer(outer(A1[, q], A2[, q]), A3[, q])
+Y_2d <- array(rpois(length(mu_2d), mu_2d), dim(mu_2d))
+
+fit_2d <- gtf(Y_2d, family = poisson("identity"), nonnegative = TRUE,
+              shape = c("logconcave", "logconcave", "none"), max_rank = 4L, ncores = 2L)
+c(gcxgc_k = fit_2d$k, recon_r = round(cor(as.numeric(predict(fit_2d)), as.numeric(mu_2d)), 4))
+
+# (B) Zero-copy sparse CSF 3-way ordered_mode with log-concave elution profiles
+csf_gc <- as_csf_tensor(Y_gc, mode_order = c(2L, 3L, 1L))
+csf_gc
+fit_csf_lc <- gtf(csf_gc, family = poisson("identity"), nonnegative = TRUE,
+                  ordered_mode = 2L, shape = c("none", "logconcave", "none"),
+                  radius = 12L, materialize = FALSE, ncores = 2L)
+c(solver = fit_csf_lc$solver, k = fit_csf_lc$k, dense_mu_allocated = !is.null(fit_csf_lc$mu))
+# Reconstruct only a small scan slice on demand without densifying the full tensor
+dim(predict(fit_csf_lc, indices = list(NULL, 1:20, 1:5)))
+```

@@ -11,7 +11,7 @@ destination: ../docs
 home:
   title: "autoGTF — Unified exponential-family tensor factorisation with automatic rank selection"
   description: >-
-    One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.
+    One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), per-mode unimodal & log-concave shape constraints, zero-copy sparse COO/CSF 3-way GC/MS PARAFAC, Bregman NTF, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -48,7 +48,7 @@ navbar:
       href: articles/benchmarks.html
 reference:
 - title: Core Unified Tensor Factorisation Engine
-  desc: Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, extended harmonised families (ZIP, ZINB, mode-wise Dirichlet-Multinomial, Student-t), sparse COO tensors, Bregman NTF, and ordered 3-way PARAFAC with automatic rank selection.
+  desc: Fit Gaussian CP, multilinear Tucker/HOSVD/HOOI, sparse CP, generalised exponential-family CP with missing values, extended harmonised families (ZIP, ZINB, mode-wise Dirichlet-Multinomial, Student-t), per-mode unimodal/log-concave shape constraints, sparse COO & CSF tensors (`sparse_tensor()`, `csf_tensor()`), Bregman NTF, and zero-copy dense/sparse ordered 3-way PARAFAC with automatic rank selection.
   contents:
   - gtf
   - gtf_nb

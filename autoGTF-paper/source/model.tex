@@ -96,10 +96,10 @@ Tensor family & Special cases unified & \code{gtf()} specification & Primary sci
   & \code{nonnegative = TRUE}, \code{gaussian()} | \code{poisson("identity")} | \code{Gamma("identity")} | \code{gtf\_nb(link="identity")}
   & Fluorescence EEM with Rayleigh scatter masks \citep{bro}, nonnegative ecological guilds, count tensors \citep{chi} \\
 \addlinespace[3pt]
-\textbf{5.\;Ordered 3-Way PARAFAC}
-  & Localised windowed nonnegative 3-way mixtures with automatic baseline, peak proposal, and merging
-  & \code{ordered\_mode = 2}, \code{nonnegative = TRUE}, \code{radius}, \code{scope = "local" | "global"}
-  & Co-eluting multi-sample GC/MS \& LC/MS chromatographic deconvolution where $K \gg \min_m n_m$ \\
+\textbf{5.\;Ordered \& Shape-Constrained 3-Way PARAFAC}
+  & Dense or zero-copy $O(\mathrm{nnz})$ sparse COO/CSF 3-way mixtures + per-mode exact unimodal / log-concave shape constraints
+  & \code{ordered\_mode}, \code{shape = c("logconcave", ...)}, \code{csf\_tensor()}, \code{materialize = FALSE}
+  & Large-scale multi-sample GC/MS \& LC/MS ($10^4\times 550\times 16$), 2D GC$\times$GC--MS where $K \gg \min_m n_m$ \\
 \bottomrule
 \end{tabularx}
 \end{table}

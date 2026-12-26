@@ -10,9 +10,11 @@ gtf_dm(): Overdispersed Dirichlet-Multinomial CP tensor
     (CRT) Poisson Majorisation–Minimisation without pseudocounts.
 gtf_student_t(): Outlier-robust Student-\(t\) CP tensor
     factorisation via exact scale-mixture EM.
-sparse_tensor(): Coordinate-list (COO) sparse tensor container
-    accepted natively by gtf (alongside Matrix::dgCMatrix
-    for 2-way tensors).
+sparse_tensor() &amp;amp; csf_tensor(): Coordinate-list (COO)
+    and Compressed Sparse Fiber (CSF) sparse tensor containers accepted
+    natively by gtf (including zero-copy \(O(\mathrm{nnz})\)
+    ordered_mode fitting without dense array allocation, alongside
+    Matrix::dgCMatrix for 2-way tensors).
 
 "><meta property="og:description" content="Harmonises autoGTF with the broader auto-suite by adding:
 gtf_zip(): Zero-Inflated Poisson CP tensor factorisation via
@@ -25,9 +27,11 @@ gtf_dm(): Overdispersed Dirichlet-Multinomial CP tensor
     (CRT) Poisson Majorisation–Minimisation without pseudocounts.
 gtf_student_t(): Outlier-robust Student-\(t\) CP tensor
     factorisation via exact scale-mixture EM.
-sparse_tensor(): Coordinate-list (COO) sparse tensor container
-    accepted natively by gtf (alongside Matrix::dgCMatrix
-    for 2-way tensors).
+sparse_tensor() &amp;amp; csf_tensor(): Coordinate-list (COO)
+    and Compressed Sparse Fiber (CSF) sparse tensor containers accepted
+    natively by gtf (including zero-copy \(O(\mathrm{nnz})\)
+    ordered_mode fitting without dense array allocation, alongside
+    Matrix::dgCMatrix for 2-way tensors).
 
 "></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -78,9 +82,11 @@ sparse_tensor(): Coordinate-list (COO) sparse tensor container
     (CRT) Poisson Majorisation–Minimisation without pseudocounts.</p></li>
 <li><p><code>gtf_student_t()</code>: Outlier-robust Student-\(t\) CP tensor
     factorisation via exact scale-mixture EM.</p></li>
-<li><p><code>sparse_tensor()</code>: Coordinate-list (COO) sparse tensor container
-    accepted natively by <code><a href="gtf.html">gtf</a></code> (alongside <code>Matrix::dgCMatrix</code>
-    for 2-way tensors).</p></li>
+<li><p><code>sparse_tensor()</code> &amp; <code>csf_tensor()</code>: Coordinate-list (COO)
+    and Compressed Sparse Fiber (CSF) sparse tensor containers accepted
+    natively by <code><a href="gtf.html">gtf</a></code> (including zero-copy \(O(\mathrm{nnz})\)
+    <code>ordered_mode</code> fitting without dense array allocation, alongside
+    <code>Matrix::dgCMatrix</code> for 2-way tensors).</p></li>
 </ul></div>
 
     <div class="section level2">
@@ -93,7 +99,16 @@ sparse_tensor(): Coordinate-list (COO) sparse tensor container
 <span></span>
 <span><span class="fu">gtf_student_t</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">sparse_tensor</span><span class="op">(</span><span class="va">indices</span>, <span class="va">values</span>, <span class="va">dims</span>, missing_as_na <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">sparse_tensor</span><span class="op">(</span><span class="va">indices</span>, <span class="va">values</span>, <span class="va">dims</span>, missing_as_na <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">csf_tensor</span><span class="op">(</span><span class="va">indices</span>, <span class="va">values</span>, <span class="va">dims</span>, mode_order <span class="op">=</span> <span class="cn">NULL</span>, missing_as_na <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">as_coo_tensor</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">as_csf_tensor</span><span class="op">(</span><span class="va">x</span>, mode_order <span class="op">=</span> <span class="cn">NULL</span>, missing_as_na <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'sparse_tensor'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -120,7 +135,7 @@ sparse_tensor(): Coordinate-list (COO) sparse tensor container
 
 <dt id="arg-indices">indices<a class="anchor" aria-label="anchor" href="#arg-indices"></a></dt>
 <dd><p>Integer matrix (<code>nnz x M</code>) of 1-based coordinates for
-<code>sparse_tensor()</code>.</p></dd>
+<code>sparse_tensor()</code> and <code>csf_tensor()</code>.</p></dd>
 
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
@@ -135,6 +150,20 @@ sparse_tensor(): Coordinate-list (COO) sparse tensor container
 <dd><p>Logical; if <code>TRUE</code>, unlisted entries are treated as
 missing (<code>NA</code>) for tensor completion; if <code>FALSE</code> (default),
 unlisted entries are structural zeros.</p></dd>
+
+
+<dt id="arg-mode-order">mode_order<a class="anchor" aria-label="anchor" href="#arg-mode-order"></a></dt>
+<dd><p>Optional integer permutation of <code>1..length(dims)</code>
+defining outer-to-inner CSF fiber hierarchy (defaults to <code>seq_along(dims)</code>).</p></dd>
+
+
+<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dd><p>Dense array, <code>Matrix::dgCMatrix</code>, <code>sparse_tensor</code>, or
+<code>csf_tensor</code> to convert via <code>as_csf_tensor()</code> / <code>as_coo_tensor()</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Further S3 arguments.</p></dd>
 
 </dl></div>
     <div class="section level2">

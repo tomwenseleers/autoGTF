@@ -34,14 +34,21 @@ gtf(
   materialize = NULL,
   compiled = TRUE,
   bounds = NULL,
-  ncores = NULL
+  ncores = NULL,
+  shape = "none"
 )
 }
 \arguments{
-\item{y}{Numeric array of order \eqn{M \ge 2}. Missing entries (\code{NA})
-are supported natively across CP/GCP/NTF/ordered paths (zero-weight cells)
-and on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
-completion.}
+\item{y}{Numeric array of order \eqn{M \ge 2}, a \code{Matrix::dgCMatrix}
+(for \eqn{M = 2}), or a sparse tensor container created by
+\code{\link{sparse_tensor}} (COO) or \code{\link{csf_tensor}} /
+\code{\link{as_csf_tensor}} (CSF). Missing entries (\code{NA}) are
+supported natively across CP/GCP/NTF/ordered paths (zero-weight cells) and
+on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
+completion. With \code{ordered_mode}, COO/CSF sparse tensors run natively
+in \eqn{O(\mathrm{nnz})} memory without allocating a dense 3-way array
+(for Gaussian, Poisson/quasi-Poisson, or any family with
+\code{missing_as_na = TRUE}).}
 
 \item{family}{A scalar R GLM family object or constructor, or
 \code{\link{gtf_nb}()}.}
@@ -128,6 +135,15 @@ unconstrained real CP (\eqn{M \ge 3}).}
 
 \item{ncores}{Positive integer number of OpenMP threads. Leave \code{NULL}
 to use \code{max(1L, round(parallel::detectCores() / 2))}.}
+
+\item{shape}{Optional per-mode shape constraint: a character vector of length
+1 (applied to all modes) or length \eqn{M} with values in
+\code{c("none", "unimodal", "logconcave")}. \code{"unimodal"} enforces
+exact \eqn{O(n_m)} prefix/suffix PAVA unimodality; \code{"logconcave"}
+enforces exact \eqn{O(q)} tridiagonal \eqn{\mathrm{LDL}^\top} discrete
+log-concavity (nonnegative on identity/non-log links, or concave on log
+links so \eqn{\exp(u)} is log-concave). Supported on both general
+\code{model = "cp"} and dense or sparse \code{ordered_mode} fits.}
 }
 \value{
 An object of class \code{"autoGTF"}. For CP, \code{k} is the

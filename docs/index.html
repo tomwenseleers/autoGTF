@@ -13,8 +13,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="autoGTF — Unified exponential-family tensor factorisation with automatic rank selection">
-<meta name="description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
-<meta property="og:description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), sparse COO tensors, Bregman NTF, 3-way GC/MS PARAFAC, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
+<meta name="description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), per-mode unimodal &amp; log-concave shape constraints, zero-copy sparse COO/CSF 3-way GC/MS PARAFAC, Bregman NTF, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
+<meta property="og:description" content="One unified R/C++17 framework for order-M CP/PARAFAC, sparse tensor co-clustering, 16-family GCP (including ZIP, ZINB, mode-wise Dirichlet-Multinomial, and Student-t), per-mode unimodal &amp; log-concave shape constraints, zero-copy sparse COO/CSF 3-way GC/MS PARAFAC, Bregman NTF, complete and Masked EM-HOOI Tucker completion, and universal/thinning inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -110,17 +110,17 @@
 <td>Fluorescence EEM with Rayleigh scatter masks, ecological guilds</td>
 </tr>
 <tr>
-<td><strong>6. Ordered 3-Way PARAFAC</strong></td>
-<td>Localised contiguous elution profiles across 8 native exponential families (<span class="math inline">K \gg \min_m n_m</span>)</td>
-<td><code>gtf(Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 2)</code></td>
-<td>Simultaneous 60-peak co-eluting multi-sample GC/MS &amp; LC/MS</td>
+<td><strong>6. Ordered &amp; Shape-Constrained 3-Way PARAFAC</strong></td>
+<td>Dense or zero-copy <span class="math inline">O(\mathrm{nnz})</span> sparse COO/CSF 3-way mixtures + per-mode exact unimodal / log-concave shape constraints (<code>shape</code>)</td>
+<td><code>gtf(csf_Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 1, shape = c("logconcave", "none", "none"))</code></td>
+<td>88M-cell multi-sample GC/MS &amp; LC/MS (<code>10,000 × 550 × 16</code>), 2D GC×GC–MS</td>
 </tr>
 <tr>
-<td><strong>7. Harmonised Families &amp; Sparse COO Tensors</strong></td>
-<td>ZIP/ZINB (<code><a href="reference/gtf_extended_families.html">gtf_zinb()</a></code>), mode-wise DM (<code><a href="reference/gtf_extended_families.html">gtf_dm()</a></code>), Student-<span class="math inline">t</span> (<code><a href="reference/gtf_extended_families.html">gtf_student_t()</a></code>), COO <code><a href="reference/gtf_extended_families.html">sparse_tensor()</a></code>, and single-tensor <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
+<td><strong>7. Harmonised Families &amp; Sparse COO/CSF Tensors</strong></td>
+<td>ZIP/ZINB (<code><a href="reference/gtf_extended_families.html">gtf_zinb()</a></code>), mode-wise DM (<code><a href="reference/gtf_extended_families.html">gtf_dm()</a></code>), Student-<span class="math inline">t</span> (<code><a href="reference/gtf_extended_families.html">gtf_student_t()</a></code>), COO <code><a href="reference/gtf_extended_families.html">sparse_tensor()</a></code>, CSF <code><a href="reference/gtf_extended_families.html">csf_tensor()</a></code>, and <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
 </td>
 <td>
-<code>gtf(Y, gtf_zinb())</code> / <code>gtf(sparse_tensor(...))</code>
+<code>gtf(Y, gtf_zinb())</code> / <code>gtf(as_csf_tensor(Y))</code>
 </td>
 <td>Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes</td>
 </tr>
@@ -181,8 +181,13 @@
 <li>
 <strong>Simultaneous 3-way GC/MS PARAFAC:</strong> Across a <span class="math inline">12\text{ samples} \times 1{,}200\text{ scans} \times 100\text{ mass channels}</span> Poisson ion-count tensor (<code>1.44 million</code> entries) containing 60 asymmetric compounds (including 12 closely co-eluting pairs separated by just 5 scans), <code>gtf(ordered_mode = 2, nonnegative = TRUE, family = poisson("identity"))</code> resolves <strong>all 60/60 compounds in 24.8 s</strong> (8 threads) with <strong>mean spectral cosine 0.99999</strong> and <strong>abundance correlation <span class="math inline">r = 0.99985</span></strong>!</li>
 <li>
+<strong>1,000-compound 88M-cell zero-copy sparse CSF GC/MS &amp; shape constraints (<code>10,000 × 550 × 16</code>, each compound absent in half of the 16 samples, 8,000 compound–sample instances, 400 closely co-eluting within 2–5 scans):</strong> Stored natively as a <code>29.2 MB</code> <code><a href="reference/gtf_extended_families.html">csf_tensor()</a></code> (vs. <code>671 MB</code> dense, <code>nnz = 2.09M</code>, 2.38% nonzero), all modes recover <strong>998/1,000 compounds (<code>99.8%</code> recall, <code>99.9%</code> absent-sample specificity)</strong>. Under <code>ic = "support"</code>, <code>shape = c("unimodal", "none", "none")</code> cuts false positives by <strong>76%</strong> (<code>54 → 13</code>, <span class="math inline">F_1 = \mathbf{0.9925}</span>, co-eluting cosine <code>0.9991</code>, sample abundance <span class="math inline">r = 0.9992</span>, <code>0.59%</code> median area error, <code>0.0%</code> multi-peak artefacts, <code>90.8 s</code> on 6 threads), while <code>shape = c("logconcave", "none", "none")</code> runs <strong>2× faster</strong> than unconstrained (<code>63.5 s</code> vs. <code>124.2 s</code>) with the highest trace-peak cosine (<code>0.9992</code>) and full 88M-cell <span class="math inline">R^2 = \mathbf{0.99984}</span> (<code>0.0%</code> multi-peak artefacts).</li>
+<li>
 <strong>Fluorescence EEM with 22.7% structured Rayleigh scatter mask:</strong> Nonnegative Gaussian CP (<code>nonnegative = TRUE</code>) automatically recovers <strong>all 4/4 fluorophores in 0.77 s</strong>, achieving overall <span class="math inline">R^2 = \mathbf{0.9992}</span> and imputing the masked scatter bands at <strong><span class="math inline">R^2 = 0.9271</span></strong>.</li>
 </ul>
+<div class="float">
+<img src="reference/figures/gcms_shape_1000.png" alt="1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark"><div class="figcaption">1,000-Compound 88M-Cell Sparse CSF GC/MS Shape-Constraint Benchmark</div>
+</div>
 <div class="float">
 <img src="reference/figures/fig3_applications.png" alt="60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM"><div class="figcaption">60-Peak 3-Way GC/MS PARAFAC Deconvolution and Rayleigh-Masked Fluorescence EEM</div>
 </div>

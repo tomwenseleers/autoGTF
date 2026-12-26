@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // tensor_coordinate_sweep
-Rcpp::List tensor_coordinate_sweep(Rcpp::NumericVector y, Rcpp::NumericVector w, Rcpp::NumericVector eta0, Rcpp::List factors0, Rcpp::IntegerVector dims_in, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, bool positive, int cycles, int mode_sel, int ncores);
-RcppExport SEXP _autoGTF_tensor_coordinate_sweep(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP factors0SEXP, SEXP dims_inSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP positiveSEXP, SEXP cyclesSEXP, SEXP mode_selSEXP, SEXP ncoresSEXP) {
+Rcpp::List tensor_coordinate_sweep(Rcpp::NumericVector y, Rcpp::NumericVector w, Rcpp::NumericVector eta0, Rcpp::List factors0, Rcpp::IntegerVector dims_in, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, bool positive, int cycles, int mode_sel, int ncores, Rcpp::Nullable<Rcpp::IntegerVector> shape_in);
+RcppExport SEXP _autoGTF_tensor_coordinate_sweep(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP factors0SEXP, SEXP dims_inSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP positiveSEXP, SEXP cyclesSEXP, SEXP mode_selSEXP, SEXP ncoresSEXP, SEXP shape_inSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -27,7 +27,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type cycles(cyclesSEXP);
     Rcpp::traits::input_parameter< int >::type mode_sel(mode_selSEXP);
     Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
-    rcpp_result_gen = Rcpp::wrap(tensor_coordinate_sweep(y, w, eta0, factors0, dims_in, cfg, prices, positive, cycles, mode_sel, ncores));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type shape_in(shape_inSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_coordinate_sweep(y, w, eta0, factors0, dims_in, cfg, prices, positive, cycles, mode_sel, ncores, shape_in));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -111,8 +112,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // tensor_ordered_sweep
-Rcpp::List tensor_ordered_sweep(Rcpp::NumericVector y, Rcpp::NumericVector w, Rcpp::NumericVector mu0, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, int sweeps, int ncores);
-RcppExport SEXP _autoGTF_tensor_ordered_sweep(SEXP ySEXP, SEXP wSEXP, SEXP mu0SEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP sweepsSEXP, SEXP ncoresSEXP) {
+Rcpp::List tensor_ordered_sweep(Rcpp::NumericVector y, Rcpp::NumericVector w, Rcpp::NumericVector mu0, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, int sweeps, int ncores, Rcpp::Nullable<Rcpp::IntegerVector> shape_in);
+RcppExport SEXP _autoGTF_tensor_ordered_sweep(SEXP ySEXP, SEXP wSEXP, SEXP mu0SEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP sweepsSEXP, SEXP ncoresSEXP, SEXP shape_inSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -128,19 +129,140 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prices(pricesSEXP);
     Rcpp::traits::input_parameter< int >::type sweeps(sweepsSEXP);
     Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
-    rcpp_result_gen = Rcpp::wrap(tensor_ordered_sweep(y, w, mu0, T0, C0, S0, starts, ends, cfg, prices, sweeps, ncores));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type shape_in(shape_inSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_ordered_sweep(y, w, mu0, T0, C0, S0, starts, ends, cfg, prices, sweeps, ncores, shape_in));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tensor_sparse_ordered_mu
+Rcpp::NumericVector tensor_sparse_ordered_mu(Rcpp::IntegerVector t_ptr, Rcpp::IntegerVector c_idx, Rcpp::IntegerVector s_idx, Rcpp::NumericMatrix bg_cs, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, double lo);
+RcppExport SEXP _autoGTF_tensor_sparse_ordered_mu(SEXP t_ptrSEXP, SEXP c_idxSEXP, SEXP s_idxSEXP, SEXP bg_csSEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP loSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type t_ptr(t_ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type c_idx(c_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type s_idx(s_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type bg_cs(bg_csSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type T0(T0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type C0(C0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S0(S0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ends(endsSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_sparse_ordered_mu(t_ptr, c_idx, s_idx, bg_cs, T0, C0, S0, starts, ends, lo));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tensor_sparse_ordered_drop_delta
+Rcpp::NumericVector tensor_sparse_ordered_drop_delta(Rcpp::IntegerVector t_ptr, Rcpp::IntegerVector c_idx, Rcpp::IntegerVector s_idx, Rcpp::NumericVector y_val, Rcpp::NumericVector w_val, Rcpp::NumericVector mu_nz, Rcpp::NumericMatrix bg_cs, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, Rcpp::NumericVector cfg, bool missing_as_na, int ncores);
+RcppExport SEXP _autoGTF_tensor_sparse_ordered_drop_delta(SEXP t_ptrSEXP, SEXP c_idxSEXP, SEXP s_idxSEXP, SEXP y_valSEXP, SEXP w_valSEXP, SEXP mu_nzSEXP, SEXP bg_csSEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP cfgSEXP, SEXP missing_as_naSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type t_ptr(t_ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type c_idx(c_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type s_idx(s_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y_val(y_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_val(w_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_nz(mu_nzSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type bg_cs(bg_csSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type T0(T0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type C0(C0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S0(S0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ends(endsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< bool >::type missing_as_na(missing_as_naSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_sparse_ordered_drop_delta(t_ptr, c_idx, s_idx, y_val, w_val, mu_nz, bg_cs, T0, C0, S0, starts, ends, cfg, missing_as_na, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tensor_sparse_ordered_loss
+double tensor_sparse_ordered_loss(Rcpp::IntegerVector t_ptr, Rcpp::IntegerVector c_idx, Rcpp::IntegerVector s_idx, Rcpp::NumericVector y_val, Rcpp::NumericVector w_val, Rcpp::NumericVector mu_nz, Rcpp::NumericMatrix bg_cs, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, Rcpp::NumericVector cfg, bool missing_as_na);
+RcppExport SEXP _autoGTF_tensor_sparse_ordered_loss(SEXP t_ptrSEXP, SEXP c_idxSEXP, SEXP s_idxSEXP, SEXP y_valSEXP, SEXP w_valSEXP, SEXP mu_nzSEXP, SEXP bg_csSEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP cfgSEXP, SEXP missing_as_naSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type t_ptr(t_ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type c_idx(c_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type s_idx(s_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y_val(y_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_val(w_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_nz(mu_nzSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type bg_cs(bg_csSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type T0(T0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type C0(C0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S0(S0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ends(endsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< bool >::type missing_as_na(missing_as_naSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_sparse_ordered_loss(t_ptr, c_idx, s_idx, y_val, w_val, mu_nz, bg_cs, T0, C0, S0, starts, ends, cfg, missing_as_na));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tensor_sparse_ordered_peaks
+Rcpp::NumericMatrix tensor_sparse_ordered_peaks(Rcpp::IntegerVector t_ptr, Rcpp::IntegerVector c_idx, Rcpp::NumericVector y_val, Rcpp::NumericVector w_val, Rcpp::NumericVector mu_nz, int nc, Rcpp::NumericVector cfg);
+RcppExport SEXP _autoGTF_tensor_sparse_ordered_peaks(SEXP t_ptrSEXP, SEXP c_idxSEXP, SEXP y_valSEXP, SEXP w_valSEXP, SEXP mu_nzSEXP, SEXP ncSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type t_ptr(t_ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type c_idx(c_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y_val(y_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_val(w_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_nz(mu_nzSEXP);
+    Rcpp::traits::input_parameter< int >::type nc(ncSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_sparse_ordered_peaks(t_ptr, c_idx, y_val, w_val, mu_nz, nc, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
+// tensor_sparse_ordered_sweep
+Rcpp::List tensor_sparse_ordered_sweep(Rcpp::IntegerVector t_ptr, Rcpp::IntegerVector c_idx, Rcpp::IntegerVector s_idx, Rcpp::NumericVector y_val, Rcpp::NumericVector w_val, Rcpp::NumericVector mu_nz0, Rcpp::NumericMatrix bg_cs, Rcpp::NumericMatrix T0, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix S0, Rcpp::IntegerVector starts, Rcpp::IntegerVector ends, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, bool missing_as_na, int sweeps, int ncores, Rcpp::Nullable<Rcpp::IntegerVector> shape_in, Rcpp::Nullable<Rcpp::IntegerVector> active_q);
+RcppExport SEXP _autoGTF_tensor_sparse_ordered_sweep(SEXP t_ptrSEXP, SEXP c_idxSEXP, SEXP s_idxSEXP, SEXP y_valSEXP, SEXP w_valSEXP, SEXP mu_nz0SEXP, SEXP bg_csSEXP, SEXP T0SEXP, SEXP C0SEXP, SEXP S0SEXP, SEXP startsSEXP, SEXP endsSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP missing_as_naSEXP, SEXP sweepsSEXP, SEXP ncoresSEXP, SEXP shape_inSEXP, SEXP active_qSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type t_ptr(t_ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type c_idx(c_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type s_idx(s_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y_val(y_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_val(w_valSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_nz0(mu_nz0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type bg_cs(bg_csSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type T0(T0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type C0(C0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S0(S0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ends(endsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prices(pricesSEXP);
+    Rcpp::traits::input_parameter< bool >::type missing_as_na(missing_as_naSEXP);
+    Rcpp::traits::input_parameter< int >::type sweeps(sweepsSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type shape_in(shape_inSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type active_q(active_qSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_sparse_ordered_sweep(t_ptr, c_idx, s_idx, y_val, w_val, mu_nz0, bg_cs, T0, C0, S0, starts, ends, cfg, prices, missing_as_na, sweeps, ncores, shape_in, active_q));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_autoGTF_tensor_coordinate_sweep", (DL_FUNC) &_autoGTF_tensor_coordinate_sweep, 11},
+    {"_autoGTF_tensor_coordinate_sweep", (DL_FUNC) &_autoGTF_tensor_coordinate_sweep, 12},
     {"_autoGTF_tensor_reconstruct", (DL_FUNC) &_autoGTF_tensor_reconstruct, 4},
     {"_autoGTF_tensor_fisher_info", (DL_FUNC) &_autoGTF_tensor_fisher_info, 6},
     {"_autoGTF_tensor_main_effect_sweep", (DL_FUNC) &_autoGTF_tensor_main_effect_sweep, 8},
     {"_autoGTF_tensor_rank1_als_cpp", (DL_FUNC) &_autoGTF_tensor_rank1_als_cpp, 5},
     {"_autoGTF_tensor_null_edge", (DL_FUNC) &_autoGTF_tensor_null_edge, 6},
-    {"_autoGTF_tensor_ordered_sweep", (DL_FUNC) &_autoGTF_tensor_ordered_sweep, 12},
+    {"_autoGTF_tensor_ordered_sweep", (DL_FUNC) &_autoGTF_tensor_ordered_sweep, 13},
+    {"_autoGTF_tensor_sparse_ordered_mu", (DL_FUNC) &_autoGTF_tensor_sparse_ordered_mu, 10},
+    {"_autoGTF_tensor_sparse_ordered_drop_delta", (DL_FUNC) &_autoGTF_tensor_sparse_ordered_drop_delta, 15},
+    {"_autoGTF_tensor_sparse_ordered_loss", (DL_FUNC) &_autoGTF_tensor_sparse_ordered_loss, 14},
+    {"_autoGTF_tensor_sparse_ordered_peaks", (DL_FUNC) &_autoGTF_tensor_sparse_ordered_peaks, 7},
+    {"_autoGTF_tensor_sparse_ordered_sweep", (DL_FUNC) &_autoGTF_tensor_sparse_ordered_sweep, 19},
     {NULL, NULL, 0}
 };
 

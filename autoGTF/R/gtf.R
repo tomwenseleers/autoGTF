@@ -57,10 +57,16 @@ gtf_nb <- function(theta = NULL, link = "log") {
 #'     profiles along mode \code{m}.
 #' }
 #'
-#' @param y Numeric array of order \eqn{M \ge 2}. Missing entries (\code{NA})
-#'   are supported natively across CP/GCP/NTF/ordered paths (zero-weight cells)
-#'   and on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
-#'   completion.
+#' @param y Numeric array of order \eqn{M \ge 2}, a \code{Matrix::dgCMatrix}
+#'   (for \eqn{M = 2}), or a sparse tensor container created by
+#'   \code{\link{sparse_tensor}} (COO) or \code{\link{csf_tensor}} /
+#'   \code{\link{as_csf_tensor}} (CSF). Missing entries (\code{NA}) are
+#'   supported natively across CP/GCP/NTF/ordered paths (zero-weight cells) and
+#'   on \code{model = "tucker"} via Masked EM-HOOI automatic-rank Tucker
+#'   completion. With \code{ordered_mode}, COO/CSF sparse tensors run natively
+#'   in \eqn{O(\mathrm{nnz})} memory without allocating a dense 3-way array
+#'   (for Gaussian, Poisson/quasi-Poisson, or any family with
+#'   \code{missing_as_na = TRUE}).
 #' @param family A scalar R GLM family object or constructor, or
 #'   \code{\link{gtf_nb}()}.
 #' @param model Either \code{"cp"} (Canonical Polyadic / PARAFAC, default) or
@@ -118,6 +124,14 @@ gtf_nb <- function(theta = NULL, link = "log") {
 #' @param bounds Optional length-2 numeric predictor range \code{c(lo, hi)}.
 #' @param ncores Positive integer number of OpenMP threads. Leave \code{NULL}
 #'   to use \code{max(1L, round(parallel::detectCores() / 2))}.
+#' @param shape Optional per-mode shape constraint: a character vector of length
+#'   1 (applied to all modes) or length \eqn{M} with values in
+#'   \code{c("none", "unimodal", "logconcave")}. \code{"unimodal"} enforces
+#'   exact \eqn{O(n_m)} prefix/suffix PAVA unimodality; \code{"logconcave"}
+#'   enforces exact \eqn{O(q)} tridiagonal \eqn{\mathrm{LDL}^\top} discrete
+#'   log-concavity (nonnegative on identity/non-log links, or concave on log
+#'   links so \eqn{\exp(u)} is log-concave). Supported on both general
+#'   \code{model = "cp"} and dense or sparse \code{ordered_mode} fits.
 #' @return An object of class \code{"autoGTF"}. For CP, \code{k} is the
 #'   selected component count. For Tucker, \code{unfolding_ranks} contains
 #'   the screened dimensions after applying the supplied ceilings, while
@@ -136,7 +150,7 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
                         sweeps = NULL, cycles = 2L, anchors = 3L, rounds = 1L,
                         init = NULL, tol = 1e-6, ridge_guard = TRUE,
                         materialize = NULL, compiled = TRUE, bounds = NULL,
-                        ncores = NULL) {
+                        ncores = NULL, shape = "none") {
   model <- match.arg(model)
   ic <- match.arg(ic)
   scope <- match.arg(scope)
@@ -149,15 +163,51 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   ncores <- as.integer(ncores)
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or gtf_nb().")
+
+  # Native zero-copy O(nnz) sparse COO/CSF ordered_mode fast path (never densifies!)
+  if (inherits(y, "sparse_tensor") && !is.null(ordered_mode) && is.null(attr(family, "gtf_ext"))) {
+    dims_sp <- as.integer(y$dims)
+    M_sp <- length(dims_sp)
+    sh_sp <- .parse_shape_gtf(shape, M_sp)
+    sparse_modes_sp <- .parse_modes_arg(sparse, M_sp, "sparse")
+    center_modes_sp <- if (is.logical(center) && length(center) == 1L && isTRUE(center)) 1L else which(.parse_modes_arg(center, M_sp, "center"))
+    main_modes_sp <- .parse_modes_arg(main_effects, M_sp, "main_effects")
+    if (model != "cp") stop("ordered_mode requires model = 'cp'.")
+    stopifnot(length(ordered_mode) == 1L, ordered_mode %in% seq_len(M_sp))
+    ordered_mode <- as.integer(ordered_mode)
+    if (!isTRUE(nonnegative) || family$link != "identity" || length(center_modes_sp) > 0L ||
+        any(main_modes_sp) || !isTRUE(compiled)) {
+      stop("ordered_mode requires nonnegative=TRUE, identity link, no centring/main_effects, and compiled=TRUE.")
+    }
+    can_native_sparse <- isTRUE(y$missing_as_na) ||
+      (family$family %in% c("gaussian", "poisson", "quasipoisson"))
+    if (can_native_sparse) {
+      if (is.null(max_rank)) max_rank <- as.integer(ceiling(dims_sp[ordered_mode] / 3))
+      if (is.null(sweeps)) sweeps <- 8L
+      if (is.null(materialize)) materialize <- FALSE
+      ans <- .ordered_gtf_sparse(y, family, trials, offset, ic, alpha, dispersion, bounds,
+                                 ordered_mode, as.integer(max_rank), as.integer(radius),
+                                 as.integer(sweeps), as.integer(rounds), peak_cutoff, scope,
+                                 sparse_modes_sp, isTRUE(materialize), ncores, sh_sp$id)
+      f_out <- ans$family_resolved; ans$family_resolved <- NULL
+      ans$family <- f_out; ans$criterion <- ic; ans$alpha <- alpha
+      ans$trials <- trials; ans$ncores <- ncores
+      class(ans) <- "autoGTF"
+      return(ans)
+    }
+  }
+
   if (inherits(y, "sparseMatrix") || inherits(y, "sparse_tensor")) {
     y <- .unpack_sparse_tensor(y)
   }
   if (!is.null(attr(family, "gtf_ext"))) {
+    sh_ext <- .parse_shape_gtf(shape, length(dim(y)))
     return(.gtf_extended(y = y, family = family, nonnegative = nonnegative,
                          sparse = sparse, max_rank = max_rank, offset = offset,
                          trials = trials, dispersion = dispersion, ic = ic,
                          alpha = alpha, sweeps = sweeps, cycles = cycles,
-                         tol = tol, ncores = ncores))
+                         tol = tol, ncores = ncores,
+                         shape_id = sh_ext$id, shape_names = sh_ext$names))
   }
   if (!is.function(family$valideta)) family$valideta <- function(x) TRUE
   if (!is.function(family$validmu)) family$validmu <- function(x) TRUE
@@ -198,6 +248,10 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   has_na <- anyNA(y)
 
   nn <- isTRUE(nonnegative)
+  sh_parsed <- .parse_shape_gtf(shape, M)
+  shape_id <- sh_parsed$id
+  shape_names <- sh_parsed$names
+  any_shape <- any(shape_id > 0L)
   sparse_modes <- .parse_modes_arg(sparse, M, "sparse")
   any_sparse <- any(sparse_modes)
   center_modes <- if (is.logical(center) && length(center) == 1L && isTRUE(center)) {
@@ -218,6 +272,7 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
     ans$trials <- trials
     ans$ncores <- ncores
     if (is.null(ans$sparse)) ans$sparse <- sparse_modes
+    if (is.null(ans$shape)) ans$shape <- shape_names
     class(ans) <- "autoGTF"
     ans
   }
@@ -227,8 +282,8 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
     stop("Supply a finite positive dispersion.")
   # Path 1: Multilinear Tucker / HOSVD / HOOI (complete or masked EM-HOOI)
   if (model == "tucker") {
-    if (!gauss_id || nn || any_sparse || any_main || !is.null(ordered_mode)) {
-      stop("model='tucker' currently supports signed dense Gaussian identity tensors.")
+    if (!gauss_id || nn || any_sparse || any_main || any_shape || !is.null(ordered_mode)) {
+      stop("model='tucker' currently supports signed dense Gaussian identity tensors without shape constraints.")
     }
     if (has_na && length(center_modes) > 0L) {
       stop("Bro-Smilde across-mode centring (center) in Tucker requires complete tensors.")
@@ -297,7 +352,7 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
     if (P$autoPhi && P$id != 1L) stop("Supply dispersion for ordered non-Poisson fits.")
     ans <- .ordered_gtf(array(P$y, dim = dims), w_arr, off_arr, P, ordered_mode, max_rank,
                         as.integer(radius), as.integer(sweeps), as.integer(rounds),
-                        peak_cutoff, scope, sparse_modes, materialize, ncores)
+                        peak_cutoff, scope, sparse_modes, materialize, ncores, shape_id)
     ans$has_na <- has_na
     ans$missing_fraction <- mean(!obs_arr)
     ans$dispersion <- P$phi
@@ -346,6 +401,12 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
                   tol, bounds, isTRUE(ridge_guard), ncores)
   P$alpha <- alpha
   P$mode_df_adj <- mode_df_adj
+  P$shape_id <- shape_id
+  P$shape_names <- shape_names
+  P$any_shape <- any_shape
+  if (any_shape && is.null(P$native)) {
+    stop("Shape constraints require compiled = TRUE with a built-in exponential family.")
+  }
 
   # Optional white-tensor Monte Carlo calibration for ic = "support"
   mc_draws <- numeric(0)
@@ -462,7 +523,16 @@ predict.autoGTF <- function(object, indices = NULL,
     e <- full_e
   }
   off <- object$offset
-  if (length(off) == 1L) {
+  if (inherits(off, "autoGTF_slice_offset")) {
+    om <- attr(off, "ordered_mode")
+    other <- setdiff(seq_len(M), om)
+    off_sub_mat <- off[idx[[other[1L]]], idx[[other[2L]]], drop = FALSE]
+    perm_o <- c(om, other)
+    inv_p <- order(perm_o)
+    off_arr <- array(rep(as.numeric(off_sub_mat), each = sub_dims[om]),
+                     dim = sub_dims[perm_o])
+    e <- e + aperm(off_arr, inv_p)
+  } else if (length(off) == 1L) {
     e <- e + off
   } else {
     off_sub <- do.call(`[`, c(list(off), idx, list(drop = FALSE)))

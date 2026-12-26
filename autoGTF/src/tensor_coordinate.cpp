@@ -1,5 +1,6 @@
 // [[Rcpp::plugins(cpp17)]]
 #include <Rcpp.h>
+#include "shape_project.h"
 #include <vector>
 #include <cmath>
 #include <limits>
@@ -118,11 +119,17 @@ Rcpp::List tensor_coordinate_sweep(
     bool positive,
     int cycles,
     int mode_sel = 0,
-    int ncores = 1) {
+    int ncores = 1,
+    Rcpp::Nullable<Rcpp::IntegerVector> shape_in = R_NilValue) {
 
   GTFModel M(cfg);
   const int nmodes = dims_in.size();
   if (nmodes < 2) Rcpp::stop("Tensor must have at least two modes.");
+  std::vector<int> shape_modes(nmodes, 0);
+  if (shape_in.isNotNull()) {
+    Rcpp::IntegerVector sh(shape_in);
+    for (int m = 0; m < nmodes && m < sh.size(); ++m) shape_modes[m] = sh[m];
+  }
   std::vector<int> dims(nmodes);
   long long Nll = 1;
   for (int m = 0; m < nmodes; ++m) {
@@ -229,6 +236,251 @@ Rcpp::List tensor_coordinate_sweep(
         const int nl_nz = static_cast<int>(nz_left.size());
         const int nr_nz = static_cast<int>(nz_right.size());
         const double maxx = max_l * max_r;
+        const int sh_m = shape_modes[m];
+
+        if (sh_m > 0) {
+          const bool mode_nonneg = positive || (sh_m == autoshape::SHAPE_LOGCONCAVE && M.link != 1);
+          std::vector<double> b_old(b, b + nm), b_cur = b_old;
+
+          auto eval_dev_m = [&](const std::vector<double>& bc) -> double {
+            double loss = 0.;
+            for (int j = 0; j < nm; ++j) {
+              const double dj = bc[j] - b_old[j];
+              for (int ro = 0; ro < nr_nz; ++ro) {
+                const int io = nz_right[ro];
+                const double xr = right[io];
+                const int base_idx = io * stride_out + j * inner;
+                for (int ri = 0; ri < nl_nz; ++ri) {
+                  const int ii = nz_left[ri];
+                  const int a = base_idx + ii;
+                  const double e = pe[a] + left[ii] * xr * dj;
+                  if (!M.valid(e)) return INFINITY;
+                  const double wa = pw[a];
+                  if (wa > 0.) {
+                    double d;
+                    loss += wa * M.dev(py[a], M.mean(e, d));
+                  }
+                }
+              }
+            }
+            return loss;
+          };
+
+          auto accum_gh_m = [&](const std::vector<double>& bc,
+                                std::vector<double>& gv, std::vector<double>& hv,
+                                std::vector<double>& lb, std::vector<double>& ub) {
+            gv.assign(nm, 0.); hv.assign(nm, 0.);
+            lb.assign(nm, mode_nonneg ? 0. : -INFINITY);
+            ub.assign(nm, INFINITY);
+            for (int j = 0; j < nm; ++j) {
+              const double dj = bc[j] - b_old[j];
+              double g = 0., h = 0., lo = lb[j], hi = ub[j];
+              for (int ro = 0; ro < nr_nz; ++ro) {
+                const int io = nz_right[ro];
+                const double xr = right[io];
+                const int base_idx = io * stride_out + j * inner;
+                for (int ri = 0; ri < nl_nz; ++ri) {
+                  const int ii = nz_left[ri];
+                  const double xi = left[ii] * xr;
+                  const int a = base_idx + ii;
+                  const double e = pe[a] + xi * dj;
+                  const double base = pe[a] - b_old[j] * xi;
+                  const double l = (M.lo - base) / xi, u = (M.hi - base) / xi;
+                  lo = std::max(lo, std::min(l, u));
+                  hi = std::min(hi, std::max(l, u));
+                  const double wa = pw[a];
+                  if (wa <= 0.) continue;
+                  double d, mv = M.mean(e, d), t = wa * d / M.var(mv);
+                  g += xi * t * (py[a] - mv);
+                  h += xi * xi * t * d;
+                }
+              }
+              gv[j] = g; hv[j] = h; lb[j] = lo; ub[j] = hi;
+            }
+          };
+
+          std::vector<double> gv, hv, lb, ub, z(nm), b_prop(nm), b_try(nm);
+          double dev_cur = eval_dev_m(b_cur);
+
+          if (sh_m == autoshape::SHAPE_UNIMODAL) {
+            int ap0 = 0;
+            for (int j = 1; j < nm; ++j) if (b_cur[j] > b_cur[ap0]) ap0 = j;
+            bool feas = true;
+            for (int j = 0; j < ap0; ++j) if (b_cur[j] > b_cur[j + 1] + 1e-8) feas = false;
+            for (int j = ap0; j + 1 < nm; ++j) if (b_cur[j] < b_cur[j + 1] - 1e-8) feas = false;
+            if (mode_nonneg) for (int j = 0; j < nm; ++j) if (b_cur[j] < -1e-10) feas = false;
+            const int n_in = (M.family == 0 && M.link == 0) ? 1 : 2;
+            for (int it = 0; it < n_in; ++it) {
+              accum_gh_m(b_cur, gv, hv, lb, ub);
+              for (int j = 0; j < nm; ++j) {
+                double v = (hv[j] > 0. && std::isfinite(gv[j])) ? (b_cur[j] + gv[j] / hv[j]) : b_cur[j];
+                if (lb[j] <= ub[j]) v = std::max(lb[j], std::min(ub[j], v));
+                z[j] = v;
+              }
+              autoshape::project_unimodal(z.data(), hv.data(), nm, mode_nonneg, b_prop.data());
+              for (int j = 0; j < nm; ++j) if (lb[j] <= ub[j]) b_prop[j] = std::max(lb[j], std::min(ub[j], b_prop[j]));
+              double dp = eval_dev_m(b_prop);
+              if (std::isfinite(dp) && (!feas || dp <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur)))) {
+                b_cur = b_prop; dev_cur = dp; feas = true;
+              } else if (feas) {
+                int ap = 0;
+                for (int j = 1; j < nm; ++j) if (b_cur[j] > b_cur[ap]) ap = j;
+                autoshape::project_unimodal_fixed_apex(z.data(), hv.data(), nm, ap, mode_nonneg, b_prop.data());
+                double gam = 1.0;
+                for (int bt = 0; bt < 18; ++bt) {
+                  for (int j = 0; j < nm; ++j) b_try[j] = (1. - gam) * b_cur[j] + gam * b_prop[j];
+                  double d2 = eval_dev_m(b_try);
+                  if (std::isfinite(d2) && d2 <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur))) {
+                    b_cur = b_try; dev_cur = d2; break;
+                  }
+                  gam *= 0.5;
+                }
+              }
+            }
+          } else if (sh_m == autoshape::SHAPE_LOGCONCAVE && M.link == 1 && !positive) {
+            bool feas = true;
+            for (int j = 0; j + 2 < nm; ++j) if (b_cur[j + 2] - 2. * b_cur[j + 1] + b_cur[j] > 1e-7) feas = false;
+            for (int it = 0; it < 2; ++it) {
+              accum_gh_m(b_cur, gv, hv, lb, ub);
+              for (int j = 0; j < nm; ++j) {
+                double v = (hv[j] > 0. && std::isfinite(gv[j])) ? (b_cur[j] + gv[j] / hv[j]) : b_cur[j];
+                if (lb[j] <= ub[j]) v = std::max(lb[j], std::min(ub[j], v));
+                z[j] = v;
+              }
+              autoshape::project_concave_1d(z.data(), hv.data(), nm, b_prop.data());
+              for (int j = 0; j < nm; ++j) if (lb[j] <= ub[j]) b_prop[j] = std::max(lb[j], std::min(ub[j], b_prop[j]));
+              double gam = 1.0;
+              for (int bt = 0; bt < 18; ++bt) {
+                for (int j = 0; j < nm; ++j) b_try[j] = feas ? ((1. - gam) * b_cur[j] + gam * b_prop[j]) : b_prop[j];
+                double dp = eval_dev_m(b_try);
+                if (std::isfinite(dp) && (!feas || dp <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur)))) {
+                  b_cur = b_try; dev_cur = dp; feas = true; break;
+                }
+                if (!feas) for (int j = 0; j < nm; ++j) b_prop[j] *= 0.5;
+                else gam *= 0.5;
+              }
+            }
+          } else if (sh_m == autoshape::SHAPE_LOGCONCAVE) {
+            double peak = 0.;
+            for (int j = 0; j < nm; ++j) peak = std::max(peak, b_cur[j]);
+            bool feas = (peak > 0.);
+            if (feas) {
+              int f1 = -1, f2 = -1;
+              for (int j = 0; j < nm; ++j) {
+                if (b_cur[j] < -1e-10) { feas = false; break; }
+                if (b_cur[j] > 0.) { if (f1 < 0) f1 = j; f2 = j; }
+              }
+              if (feas && f1 >= 0) {
+                for (int j = f1; j <= f2; ++j) if (b_cur[j] <= 0.) feas = false;
+                for (int j = f1; feas && j + 2 <= f2; ++j)
+                  if (std::log(b_cur[j + 2]) - 2. * std::log(b_cur[j + 1]) + std::log(b_cur[j]) > 1e-6) feas = false;
+              }
+            }
+            if (peak <= 0.) {
+              accum_gh_m(b_cur, gv, hv, lb, ub);
+              for (int j = 0; j < nm; ++j) {
+                double v = (hv[j] > 0. && std::isfinite(gv[j])) ? std::max(0., gv[j] / hv[j]) : 0.;
+                if (lb[j] <= ub[j]) v = std::max(0., std::min(ub[j], v));
+                z[j] = v;
+              }
+              autoshape::project_unimodal(z.data(), hv.data(), nm, true, b_prop.data());
+              for (int j = 0; j < nm; ++j) peak = std::max(peak, b_prop[j]);
+              if (peak <= 0.) continue;
+              b_cur = b_prop; feas = false;
+            }
+            int i1 = 0, i2 = nm - 1;
+            autoshape::init_logconcave_support(b_cur.data(), 0, nm - 1, i1, i2);
+            accum_gh_m(b_cur, gv, hv, lb, ub);
+            if (i1 > 0 && gv[i1 - 1] > 0.) { --i1; b_cur[i1] = std::max(b_cur[i1], peak * 1e-4); feas = false; }
+            if (i2 + 1 < nm && gv[i2 + 1] > 0.) { ++i2; b_cur[i2] = std::max(b_cur[i2], peak * 1e-4); feas = false; }
+            const int qlen = i2 - i1 + 1;
+            std::vector<double> eta_lc(qlen), g_eta(qlen), h_eta(qlen), z_eta(qlen), eta_prop(qlen);
+            for (int kk = 0; kk < qlen; ++kk) eta_lc[kk] = std::log(std::max(b_cur[i1 + kk], peak * 1e-8));
+            if (!feas) {
+              std::vector<double> wi(qlen, 1.0);
+              for (int kk = 0; kk < qlen; ++kk) if (hv[i1 + kk] > 0.) wi[kk] = b_cur[i1 + kk] * b_cur[i1 + kk] * hv[i1 + kk] + 1e-12;
+              autoshape::project_concave_1d(eta_lc.data(), wi.data(), qlen, eta_prop.data());
+              eta_lc = eta_prop;
+              b_cur.assign(nm, 0.);
+              for (int kk = 0; kk < qlen; ++kk) {
+                double v = std::exp(std::min(50., eta_lc[kk]));
+                if (lb[i1 + kk] <= ub[i1 + kk]) v = std::min(ub[i1 + kk], v);
+                b_cur[i1 + kk] = v;
+              }
+              double d0 = eval_dev_m(b_cur);
+              if (std::isfinite(d0)) { dev_cur = d0; feas = true; } else { continue; }
+            }
+            for (int it = 0; it < 3; ++it) {
+              accum_gh_m(b_cur, gv, hv, lb, ub);
+              for (int kk = 0; kk < qlen; ++kk) {
+                const int j = i1 + kk;
+                const double bj = b_cur[j];
+                g_eta[kk] = bj * gv[j];
+                h_eta[kk] = bj * bj * hv[j];
+                double stp = (h_eta[kk] > 1e-18 && std::isfinite(g_eta[kk])) ? (g_eta[kk] / h_eta[kk]) : 0.;
+                z_eta[kk] = eta_lc[kk] + std::max(-4., std::min(4., stp));
+              }
+              autoshape::project_concave_1d(z_eta.data(), h_eta.data(), qlen, eta_prop.data());
+              double gam = 1.0;
+              bool improved = false;
+              for (int bt = 0; bt < 18; ++bt) {
+                b_try.assign(nm, 0.);
+                bool ok = true;
+                for (int kk = 0; kk < qlen; ++kk) {
+                  double ek = (1. - gam) * eta_lc[kk] + gam * eta_prop[kk];
+                  if (ek > 50.) { ok = false; break; }
+                  double v = std::exp(ek);
+                  if (lb[i1 + kk] <= ub[i1 + kk] && v > ub[i1 + kk]) { ok = false; break; }
+                  b_try[i1 + kk] = v;
+                }
+                if (ok) {
+                  double dp = eval_dev_m(b_try);
+                  if (std::isfinite(dp) && dp <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur))) {
+                    for (int kk = 0; kk < qlen; ++kk) eta_lc[kk] = (1. - gam) * eta_lc[kk] + gam * eta_prop[kk];
+                    b_cur = b_try; dev_cur = dp; improved = true; break;
+                  }
+                }
+                gam *= 0.5;
+              }
+              if (!improved) break;
+            }
+            peak = 0.;
+            for (int j = i1; j <= i2; ++j) peak = std::max(peak, b_cur[j]);
+            while (i1 < i2 && b_cur[i1] < peak * 1e-7) {
+              b_try = b_cur; b_try[i1] = 0.;
+              double dp = eval_dev_m(b_try);
+              if (std::isfinite(dp) && dp <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur))) {
+                b_cur[i1] = 0.; dev_cur = dp; ++i1;
+              } else break;
+            }
+            while (i2 > i1 && b_cur[i2] < peak * 1e-7) {
+              b_try = b_cur; b_try[i2] = 0.;
+              double dp = eval_dev_m(b_try);
+              if (std::isfinite(dp) && dp <= dev_cur + 1e-9 * std::max(1., std::abs(dev_cur))) {
+                b_cur[i2] = 0.; dev_cur = dp; --i2;
+              } else break;
+            }
+          }
+
+          for (int j = 0; j < nm; ++j) {
+            const double st = b_cur[j] - b_old[j];
+            if (st != 0.) {
+              for (int ro = 0; ro < nr_nz; ++ro) {
+                const int io = nz_right[ro];
+                const double xr = right[io] * st;
+                const int base_idx = io * stride_out + j * inner;
+                for (int ri = 0; ri < nl_nz; ++ri) {
+                  const int ii = nz_left[ri];
+                  const double delta = left[ii] * xr;
+                  pe[base_idx + ii] += delta;
+                  maxchange = std::max(maxchange, std::abs(delta));
+                }
+              }
+              b[j] = b_cur[j];
+            }
+          }
+          continue;
+        }
 
         auto fallback_update = [&](int j) -> double {
           double old = b[j], g = 0., h = 0., loss = 0., zero = 0.;

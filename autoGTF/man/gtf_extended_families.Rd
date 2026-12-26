@@ -7,6 +7,10 @@
 \alias{gtf_dm}
 \alias{gtf_student_t}
 \alias{sparse_tensor}
+\alias{csf_tensor}
+\alias{as_coo_tensor}
+\alias{as_csf_tensor}
+\alias{print.sparse_tensor}
 \title{Extended Harmonised Noise Families and Sparse Tensor Support for autoGTF}
 \usage{
 gtf_zip(link = "log")
@@ -18,6 +22,14 @@ gtf_dm(mode = NULL)
 gtf_student_t(df = 4)
 
 sparse_tensor(indices, values, dims, missing_as_na = FALSE)
+
+csf_tensor(indices, values, dims, mode_order = NULL, missing_as_na = FALSE)
+
+as_coo_tensor(x)
+
+as_csf_tensor(x, mode_order = NULL, missing_as_na = NULL)
+
+\method{print}{sparse_tensor}(x, ...)
 }
 \arguments{
 \item{link}{Link function (default \code{"log"}).}
@@ -31,7 +43,7 @@ sparse_tensor(indices, values, dims, missing_as_na = FALSE)
 \item{df}{Student-\eqn{t} degrees of freedom \eqn{\nu > 1.5} (default \code{4}).}
 
 \item{indices}{Integer matrix (\code{nnz x M}) of 1-based coordinates for
-\code{sparse_tensor()}.}
+\code{sparse_tensor()} and \code{csf_tensor()}.}
 
 \item{values}{Numeric vector of length \code{nnz} of observed entries.}
 
@@ -40,6 +52,14 @@ sparse_tensor(indices, values, dims, missing_as_na = FALSE)
 \item{missing_as_na}{Logical; if \code{TRUE}, unlisted entries are treated as
 missing (\code{NA}) for tensor completion; if \code{FALSE} (default),
 unlisted entries are structural zeros.}
+
+\item{mode_order}{Optional integer permutation of \code{1..length(dims)}
+defining outer-to-inner CSF fiber hierarchy (defaults to \code{seq_along(dims)}).}
+
+\item{x}{Dense array, \code{Matrix::dgCMatrix}, \code{sparse_tensor}, or
+\code{csf_tensor} to convert via \code{as_csf_tensor()} / \code{as_coo_tensor()}.}
+
+\item{...}{Further S3 arguments.}
 }
 \value{
 A tagged family object or \code{"sparse_tensor"} object.
@@ -57,9 +77,11 @@ Harmonises \pkg{autoGTF} with the broader \pkg{auto}-suite by adding:
     (CRT) Poisson Majorisation--Minimisation without pseudocounts.
   \item \code{gtf_student_t()}: Outlier-robust Student-\eqn{t} CP tensor
     factorisation via exact scale-mixture EM.
-  \item \code{sparse_tensor()}: Coordinate-list (COO) sparse tensor container
-    accepted natively by \code{\link{gtf}} (alongside \code{Matrix::dgCMatrix}
-    for 2-way tensors).
+  \item \code{sparse_tensor()} & \code{csf_tensor()}: Coordinate-list (COO)
+    and Compressed Sparse Fiber (CSF) sparse tensor containers accepted
+    natively by \code{\link{gtf}} (including zero-copy \eqn{O(\mathrm{nnz})}
+    \code{ordered_mode} fitting without dense array allocation, alongside
+    \code{Matrix::dgCMatrix} for 2-way tensors).
 }
 }
 \examples{
