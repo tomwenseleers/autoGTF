@@ -1,0 +1,263 @@
+\begin{thebibliography}{44}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Acar et~al.(2011)Acar, Dunlavy, Kolda, and M{\o}rup]{acar2011}
+Evrim Acar, Daniel~M. Dunlavy, Tamara~G. Kolda, and Morten M{\o}rup.
+\newblock Scalable tensor factorizations for incomplete data.
+\newblock \emph{Chemometrics and Intelligent Laboratory Systems}, 106:\penalty0 41--56, 2011.
+\newblock \doi{10.1016/j.chemolab.2010.08.004}.
+
+\bibitem[Bach(2010)]{bach}
+Francis Bach.
+\newblock Self-concordant analysis for logistic regression.
+\newblock \emph{Electronic Journal of Statistics}, 4:\penalty0 384--414, 2010.
+\newblock \doi{10.1214/09-EJS521}.
+
+\bibitem[Banerjee et~al.(2005)Banerjee, Merugu, Dhillon, and Ghosh]{bregman}
+Arindam Banerjee, Srujana Merugu, Inderjit~S. Dhillon, and Joydeep Ghosh.
+\newblock Clustering with {B}regman divergences.
+\newblock \emph{Journal of Machine Learning Research}, 6:\penalty0 1705--1749, 2005.
+
+\bibitem[{Ben Arous} et~al.(2019){Ben Arous}, Mei, Montanari, and Nica]{spiked}
+G{\'e}rard {Ben Arous}, Song Mei, Andrea Montanari, and Mihai Nica.
+\newblock The landscape of the spiked tensor model.
+\newblock \emph{Communications on Pure and Applied Mathematics}, 72:\penalty0 2282--2330, 2019.
+\newblock \doi{10.1002/cpa.21861}.
+
+\bibitem[Birg{\'e} and Massart(2001)]{bm}
+Lucien Birg{\'e} and Pascal Massart.
+\newblock Gaussian model selection.
+\newblock \emph{Journal of the European Mathematical Society}, 3:\penalty0 203--268, 2001.
+\newblock \doi{10.1007/s100970100031}.
+
+\bibitem[Bro(1997)]{bro}
+Rasmus Bro.
+\newblock {PARAFAC}. {T}utorial and applications.
+\newblock \emph{Chemometrics and Intelligent Laboratory Systems}, 38:\penalty0 149--171, 1997.
+\newblock \doi{10.1016/S0169-7439(97)00032-4}.
+
+\bibitem[Bro and Smilde(2003)]{smilde}
+Rasmus Bro and Age~K. Smilde.
+\newblock Centering and scaling in component analysis.
+\newblock \emph{Journal of Chemometrics}, 17:\penalty0 16--33, 2003.
+\newblock \doi{10.1002/cem.773}.
+
+\bibitem[Chen and Li(2022)]{chen}
+Y.~Chen and X.~Li.
+\newblock Determining the number of factors in high-dimensional generalized latent factor models.
+\newblock \emph{Biometrika}, 109:\penalty0 769--782, 2022.
+\newblock \doi{10.1093/biomet/asab044}.
+
+\bibitem[Chi and Kolda(2012)]{chi}
+Eric~C. Chi and Tamara~G. Kolda.
+\newblock On tensors, sparsity, and nonnegative factorizations.
+\newblock \emph{SIAM Journal on Matrix Analysis and Applications}, 33:\penalty0 1272--1299, 2012.
+\newblock \doi{10.1137/110859063}.
+
+\bibitem[Cover and Thomas(2006)]{it}
+Thomas~M. Cover and Joy~A. Thomas.
+\newblock \emph{Elements of Information Theory}.
+\newblock Wiley, second edition, 2006.
+\newblock \doi{10.1002/047174882X}.
+
+\bibitem[Crowell et~al.(2020)]{crowell}
+Helena~L. Crowell et~al.
+\newblock muscat detects subpopulation-specific state transitions from multi-sample multi-condition single-cell transcriptomics data.
+\newblock \emph{Nature Communications}, 11:\penalty0 6077, 2020.
+\newblock \doi{10.1038/s41467-020-19894-4}.
+
+\bibitem[de~Silva and Lim(2008)]{desilva}
+Vin de~Silva and Lek-Heng Lim.
+\newblock Tensor rank and the ill-posedness of the best low-rank approximation problem.
+\newblock \emph{SIAM Journal on Matrix Analysis and Applications}, 30:\penalty0 1084--1127, 2008.
+\newblock \doi{10.1137/06066518X}.
+
+\bibitem[Dufour(2006)]{dufour}
+Jean-Marie Dufour.
+\newblock Monte {C}arlo tests with nuisance parameters: {A} general approach to finite-sample inference and nonstandard asymptotics.
+\newblock \emph{Journal of Econometrics}, 133:\penalty0 443--477, 2006.
+\newblock \doi{10.1016/j.jeconom.2005.06.007}.
+
+\bibitem[Eckart and Young(1936)]{ey}
+Carl Eckart and Gale Young.
+\newblock The approximation of one matrix by another of lower rank.
+\newblock \emph{Psychometrika}, 1:\penalty0 211--218, 1936.
+\newblock \doi{10.1007/BF02288367}.
+
+\bibitem[Feng(2026)]{feng}
+Pengbin Feng.
+\newblock Arithmetic tensor geometry and the cost of sharing information.
+\newblock arXiv:2612.21913, 2026.
+\newblock URL \url{https://arxiv.org/abs/2612.21913}.
+
+\bibitem[Gavish and Donoho(2014)]{gd}
+Matan Gavish and David~L. Donoho.
+\newblock The optimal hard threshold for singular values is {$4/\sqrt{3}$}.
+\newblock \emph{IEEE Transactions on Information Theory}, 60:\penalty0 5040--5053, 2014.
+\newblock \doi{10.1109/TIT.2014.2323359}.
+
+\bibitem[H{\aa}stad(1990)]{hastad}
+Johan H{\aa}stad.
+\newblock Tensor rank is {NP}-complete.
+\newblock \emph{Journal of Algorithms}, 11:\penalty0 644--654, 1990.
+\newblock \doi{10.1016/0196-6774(90)90014-6}.
+
+\bibitem[Hong et~al.(2020)Hong, Kolda, and Duersch]{hong}
+David Hong, Tamara~G. Kolda, and Jed~A. Duersch.
+\newblock Generalized canonical polyadic tensor decomposition.
+\newblock \emph{SIAM Review}, 62:\penalty0 133--163, 2020.
+\newblock \doi{10.1137/18M1203626}.
+
+\bibitem[Jagannath et~al.(2020)Jagannath, Lopatto, and Miolane]{jag}
+Aukosh Jagannath, Patrick Lopatto, and L{\'e}o Miolane.
+\newblock Statistical thresholds for tensor {PCA}.
+\newblock \emph{Annals of Applied Probability}, 30:\penalty0 1910--1933, 2020.
+\newblock \doi{10.1214/19-AAP1547}.
+
+\bibitem[Kang et~al.(2018)]{kang}
+Hyun~Min Kang et~al.
+\newblock Multiplexed droplet single-cell {RNA}-sequencing using natural genetic variation.
+\newblock \emph{Nature Biotechnology}, 36:\penalty0 89--94, 2018.
+\newblock \doi{10.1038/nbt.4042}.
+
+\bibitem[Kiers et~al.(1999)Kiers, {ten Berge}, and Bro]{kiers}
+Henk A.~L. Kiers, Jos M.~F. {ten Berge}, and Rasmus Bro.
+\newblock {PARAFAC2}---{P}art {I}. {A} direct fitting algorithm for the {PARAFAC2} model.
+\newblock \emph{Journal of Chemometrics}, 13:\penalty0 275--294, 1999.
+
+\bibitem[Kolda and Bader(2009)]{kolda}
+Tamara~G. Kolda and Brett~W. Bader.
+\newblock Tensor decompositions and applications.
+\newblock \emph{SIAM Review}, 51:\penalty0 455--500, 2009.
+\newblock \doi{10.1137/07070111X}.
+
+\bibitem[Kruskal(1977)]{kruskal}
+Joseph~B. Kruskal.
+\newblock Three-way arrays: {R}ank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics.
+\newblock \emph{Linear Algebra and its Applications}, 18:\penalty0 95--138, 1977.
+\newblock \doi{10.1016/0024-3795(77)90069-6}.
+
+\bibitem[Lim and Comon(2009)]{lim}
+Lek-Heng Lim and Pierre Comon.
+\newblock Nonnegative approximations of nonnegative tensors.
+\newblock \emph{Journal of Chemometrics}, 23:\penalty0 432--441, 2009.
+\newblock \doi{10.1002/cem.1244}.
+
+\bibitem[Liu et~al.(2013)Liu, Musialski, Wonka, and Ye]{liu2013}
+Ji~Liu, Przemyslaw Musialski, Peter Wonka, and Jieping Ye.
+\newblock Tensor completion for estimating missing values in visual data.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Learning}, 35:\penalty0 208--220, 2013.
+\newblock \doi{10.1109/TPAMI.2012.39}.
+
+\bibitem[Mar{\v c}enko and Pastur(1967)]{mp}
+V.~A. Mar{\v c}enko and L.~A. Pastur.
+\newblock Distribution of eigenvalues for some sets of random matrices.
+\newblock \emph{Mathematics of the USSR-Sbornik}, 1:\penalty0 457--483, 1967.
+\newblock \doi{10.1070/SM1967v001n04ABEH001994}.
+
+\bibitem[Mitchel et~al.(2025)]{scitd}
+Jonathan Mitchel et~al.
+\newblock Coordinated, multicellular patterns of transcriptional variation that stratify patient cohorts are revealed by tensor decomposition.
+\newblock \emph{Nature Biotechnology}, 43:\penalty0 1192--1201, 2025.
+\newblock \doi{10.1038/s41587-024-02411-z}.
+
+\bibitem[Nelder and Wedderburn(1972)]{glm}
+J.~A. Nelder and R.~W.~M. Wedderburn.
+\newblock Generalized linear models.
+\newblock \emph{Journal of the Royal Statistical Society A}, 135:\penalty0 370--384, 1972.
+\newblock \doi{10.2307/2344614}.
+
+\bibitem[Neufeld et~al.(2024)Neufeld, Dharamshi, Gao, and Witten]{neufeld2024thin}
+Anna Neufeld, Ameer Dharamshi, Lucy~L. Gao, and Daniela Witten.
+\newblock Data thinning for convolution-closed distributions.
+\newblock \emph{Journal of Machine Learning Research}, 25\penalty0 (57):\penalty0 1--35, 2024.
+
+\bibitem[Oksanen et~al.(2025)]{vegan}
+Jari Oksanen et~al.
+\newblock \emph{{vegan}: Community Ecology Package}, 2025.
+\newblock URL \url{https://CRAN.R-project.org/package=vegan}.
+\newblock R package.
+
+\bibitem[Satterthwaite(1946)]{satt}
+F.~E. Satterthwaite.
+\newblock An approximate distribution of estimates of variance components.
+\newblock \emph{Biometrics Bulletin}, 2:\penalty0 110--114, 1946.
+\newblock \doi{10.2307/3002019}.
+
+\bibitem[Smith and Karypis(2015)]{smith2015csf}
+Shaden Smith and George Karypis.
+\newblock Tensor-matrix products with a compressed sparse tensor.
+\newblock In \emph{Proceedings of the 5th Workshop on Irregular Applications: Architectures and Algorithms (IA3)}, pages 5:1--5:7. ACM, 2015.
+\newblock \doi{10.1145/2833179.2833183}.
+
+\bibitem[Stout(2008)]{stout2008}
+Quentin~F. Stout.
+\newblock Unimodal regression via prefix isotonic regression.
+\newblock \emph{Computational Statistics \& Data Analysis}, 53\penalty0 (2):\penalty0 289--297, 2008.
+\newblock \doi{10.1016/j.csda.2008.08.005}.
+
+\bibitem[Tomioka and Suzuki(2014)]{tomioka}
+Ryota Tomioka and Taiji Suzuki.
+\newblock Spectral norm of random tensors.
+\newblock arXiv:1407.1870, 2014.
+\newblock URL \url{https://arxiv.org/abs/1407.1870}.
+
+\bibitem[Tucker(1966)]{tucker}
+Ledyard~R. Tucker.
+\newblock Some mathematical notes on three-mode factor analysis.
+\newblock \emph{Psychometrika}, 31:\penalty0 279--311, 1966.
+\newblock \doi{10.1007/BF02289464}.
+
+\bibitem[{Van den Brink} and {Ter Braak}(1999)]{vandenbrink}
+Paul~J. {Van den Brink} and Cajo J.~F. {Ter Braak}.
+\newblock Principal response curves: analysis of time-dependent multivariate responses of biological community to stress.
+\newblock \emph{Environmental Toxicology and Chemistry}, 18:\penalty0 138--148, 1999.
+\newblock \doi{10.1002/etc.5620180207}.
+
+\bibitem[Vershynin(2018)]{versh}
+Roman Vershynin.
+\newblock \emph{High-Dimensional Probability: An Introduction with Applications in Data Science}.
+\newblock Cambridge University Press, 2018.
+
+\bibitem[Wang and Ramdas(2022)]{ebh}
+Ruodu Wang and Aaditya Ramdas.
+\newblock False discovery rate control with e-values.
+\newblock \emph{Journal of the Royal Statistical Society B}, 84:\penalty0 822--852, 2022.
+\newblock \doi{10.1111/rssb.12489}.
+
+\bibitem[Wasserman et~al.(2020)Wasserman, Ramdas, and Balakrishnan]{universal}
+Larry Wasserman, Aaditya Ramdas, and Sivaraman Balakrishnan.
+\newblock Universal inference.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 117:\penalty0 16880--16890, 2020.
+\newblock \doi{10.1073/pnas.1922664117}.
+
+\bibitem[Wenseleers(2026{\natexlab{a}})]{autoCluster2026}
+Tom Wenseleers.
+\newblock A unified exponential-family clustering, co-clustering, and channel-aggregation framework as constrained matrix factorisation.
+\newblock R package \texttt{autoCluster}, \url{https://tomwenseleers.github.io/autoCluster/}, 2026{\natexlab{a}}.
+
+\bibitem[Wenseleers(2026{\natexlab{b}})]{autoGLM2026}
+Tom Wenseleers.
+\newblock A unified framework for best subset and best subset of groups selection across generalised linear, {GLS}, and {GEE} models with selective and universal inference.
+\newblock R package \texttt{autoGLM}, \url{https://tomwenseleers.github.io/autoGLM/}, 2026{\natexlab{b}}.
+
+\bibitem[Wenseleers(2026{\natexlab{c}})]{autoGRRR}
+Tom Wenseleers.
+\newblock A unified generalised reduced-rank regression and constrained ordination framework with automatic rank selection and universal inference.
+\newblock Companion manuscript and R package \texttt{autoGRRR} v0.3.0, \url{https://github.com/tomwenseleers/autoGRRR}, 2026{\natexlab{c}}.
+
+\bibitem[Wenseleers(2026{\natexlab{d}})]{matrixcomp}
+Tom Wenseleers.
+\newblock Choosing the rank of a generalised matrix factorisation for prediction and component detection, 2026{\natexlab{d}}.
+\newblock URL \url{https://github.com/tomwenseleers/autoGMF}.
+
+\bibitem[Zhou(2018)]{zhou2018crt}
+Mingyuan Zhou.
+\newblock Nonparametric {B}ayesian negative binomial factor analysis.
+\newblock \emph{Bayesian Analysis}, 13\penalty0 (4):\penalty0 1065--1093, 2018.
+
+\end{thebibliography}

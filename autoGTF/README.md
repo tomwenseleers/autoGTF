@@ -2,7 +2,7 @@
 
 **One unified order-$M$ exponential-family tensor factorisation framework with automatic CP and multilinear Tucker rank selection, Masked EM-HOOI tensor completion, multi-cut unfolding certificates, and split-sample universal inference**
 
-[Examples](https://tomwenseleers.github.io/autoGTF/articles/examples.html) · [Theory](https://tomwenseleers.github.io/autoGTF/articles/theory.html) · [Benchmarks](https://tomwenseleers.github.io/autoGTF/articles/benchmarks.html) · [Inference](https://tomwenseleers.github.io/autoGTF/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGTF/reference/index.html) · [JMLR Paper (PDF)](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf)
+[Examples](https://tomwenseleers.github.io/autoGTF/articles/examples.html) · [Theory](https://tomwenseleers.github.io/autoGTF/articles/theory.html) · [Benchmarks](https://tomwenseleers.github.io/autoGTF/articles/benchmarks.html) · [Inference](https://tomwenseleers.github.io/autoGTF/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGTF/reference/index.html) · [Preliminary Draft (PDF)](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf)
 
 ---
 
@@ -150,18 +150,18 @@ validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP 
 * **Outlier-Robust Student-$t$ (`gtf_student_t(4)`) & Sparse COO Tensors (`sparse_tensor()`):** Recovers exact signal under 6% gross spikes (`r = 0.9994`, exact $\widehat k = 1$ in `0.02 s`) and completes coordinate-list sparse tensors (`r = 0.9998` in `0.06 s`).
 * **Single-tensor Poisson count thinning (`confirm_thinning()`):** Exact finite-sample FWER/FDR validation of CP components from a single count tensor without an external replicate.
 
-## The Unified Five-Package Suite
+## The Unified `auto`-Suite
 
 * **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.
 * **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
 * **[autoGRRR](https://tomwenseleers.github.io/autoGRRR/)** — Supervised exponential-family reduced-rank regression, constrained & partial ordination, $q > n$ sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
-* **[autoSelect](https://tomwenseleers.github.io/autoSelect/)** — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
+* **[autoGLM](https://tomwenseleers.github.io/autoGLM/)** — Unified best subset and best subset of groups selection across GLMs, GLMMs, phylogenetic GLS/GLMMs, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
 * **[autoCluster](https://tomwenseleers.github.io/autoCluster/)** — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.
 
 ## Citation
 
-Run `citation("autoGTF")` in R, or cite the accompanying JMLR preprint: [autoGTF.pdf](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)).
+Run `citation("autoGTF")` in R, or see the preliminary manuscript draft (potential target journal: *JMLR*): [autoGTF.pdf](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)).
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.

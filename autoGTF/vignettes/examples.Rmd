@@ -137,7 +137,7 @@ validate_rank(Y_val, predict(fit_cp), 0:3, dispersion = fit_cp$dispersion)
 
 ## Harmonised Multi-Way Families, Sparse COO Tensors, and Single-Tensor Count Thinning
 
-`autoGTF` harmonises multi-way modelling with the full five-package `auto`-suite via `gtf_zip()`, `gtf_zinb()` (multi-donor scRNA-seq dropout), mode-wise `gtf_dm()` (overdispersed Dirichlet–Multinomial longitudinal microbiomes without pseudocounts), outlier-robust `gtf_student_t()`, coordinate-list `sparse_tensor()` inputs, and single-tensor `confirm_thinning()`:
+`autoGTF` harmonises multi-way modelling with the broader `auto`-suite via `gtf_zip()`, `gtf_zinb()` (multi-donor scRNA-seq dropout), mode-wise `gtf_dm()` (overdispersed Dirichlet–Multinomial longitudinal microbiomes without pseudocounts), outlier-robust `gtf_student_t()`, coordinate-list `sparse_tensor()` inputs, and single-tensor `confirm_thinning()`:
 
 ```{r harmonised-tensor-demo}
 set.seed(2026)

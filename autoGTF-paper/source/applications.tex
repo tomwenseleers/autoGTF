@@ -123,7 +123,7 @@ To evaluate Path~C at full cohort scale without allocating a dense 3-way array, 
 
 \subsection{Cross-Suite Harmonised Families, Sparse COO Tensors, and Count Thinning}\label{sec:app_harm}
 
-To harmonise \pkg\ with the full five-package \code{auto}-suite for zero-inflated single-cell tensors, overdispersed longitudinal microbiomes, outlier-corrupted assays, and sparse multi-way storage, \code{gtf()} supports four extended families and two structural tools (proofs in Appendix~\ref{app:harm_tensor}):
+To harmonise \pkg\ with the broader \code{auto}-suite for zero-inflated single-cell tensors, overdispersed longitudinal microbiomes, outlier-corrupted assays, and sparse multi-way storage, \code{gtf()} supports four extended families and two structural tools (proofs in Appendix~\ref{app:harm_tensor}):
 \begin{itemize}
   \item \textbf{Zero-inflated multi-way counts (\code{gtf\_zip()}, \code{gtf\_zinb()}):} Separates technical dropout zeros ($\pi_0$) from biological count variation across donors $\times$ cell types $\times$ genes while profiling NB2 size $\theta$ inside EM.
   \item \textbf{Mode-wise Dirichlet--Multinomial compositions (\code{gtf\_dm(mode)}):} Models overdispersed relative-abundance tensors along any specified compositional mode (e.g.\ taxa) via exact CRT-Poisson MM \citep{zhou2018crt} with zero pseudocounts.
