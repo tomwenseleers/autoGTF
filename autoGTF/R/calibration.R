@@ -104,6 +104,7 @@
 #' @return A list with \code{edge} (analytic squared envelope or simulation median),
 #'   \code{support_threshold} (squared upper-\code{alpha} quantile), and
 #'   \code{draws} (vector of simulated squared norms when \code{draws > 0}).
+#' @example examples/tensor_noise_edge.R
 #' @export
 tensor_noise_edge <- function(dims, alpha = 0.05, draws = 0L, n_starts = 4L,
                               seed = 1L, ncores = NULL) {
@@ -164,6 +165,7 @@ tensor_noise_edge <- function(dims, alpha = 0.05, draws = 0L, n_starts = 4L,
 #'   edge (e.g. from \code{\link{tensor_noise_edge}} with \code{draws > 0}).
 #' @return A data frame with \code{strength}, \code{df} (sum of effective mode
 #'   dimensions), \code{edge}, \code{code}, and \code{component} penalty.
+#' @example examples/tensor_component_price.R
 #' @export
 tensor_component_price <- function(dims, strength, ic = c("prediction", "support"),
                                    fractions = NULL, code = 0, alpha = 0.05,

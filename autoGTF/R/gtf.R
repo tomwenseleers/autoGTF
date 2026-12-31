@@ -4,6 +4,7 @@
 #'   common size parameter from a provisional pilot fit.
 #' @param link Link function accepted by \code{\link[MASS]{negative.binomial}}.
 #' @return An ordinary GLM family object tagged for use in \code{\link{gtf}}.
+#' @example examples/gtf_nb.R
 #' @export
 gtf_nb <- function(theta = NULL, link = "log") {
   if (!is.null(theta)) stopifnot(length(theta) == 1L, is.finite(theta), theta > 0)
@@ -138,6 +139,7 @@ gtf_nb <- function(theta = NULL, link = "log") {
 #'   \code{ranks} and \code{k} are feasible core dimensions. No mode can
 #'   have more independent directions than the product of the other
 #'   dimensions. A zero in any mode gives a zero core in all modes.
+#' @example examples/gtf.R
 #' @export
 gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
                         nonnegative = FALSE, sparse = FALSE, max_rank = NULL,
@@ -466,6 +468,7 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
 #'   predictors).
 #' @param ... Reserved for S3 compatibility.
 #' @return A numeric array of reconstructed values.
+#' @example examples/predict.autoGTF.R
 #' @export
 predict.autoGTF <- function(object, indices = NULL,
                                 type = c("response", "link"), ...) {
@@ -548,6 +551,7 @@ predict.autoGTF <- function(object, indices = NULL,
 #' @param ... Reserved for S3 compatibility.
 #' @return The fitted object, invisibly.
 #' @usage \method{print}{autoGTF}(x, ...)
+#' @example examples/print.autoGTF.R
 #' @export
 print.autoGTF <- function(x, ...) {
   cat("autoGTF  ", toupper(x$model), " | ", x$family$family, " / ", x$family$link,
@@ -577,6 +581,7 @@ print.autoGTF <- function(x, ...) {
 #' @param ... Reserved for S3 compatibility.
 #' @return The fitted object, invisibly.
 #' @usage \method{summary}{autoGTF}(object, ...)
+#' @example examples/summary.autoGTF.R
 #' @export
 summary.autoGTF <- function(object, ...) {
   print.autoGTF(object)

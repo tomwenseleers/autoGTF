@@ -13,3 +13,4 @@ sandbox/
 *.toc
 *.synctex.gz
 Rplots.pdf
+.Rproj.user

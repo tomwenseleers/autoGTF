@@ -23,13 +23,7 @@
 #' @return \code{cp_error_bound} gives a data frame of \code{rank},
 #'   \code{rss_lower} and the strongest cut. \code{cp_rank_lower} gives
 #'   a list with \code{lower}, \code{confidence} and per-cut \code{details}.
-#' @examples
-#' # Crossed matches. Single-mode ranks are 2, CP rank is 4.
-#' Y <- array(10 * diag(4), rep(2L, 4L))
-#' cuts <- list(1L, 2L, 3L, 4L, 1:2, c(1,3), c(1,4))
-#' cp_error_bound(Y, 0:4, cuts)
-#' set.seed(31)
-#' cp_rank_lower(Y + rnorm(16), sigma = 1, cuts = cuts)
+#' @example examples/cp_error_bound.R
 #' @seealso \code{\link{validate_rank}}
 #' @export
 cp_error_bound <- function(y, ranks, cuts = NULL) {
@@ -65,10 +59,7 @@ cp_rank_lower <- function(y, sigma, alpha = .05, cuts = NULL) {
 #' @param code A finite nonnegative support cost in natural log units.
 #' @return Squared strength at the crossing.
 #' @seealso \code{\link{tensor_component_price}}
-#' @examples
-#' d <- rep(2, 4)
-#' s <- tensor_prediction_threshold(d)
-#' tensor_component_price(d, s, "prediction")
+#' @example examples/tensor_prediction_threshold.R
 #' @export
 tensor_prediction_threshold <- function(dims, code = 0) {
     if (!is.numeric(dims) || !is.null(dim(dims)) || length(dims) < 2L ||

@@ -92,14 +92,8 @@
 #' @references Wasserman, Ramdas and Balakrishnan (2020), Universal inference,
 #'   \doi{10.1073/pnas.1922664117}. Wang and Ramdas (2022), False discovery
 #'   rate control with e-values, \doi{10.1111/rssb.12489}.
+#' @example examples/validate_terms.R
 #' @export
-#' @examples
-#' set.seed(23)
-#' signal <- outer(outer(rnorm(8),rnorm(9)),rnorm(10))
-#' fit <- gtf(signal + rnorm(length(signal)), dispersion = 1, ncores = 1)
-#' held <- signal + rnorm(length(signal))
-#' validate_terms(fit, held, control = "FWER")
-#' validate_terms(fit, held, control = "FDR")
 validate_terms <- function(object, y, trials = NULL, offset = NULL, alpha = .05,
                            weights = NULL, control = c("FWER", "FDR"),
                            null = "auto", null_loglik = NULL, nuisance = NULL) {
