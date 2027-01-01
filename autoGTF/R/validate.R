@@ -99,6 +99,11 @@ validate_terms <- function(object, y, trials = NULL, offset = NULL, alpha = .05,
                            null = "auto", null_loglik = NULL, nuisance = NULL) {
     if (!inherits(object, "autoGTF") || !identical(object$model, "cp"))
         stop("Supply a CP fit from gtf.")
+    control <- match.arg(control)
+    if (isTRUE(object$is_complex) || is.complex(y)) {
+        return(.validate_complex_gtf(object, y = y, alpha = alpha,
+                                     control = control, weights = weights, null = null))
+    }
     dims <- object$dims
     if (is.null(trials)) trials <- object$trials
     eta <- as.numeric(predict.autoGTF(object, type = "link"))

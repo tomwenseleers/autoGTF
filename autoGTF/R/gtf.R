@@ -170,7 +170,16 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
   on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
   if (is.function(family)) family <- family()
-  if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or gtf_nb().")
+  if (!inherits(family, "family") && is.null(attr(family, "gtf_ext")))
+    stop("Supply a scalar R GLM family object, gtf_nb(), or an extended family.")
+
+  # Native complex-valued tensor path (dense / NA-incomplete / mixed real+complex CP & Tucker)
+  if (is.complex(y)) {
+    return(.gtf_complex(y = y, family = family, model = model, nonnegative = nonnegative,
+                        sparse = sparse, max_rank = max_rank, dispersion = dispersion,
+                        ic = ic, alpha = alpha, sweeps = sweeps, cycles = cycles, tol = tol,
+                        materialize = materialize, ncores = ncores, shape = shape))
+  }
 
   # Native zero-copy O(nnz) sparse COO/CSF ordered_mode fast path (never densifies!)
   if (inherits(y, "sparse_tensor") && !is.null(ordered_mode) && is.null(attr(family, "gtf_ext"))) {
@@ -486,6 +495,28 @@ predict.autoGTF <- function(object, indices = NULL,
   type <- match.arg(type)
   dims <- object$dims
   M <- length(dims)
+  if (isTRUE(object$is_complex)) {
+    if (identical(object$model, "tucker")) {
+      fit_c <- if (any(object$ranks == 0L)) array(0 + 0i, dim = dims) else
+        .tucker_reconstruct_complex(object$core, object$factors)
+      if (!is.null(indices)) {
+        idx <- lapply(seq_len(M), function(m) if (is.null(indices[[m]])) seq_len(dims[m]) else indices[[m]])
+        fit_c <- do.call(`[`, c(list(fit_c), idx, list(drop = FALSE)))
+      }
+      return(fit_c)
+    }
+    if (is.null(indices)) {
+      idx <- lapply(dims, seq_len)
+    } else {
+      idx <- lapply(seq_len(M), function(m) if (is.null(indices[[m]])) seq_len(dims[m]) else as.integer(indices[[m]]))
+    }
+    sub_dims <- lengths(idx)
+    if (object$k == 0L) return(array(0 + 0i, dim = sub_dims))
+    fr <- lapply(seq_len(M), function(m) Re(object$factors[[m]][idx[[m]], , drop = FALSE]))
+    fi <- lapply(seq_len(M), function(m) Im(object$factors[[m]][idx[[m]], , drop = FALSE]))
+    rec <- complex_tensor_reconstruct_cpp(fr, fi, object$d, as.integer(sub_dims), object$ncores)
+    return(array(complex(real = rec$re, imaginary = rec$im), dim = sub_dims))
+  }
   if (identical(object$model, "tucker")) {
     if (!is.null(object$eta) && is.null(indices)) return(object$eta)
     fit_c <- if (any(object$ranks == 0L)) array(0, dim = dims) else
@@ -565,7 +596,8 @@ predict.autoGTF <- function(object, indices = NULL,
 #' @example examples/print.autoGTF.R
 #' @export
 print.autoGTF <- function(x, ...) {
-  cat("autoGTF  ", toupper(x$model), " | ", x$family$family, " / ", x$family$link,
+  fam_lbl <- if (isTRUE(x$is_complex)) paste0("complex ", x$family$family) else x$family$family
+  cat("autoGTF  ", toupper(x$model), " | ", fam_lbl, " / ", x$family$link,
       " | dims = ", paste(x$dims, collapse = " x "), "\n", sep = "")
   if (identical(x$model, "tucker")) {
     cat("Tucker dimensions (", paste(x$ranks, collapse = ", "), ") | ",

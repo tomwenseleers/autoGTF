@@ -21,6 +21,7 @@ Multi-way arrays (tensors) arise naturally across genomics (*genes × donors × 
 | **5. Bregman Nonnegative Tensor Factorisation** | Euclidean, KL/I-divergence, Itakura–Saito, NB2, binary logit NTF | `gtf(Y, poisson("identity"), nonnegative = TRUE)` | Fluorescence EEM with Rayleigh scatter masks, ecological guilds |
 | **6. Ordered & Shape-Constrained 3-Way PARAFAC** | Dense or zero-copy $O(\mathrm{nnz})$ sparse COO/CSF 3-way mixtures + per-mode exact unimodal / log-concave shape constraints (`shape`) | `gtf(csf_Y, poisson("identity"), nonnegative = TRUE, ordered_mode = 1, shape = c("logconcave", "none", "none"))` | 88M-cell multi-sample GC/MS & LC/MS (`10,000 × 550 × 16`), 2D GC×GC–MS |
 | **7. Harmonised Families & Sparse COO/CSF Tensors** | ZIP/ZINB (`gtf_zinb()`), mode-wise DM (`gtf_dm()`), Student-$t$ (`gtf_student_t()`), COO `sparse_tensor()`, CSF `csf_tensor()`, and `confirm_thinning()` | `gtf(Y, gtf_zinb())` / `gtf(as_csf_tensor(Y))` | Multi-donor scRNA-seq dropout, longitudinal DM microbiomes, sparse cubes |
+| **8. Native Complex-Valued Tensors (CP & Tucker)** | Order-$M$ `complex` CP (OpenMP $O(Nk)$ Kronecker sweeps, mixed real/nonneg/shape modes, modulus $\ell_0$ sparsity, Complex Student-$t$), Complete & Masked EM-HOOI Complex Tucker, and complex split-sample `validate_terms()` | `gtf(Y_complex, nonnegative = c(F, F, T))` / `gtf(Y_complex, model = "tucker")` | 5G/6G Massive MIMO channels, 64-ch human EEG Hermitian CSD tensors, array signal processing |
 
 ---
 
@@ -149,6 +150,30 @@ validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP 
 * **3-Way Mode-Wise Dirichlet–Multinomial (`gtf_dm(mode = 3)`):** Pseudocount-free longitudinal microbiome tensor factorisation (`simplex r = 0.9684` in `0.11 s`) via exact CRT-Poisson MM.
 * **Outlier-Robust Student-$t$ (`gtf_student_t(4)`) & Sparse COO Tensors (`sparse_tensor()`):** Recovers exact signal under 6% gross spikes (`r = 0.9994`, exact $\widehat k = 1$ in `0.02 s`) and completes coordinate-list sparse tensors (`r = 0.9998` in `0.06 s`).
 * **Single-tensor Poisson count thinning (`confirm_thinning()`):** Exact finite-sample FWER/FDR validation of CP components from a single count tensor without an external replicate.
+
+## Showcase 4: Native Complex-Valued Tensors — 5G/6G MIMO & Real 64-Channel Human EEG
+
+`gtf()` natively factorises arbitrary-order $M \ge 2$ R `complex` arrays via compiled OpenMP $O(Nk)$ Left/Right Kronecker sweeps (`model = "cp"`) and Complex HOSVD/HOOI & Masked EM-HOOI (`model = "tucker"`) with $\beta = 2$ complex Sudakov–Fernique calibration, per-mode real/nonnegative/shape constraints, phase-invariant modulus $\ell_0$ sparsity, Complex Student-$t$/Huber IRLS, and exact complex split-sample universal inference (`validate_terms()`):
+
+* **5G/6G Massive MIMO 3-way channel estimation (`16 × 32 × 24`, 4 multipath rays):** CV-free **Complex `autoGTF` CP (`NRMSE = 0.0465`, `0.19 s`, `5/5` confirmed)** and **Complex Tucker (`0.0365`, `0.02 s`)** achieve **5.4–6.6× lower error** than oracle-rank Re/Im-split `rTensor::cp` (`0.2496`) and `rTensor::tucker` (`0.2420`). Under 2% impulsive $15\times$ RF interference bursts, **Complex Student-$t$ CP** (`gtf_student_t(4)`) recovers exact `k = 4/4` and cuts NRMSE **2.2×** (`0.0672` vs. `0.1463` Gaussian).
+* **Real 64-Channel Human EEG Hermitian Cross-Spectral Density (`eegkitdata::eegdata`, `64 × 64 × 18`):** Trained on trials 1–2 and evaluated on held-out trials 3–4, mixed-mode **Complex `autoGTF` CP** (`nonnegative = c(FALSE, FALSE, TRUE)`, `sparse = c(TRUE, TRUE, FALSE)`) isolates physiological Delta/Theta and $10\text{ Hz}$ Alpha bands, achieves the best held-out CSD NRMSE (`0.398` vs. `0.404` `rTensor` Re/Im and `0.465` power-only CP) and highest inter-electrode imaginary phase-lag recovery (**`r = 0.673`** vs. `0.000` for power-only `RcppML` NMF), confirms **6/6 networks** via held-out universal inference (FWER `0.05`, $p < 10^{-300}$), and distinguishes Alcoholic vs. Control occipital phase coherence at **`AUC = 0.780`**.
+
+![Real 64-Channel Human EEG Complex CSD, 5G/6G MIMO, Unphased NMR, and Bat Benchmarks](man/figures/fig_complex_gtf.png)
+
+```r
+library(autoGTF)
+
+# (A) Complex 3-way EEG Cross-Spectral Density (sparse complex scalp + nonnegative freqs)
+fit_eeg <- gtf(CSD_train, model = "cp", nonnegative = c(FALSE, FALSE, TRUE),
+               sparse = c(TRUE, TRUE, FALSE), ic = "prediction", ncores = 8L)
+validate_terms(fit_eeg, CSD_val, control = "FWER", alpha = 0.05)
+
+# (B) Robust 5G/6G MIMO channel estimation under impulsive RF bursts
+fit_mimo <- gtf(Y_mimo_complex, family = gtf_student_t(4), ic = "prediction")
+fit_tk   <- gtf(Y_mimo_complex, model = "tucker", ic = "prediction")
+```
+
+---
 
 ## The Unified `auto`-Suite
 

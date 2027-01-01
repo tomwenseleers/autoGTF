@@ -150,3 +150,51 @@ Sparse COO tensor completion & \code{sparse\_tensor(..., missing\_as\_na=TRUE)} 
 \end{table}
 
 Table~\ref{tab:gtf_harm} confirms high accuracy and sub-second speed across all four extensions: 3-way ZINB nails the exact $35\%$ technical dropout rate ($\widehat\pi_0 = 0.35$) while reconstructing the latent log-expression cube at $r = 0.9835$, 3-way DM recovers simplex taxon proportions at $r = 0.9684$ without pseudocounts, Student-$t$ achieves $r = 0.9994$ under $6\%$ gross spikes, and sparse COO completion achieves $r = 0.9998$ in $0.06$\,s.
+
+
+\subsection{Complex-Valued Tensors: 5G/6G Massive MIMO Channels and Real 64-Channel Human EEG Cross-Spectral Density}\label{sec:app_complex_gtf}
+
+To evaluate native complex multi-way factorisation against real/imaginary-split and power-only baselines, we benchmarked \pkg\ on two flagship complex-tensor applications (Table~\ref{tab:complex_gtf}, Figure~\ref{fig:complex_gtf}):
+\begin{enumerate}
+  \item \textbf{5G/6G Massive MIMO 3-way channel estimation ($16\text{ antennas} \times 32\text{ OFDM subcarriers} \times 24\text{ time slots}$, 4 multipath propagation rays):} Splitting $\operatorname{Re}(Y)$ and $\operatorname{Im}(Y)$ with oracle-rank \code{rTensor::cp} or \code{rTensor::tucker} breaks the complex Vandermonde phase steering across antennas and subcarriers, stalling at $\mathrm{NRMSE} = 0.250$ ($0.39$\,s) and $0.242$ ($0.03$\,s). By contrast, CV-free \textbf{\pkg\ Complex CP} achieves $\mathrm{NRMSE} = \mathbf{0.0465}$ (\textbf{5.4$\times$ lower error}, $0.19$\,s; \textbf{5/5 components confirmed} by complex \code{validate\_terms()}) and \textbf{\pkg\ Complex Tucker} achieves $\mathrm{NRMSE} = \mathbf{0.0365}$ (\textbf{6.6$\times$ lower error}, $0.02$\,s). When $2\%$ of channel cells are corrupted by $15\times$ impulsive RF interference bursts, standard Gaussian Complex CP degrades to $\mathrm{NRMSE} = 0.1463$ ($\widehat k = 3$), whereas \textbf{Complex Student-$t$ CP} (\code{gtf\_student\_t(4)}) recovers the exact ray count ($\widehat k = 4/4$) and cuts channel NRMSE by \textbf{2.2$\times$} to $\mathbf{0.0672}$ in $0.16$\,s.
+  \item \textbf{Real 64-channel human EEG Hermitian Cross-Spectral Density (CSD) tensor (\code{eegkitdata::eegdata}, $64\text{ electrodes} \times 64\text{ electrodes} \times 18\text{ Morlet frequencies}$):} Raw single-trial scalp EEG oscillations carry arbitrary trial-to-trial global phase, whereas the Hermitian Cross-Spectral Density tensor $S_{c_1, c_2, f} = T^{-1}\sum_t W_{c_1 f t} \overline{W_{c_2 f t}}$ cancels random trial phase while preserving exact inter-electrode conduction phase lags via $\operatorname{Im}(S_{c_1, c_2, f})$ \citep{nolte2004identifying}. Using the 20-subject (10 alcoholic, 10 control) 64-electrode visual-stimulus EEG dataset ($256$\,Hz), we formed strictly independent training (trials 1--2) and validation (trials 3--4) complex CSD tensors ($64\times 64\times 18$, $4$--$40$\,Hz) with unbiased replicate dispersion $\widehat\phi$ estimated from trials 1 vs.\ 2. Fitting mixed-mode \textbf{Complex \pkg\ CP} (\code{nonnegative = c(FALSE, FALSE, TRUE)}, \code{sparse = c(TRUE, TRUE, FALSE)}) cleanly isolates physiological Delta/Theta and $10$\,Hz Alpha spectral networks (Figure~\ref{fig:complex_gtf}A), achieves the lowest held-out CSD NRMSE ($\mathbf{0.398}$ vs.\ $0.404$ \code{rTensor} Re/Im split and $0.465$ power-only CP), achieves the highest held-out inter-electrode imaginary phase-lag correlation ($\mathbf{r = 0.673}$ vs.\ $0.658$ \code{rTensor} and $0.000$ for power-only \code{RcppML} NMF and power-only CP, which discard all phase-lag information), confirms \textbf{all 6/6 networks} via held-out split-sample complex universal inference ($\log e \in [1{,}785,\, 86{,}448]$, $p < 10^{-300}$, FWER $\alpha = 0.05$), and yields per-subject occipital phase-coherence Alcoholic vs.\ Control discrimination $\mathrm{AUC} = \mathbf{0.780}$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Native complex-valued tensor benchmarks in \pkg: 3-way 5G/6G Massive MIMO channel estimation ($16\times 32\times 24$, 4 rays, clean and with $2\%$ $15\times$ RF bursts) and real 64-channel human EEG Hermitian CSD tensor ($64\times 64\times 18$, trained on trials 1--2 and evaluated on held-out trials 3--4).}
+\label{tab:complex_gtf}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textbf{A.\;5G/6G Massive MIMO 3-Way Complex Channel ($16\times 32\times 24$, 4 multipath rays)}} \\
+\midrule
+Method & Selected Rank & Channel NRMSE & vs.\ \code{rTensor} & Confirmed & Time (s) \\
+\midrule
+\code{rTensor} CP (Re/Im split, oracle $k=4$) & 4 / 4 & 0.2496 & $1.0\times$ & --- & 0.39 \\
+\code{rTensor} Tucker (Re/Im split, oracle $4,4,4$) & $(4,4,4)$ & 0.2420 & $1.0\times$ & --- & 0.03 \\
+\textbf{\pkg\ Complex CP (CV-free)} & 5 & \textbf{0.0465} & \textbf{5.4$\times$ lower} & \textbf{5 / 5} & 0.19 \\
+\textbf{\pkg\ Complex Tucker (CV-free)} & $(4,3,3)$ & \textbf{0.0365} & \textbf{6.6$\times$ lower} & --- & \textbf{0.02} \\
+\pkg\ Gaussian CP ($2\%$ $15\times$ RF bursts) & 3 & 0.1463 & --- & --- & --- \\
+\textbf{\pkg\ Complex Student-$t$ CP ($2\%$ RF bursts)} & \textbf{4 / 4} & \textbf{0.0672} & \textbf{2.2$\times$ vs.\ Gauss} & --- & 0.16 \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{B.\;Real 64-Channel Human EEG Complex CSD Tensor ($64\times 64\times 18$, Train trials 1--2 vs.\ Held-Out trials 3--4)}} \\
+\midrule
+Method & Selected Rank & Held-Out NRMSE & $\operatorname{Im}(\text{CSD})$ Phase $r$ & Universal FWER & Time (s) \\
+\midrule
+Power-only NMF (\code{RcppML} on $|\text{CSD}|$) & 6 & --- & 0.000 & --- & \textbf{0.01} \\
+Power-only \pkg\ CP ($|\text{CSD}|$) & 6 & 0.465 & 0.000 & --- & 0.54 \\
+\code{rTensor} CP (Re/Im split) & 6 / 6 & 0.404 & 0.658 & --- & 0.45 \\
+\textbf{Complex \pkg\ CP (sparse scalp, CV-free)} & \textbf{6} & \textbf{0.398} & \textbf{0.673} & \textbf{6 / 6} & 0.75 \\
+Complex \pkg\ Tucker (CV-free) & $(4,4,2)$ & 0.410 & 0.664 & --- & 0.09 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{fig_complex_gtf.png}
+  \caption{Native complex-valued tensor factorisation in \pkg\ and companion complex benchmarks. Top row (A--C): real 64-channel human EEG Hermitian Cross-Spectral Density ($64\times 64\times 18$)---spectral networks isolating Delta/Theta and $10$\,Hz Alpha bands (A), held-out inter-electrode imaginary phase-lag recovery $r=0.673$ vs.\ $0.000$ for power-only NMF (B), and held-out complex universal inference confirming 6/6 networks at FWER $= 0.05$ (C). Bottom row (D--F): 5G/6G MIMO 3-way channel NRMSE including Student-$t$ RF-burst robustness (D), companion \gmfpkg\ unphased complex NMR FID concentration recovery (E), and 4-species European bat echolocation separation (F).}
+  \label{fig:complex_gtf}
+\end{figure}

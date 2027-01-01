@@ -104,3 +104,33 @@ At signal strength five on a $5\times6\times4$ grid, one training array gave a n
 Compared with one thread, eight threads gave a 3.83-fold speedup for the nonnegative Poisson fit and 3.64-fold for the nonnegative Gamma fit on the benchmark machine. The Gaussian fit took less time with four threads than with eight. The results depend on array size and hardware.
 
 Run `Rscript --vanilla benchmarks/check_results.R` from the repository root to verify the saved tables. The [reproduction guide](https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks) lists the separate commands for new fits.
+
+
+## Native Complex-Valued Tensors: 5G/6G Massive MIMO & Real 64-Channel Human EEG CSD
+
+`autoGTF::gtf()` natively accepts arbitrary-order $M \ge 2$ complex arrays via compiled OpenMP $O(Nk)$ Kronecker sweeps (`model = "cp"`) and Complex HOSVD/HOOI & Masked EM-HOOI (`model = "tucker"`), with $\beta=2$ complex Sudakov--Fernique calibration, mixed real/nonnegative/shape modes, modulus $\ell_0$ sparsity, Complex Student-$t$/Huber IRLS, and exact split-sample complex universal inference (`validate_terms()`).
+
+![Real 64-Channel Human EEG Complex CSD, 5G/6G MIMO, Unphased NMR, and Bat Benchmarks](figures/fig_complex_gtf.png)
+
+### 5G/6G Massive MIMO 3-Way Channel Estimation ($16 \times 32 \times 24$, 4 Multipath Rays)
+
+| Method | Rank | Channel NRMSE | Confirmed | Time (s) |
+| :--- | :---: | :---: | :---: | :---: |
+| `rTensor` CP (Re/Im split, oracle $k=4$) | 4/4 | 0.2496 | --- | 0.39 |
+| `rTensor` Tucker (Re/Im split, oracle 4,4,4) | (4,4,4) | 0.2420 | --- | 0.03 |
+| **`autoGTF` Complex CP (CV-free)** | 5 | **0.0465** ($5.4\times$ lower) | **5/5** | 0.19 |
+| **`autoGTF` Complex Tucker (CV-free)** | (4,3,3) | **0.0365** ($6.6\times$ lower) | --- | **0.02** |
+| `autoGTF` Gaussian CP (2% $15\times$ RF bursts) | 3 | 0.1463 | --- | --- |
+| **`autoGTF` Complex Student-$t$ CP (2% RF bursts)** | **4/4** | **0.0672** ($2.2\times$ lower) | --- | 0.16 |
+
+### Real 64-Channel Human EEG Hermitian CSD Tensor ($64 \times 64 \times 18$, Train Trials 1--2 vs. Held-Out Trials 3--4)
+
+| Method | Rank | Held-Out CSD NRMSE | $\operatorname{Im}(\text{CSD})$ Phase-Lag $r$ | Universal FWER | Time (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Power-only NMF (`RcppML` on $|\text{CSD}|$) | 6 | --- | 0.000 | --- | **0.01** |
+| Power-only `autoGTF` CP ($|\text{CSD}|$) | 6 | 0.465 | 0.000 | --- | 0.54 |
+| `rTensor` CP (Re/Im split) | 6/6 | 0.404 | 0.658 | --- | 0.45 |
+| **Complex `autoGTF` CP (sparse scalp, CV-free)** | **6** | **0.398** | **0.673** | **6/6** | 0.75 |
+| Complex `autoGTF` Tucker (CV-free) | (4,4,2) | 0.410 | 0.664 | --- | 0.09 |
+
+Per-subject occipital phase-coherence Alcoholic vs. Control discrimination reaches **$\mathrm{AUC} = 0.780$**.

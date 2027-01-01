@@ -470,6 +470,167 @@ hardware.</p>
 the repository root to verify the saved tables. The <a href="https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks" class="external-link">reproduction
 guide</a> lists the separate commands for new fits.</p>
 </div>
+<div class="section level2">
+<h2 id="native-complex-valued-tensors-5g6g-massive-mimo-real-64-channel-human-eeg-csd">Native Complex-Valued Tensors: 5G/6G Massive MIMO &amp; Real
+64-Channel Human EEG CSD<a class="anchor" aria-label="anchor" href="#native-complex-valued-tensors-5g6g-massive-mimo-real-64-channel-human-eeg-csd"></a>
+</h2>
+<p><code><a href="../reference/gtf.html">autoGTF::gtf()</a></code> natively accepts arbitrary-order <span class="math inline">M \ge 2</span> complex arrays via compiled OpenMP
+<span class="math inline">O(Nk)</span> Kronecker sweeps
+(<code>model = "cp"</code>) and Complex HOSVD/HOOI &amp; Masked EM-HOOI
+(<code>model = "tucker"</code>), with <span class="math inline">\beta=2</span> complex Sudakov–Fernique calibration,
+mixed real/nonnegative/shape modes, modulus <span class="math inline">\ell_0</span> sparsity, Complex Student-<span class="math inline">t</span>/Huber IRLS, and exact split-sample complex
+universal inference (<code><a href="../reference/validate_terms.html">validate_terms()</a></code>).</p>
+<div class="float">
+<img src="figures/fig_complex_gtf.png" alt="Real 64-Channel Human EEG Complex CSD, 5G/6G MIMO, Unphased NMR, and Bat Benchmarks"><div class="figcaption">Real 64-Channel Human EEG Complex CSD, 5G/6G
+MIMO, Unphased NMR, and Bat Benchmarks</div>
+</div>
+<div class="section level3">
+<h3 id="g6g-massive-mimo-3-way-channel-estimation-16-times-32-times-24-4-multipath-rays">5G/6G Massive MIMO 3-Way Channel Estimation (<span class="math inline">16 \times 32 \times 24</span>, 4 Multipath
+Rays)<a class="anchor" aria-label="anchor" href="#g6g-massive-mimo-3-way-channel-estimation-16-times-32-times-24-4-multipath-rays"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="16%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Method</th>
+<th align="center">Rank</th>
+<th align="center">Channel NRMSE</th>
+<th align="center">Confirmed</th>
+<th align="center">Time (s)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">
+<code>rTensor</code> CP (Re/Im split, oracle <span class="math inline">k=4</span>)</td>
+<td align="center">4/4</td>
+<td align="center">0.2496</td>
+<td align="center">—</td>
+<td align="center">0.39</td>
+</tr>
+<tr class="even">
+<td align="left">
+<code>rTensor</code> Tucker (Re/Im split, oracle
+4,4,4)</td>
+<td align="center">(4,4,4)</td>
+<td align="center">0.2420</td>
+<td align="center">—</td>
+<td align="center">0.03</td>
+</tr>
+<tr class="odd">
+<td align="left"><strong><code>autoGTF</code> Complex CP
+(CV-free)</strong></td>
+<td align="center">5</td>
+<td align="center">
+<strong>0.0465</strong> (<span class="math inline">5.4\times</span> lower)</td>
+<td align="center"><strong>5/5</strong></td>
+<td align="center">0.19</td>
+</tr>
+<tr class="even">
+<td align="left"><strong><code>autoGTF</code> Complex Tucker
+(CV-free)</strong></td>
+<td align="center">(4,3,3)</td>
+<td align="center">
+<strong>0.0365</strong> (<span class="math inline">6.6\times</span> lower)</td>
+<td align="center">—</td>
+<td align="center"><strong>0.02</strong></td>
+</tr>
+<tr class="odd">
+<td align="left">
+<code>autoGTF</code> Gaussian CP (2% <span class="math inline">15\times</span> RF bursts)</td>
+<td align="center">3</td>
+<td align="center">0.1463</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="even">
+<td align="left"><strong><code>autoGTF</code> Complex Student-<span class="math inline">t</span> CP (2% RF bursts)</strong></td>
+<td align="center"><strong>4/4</strong></td>
+<td align="center">
+<strong>0.0672</strong> (<span class="math inline">2.2\times</span> lower)</td>
+<td align="center">—</td>
+<td align="center">0.16</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="real-64-channel-human-eeg-hermitian-csd-tensor-64-times-64-times-18-train-trials-12-vs--held-out-trials-34">Real 64-Channel Human EEG Hermitian CSD Tensor (<span class="math inline">64 \times 64 \times 18</span>, Train Trials 1–2
+vs. Held-Out Trials 3–4)<a class="anchor" aria-label="anchor" href="#real-64-channel-human-eeg-hermitian-csd-tensor-64-times-64-times-18-train-trials-12-vs--held-out-trials-34"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="13%">
+<col width="17%">
+<col width="17%">
+<col width="17%">
+<col width="17%">
+<col width="17%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Method</th>
+<th align="center">Rank</th>
+<th align="center">Held-Out CSD NRMSE</th>
+<th align="center">
+<span class="math inline">\operatorname{Im}(\text{CSD})</span> Phase-Lag <span class="math inline">r</span>
+</th>
+<th align="center">Universal FWER</th>
+<th align="center">Time (s)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Power-only NMF (<code>RcppML</code> on <span class="math inline">|\text{CSD}|</span>)</td>
+<td align="center">6</td>
+<td align="center">—</td>
+<td align="center">0.000</td>
+<td align="center">—</td>
+<td align="center"><strong>0.01</strong></td>
+</tr>
+<tr class="even">
+<td align="left">Power-only <code>autoGTF</code> CP (<span class="math inline">|\text{CSD}|</span>)</td>
+<td align="center">6</td>
+<td align="center">0.465</td>
+<td align="center">0.000</td>
+<td align="center">—</td>
+<td align="center">0.54</td>
+</tr>
+<tr class="odd">
+<td align="left">
+<code>rTensor</code> CP (Re/Im split)</td>
+<td align="center">6/6</td>
+<td align="center">0.404</td>
+<td align="center">0.658</td>
+<td align="center">—</td>
+<td align="center">0.45</td>
+</tr>
+<tr class="even">
+<td align="left"><strong>Complex <code>autoGTF</code> CP (sparse scalp,
+CV-free)</strong></td>
+<td align="center"><strong>6</strong></td>
+<td align="center"><strong>0.398</strong></td>
+<td align="center"><strong>0.673</strong></td>
+<td align="center"><strong>6/6</strong></td>
+<td align="center">0.75</td>
+</tr>
+<tr class="odd">
+<td align="left">Complex <code>autoGTF</code> Tucker (CV-free)</td>
+<td align="center">(4,4,2)</td>
+<td align="center">0.410</td>
+<td align="center">0.664</td>
+<td align="center">—</td>
+<td align="center">0.09</td>
+</tr>
+</tbody>
+</table>
+<p>Per-subject occipital phase-coherence Alcoholic vs. Control
+discrimination reaches <strong><span class="math inline">\mathrm{AUC} =
+0.780</span></strong>.</p>
+</div>
+</div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>

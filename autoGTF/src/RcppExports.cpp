@@ -10,6 +10,44 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// complex_tensor_reconstruct_cpp
+List complex_tensor_reconstruct_cpp(List factors_re, List factors_im, NumericVector d_vec, IntegerVector dims_in, int ncores);
+RcppExport SEXP _autoGTF_complex_tensor_reconstruct_cpp(SEXP factors_reSEXP, SEXP factors_imSEXP, SEXP d_vecSEXP, SEXP dims_inSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type factors_re(factors_reSEXP);
+    Rcpp::traits::input_parameter< List >::type factors_im(factors_imSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type d_vec(d_vecSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dims_in(dims_inSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(complex_tensor_reconstruct_cpp(factors_re, factors_im, d_vec, dims_in, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// complex_tensor_sweep_cpp
+List complex_tensor_sweep_cpp(NumericVector Y_re, NumericVector Y_im, NumericVector W, List factors_re0, List factors_im0, NumericVector d0, IntegerVector dims_in, double phi, NumericVector prices, LogicalVector nn_modes, IntegerVector shape_modes, int cycles, int ncores);
+RcppExport SEXP _autoGTF_complex_tensor_sweep_cpp(SEXP Y_reSEXP, SEXP Y_imSEXP, SEXP WSEXP, SEXP factors_re0SEXP, SEXP factors_im0SEXP, SEXP d0SEXP, SEXP dims_inSEXP, SEXP phiSEXP, SEXP pricesSEXP, SEXP nn_modesSEXP, SEXP shape_modesSEXP, SEXP cyclesSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type Y_re(Y_reSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type Y_im(Y_imSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type W(WSEXP);
+    Rcpp::traits::input_parameter< List >::type factors_re0(factors_re0SEXP);
+    Rcpp::traits::input_parameter< List >::type factors_im0(factors_im0SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type d0(d0SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dims_in(dims_inSEXP);
+    Rcpp::traits::input_parameter< double >::type phi(phiSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type prices(pricesSEXP);
+    Rcpp::traits::input_parameter< LogicalVector >::type nn_modes(nn_modesSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type shape_modes(shape_modesSEXP);
+    Rcpp::traits::input_parameter< int >::type cycles(cyclesSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(complex_tensor_sweep_cpp(Y_re, Y_im, W, factors_re0, factors_im0, d0, dims_in, phi, prices, nn_modes, shape_modes, cycles, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // gtf_gpu_available_cpp
 bool gtf_gpu_available_cpp();
 RcppExport SEXP _autoGTF_gtf_gpu_available_cpp() {
@@ -312,6 +350,8 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoGTF_complex_tensor_reconstruct_cpp", (DL_FUNC) &_autoGTF_complex_tensor_reconstruct_cpp, 5},
+    {"_autoGTF_complex_tensor_sweep_cpp", (DL_FUNC) &_autoGTF_complex_tensor_sweep_cpp, 13},
     {"_autoGTF_gtf_gpu_available_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_available_cpp, 0},
     {"_autoGTF_gtf_gpu_info_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_info_cpp, 0},
     {"_autoGTF_gtf_gpu_clear_cache_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_clear_cache_cpp, 0},
