@@ -133,6 +133,10 @@ gtf_nb <- function(theta = NULL, link = "log") {
 #'   log-concavity (nonnegative on identity/non-log links, or concave on log
 #'   links so \eqn{\exp(u)} is log-concave). Supported on both general
 #'   \code{model = "cp"} and dense or sparse \code{ordered_mode} fits.
+#' @param gpu Logical or \code{"auto"}: optional cross-platform OpenCL GPU
+#'   acceleration for dense CP/GCP/NTF tensor sweeps (default \code{FALSE};
+#'   see \code{\link{gpu_support}} for Windows/Linux/macOS prerequisites and
+#'   automatic CPU fallback).
 #' @return An object of class \code{"autoGTF"}. For CP, \code{k} is the
 #'   selected component count. For Tucker, \code{unfolding_ranks} contains
 #'   the screened dimensions after applying the supplied ceilings, while
@@ -152,7 +156,7 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
                         sweeps = NULL, cycles = 2L, anchors = 3L, rounds = 1L,
                         init = NULL, tol = 1e-6, ridge_guard = TRUE,
                         materialize = NULL, compiled = TRUE, bounds = NULL,
-                        ncores = NULL, shape = "none") {
+                        ncores = NULL, shape = "none", gpu = FALSE) {
   model <- match.arg(model)
   ic <- match.arg(ic)
   scope <- match.arg(scope)
@@ -163,6 +167,8 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
     stop("ncores must be a positive integer.")
   }
   ncores <- as.integer(ncores)
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or gtf_nb().")
 
@@ -406,6 +412,10 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   P$shape_id <- shape_id
   P$shape_names <- shape_names
   P$any_shape <- any_shape
+  P$use_gpu <- !any_shape && isTRUE(compiled) && !is.null(P$native) &&
+    (P$id %in% c(0L, 1L, 2L, 3L, 5L)) && (P$f$link %in% c("identity", "log", "logit")) &&
+    .use_gpu_gtf(gpu, P$N, threshold = 250000)
+  if (isTRUE(P$use_gpu)) on.exit(gtf_gpu_clear_cache_cpp(), add = TRUE)
   if (any_shape && is.null(P$native)) {
     stop("Shape constraints require compiled = TRUE with a built-in exponential family.")
   }
@@ -442,7 +452,8 @@ gtf <- function(y, family = gaussian(), model = c("cp", "tucker"),
   z$pilot_rank <- P$pilot_rank
   z$constrained <- nn
   z$sparse <- sparse_modes
-  z$solver <- if (is.null(P$native)) "R Fisher CP" else "compiled Fisher CP"
+  z$solver <- if (is.null(P$native)) "R Fisher CP" else if (isTRUE(P$use_gpu)) "OpenCL GPU Fisher CP" else "compiled Fisher CP"
+  z$backend <- if (isTRUE(P$use_gpu)) "gpu_opencl" else "cpu_openmp"
   z$null_draws <- mc_draws
   z$missing_fraction <- mean(!P$obs)
 

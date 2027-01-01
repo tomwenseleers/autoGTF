@@ -10,6 +10,67 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// gtf_gpu_available_cpp
+bool gtf_gpu_available_cpp();
+RcppExport SEXP _autoGTF_gtf_gpu_available_cpp() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(gtf_gpu_available_cpp());
+    return rcpp_result_gen;
+END_RCPP
+}
+// gtf_gpu_info_cpp
+List gtf_gpu_info_cpp();
+RcppExport SEXP _autoGTF_gtf_gpu_info_cpp() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(gtf_gpu_info_cpp());
+    return rcpp_result_gen;
+END_RCPP
+}
+// gtf_gpu_clear_cache_cpp
+void gtf_gpu_clear_cache_cpp();
+RcppExport SEXP _autoGTF_gtf_gpu_clear_cache_cpp() {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    gtf_gpu_clear_cache_cpp();
+    return R_NilValue;
+END_RCPP
+}
+// tensor_coordinate_sweep_gpu
+List tensor_coordinate_sweep_gpu(NumericVector y, NumericVector w, NumericVector eta0, List factors0, IntegerVector dims_in, NumericVector cfg, NumericVector prices, bool positive, int cycles, int mode_sel);
+RcppExport SEXP _autoGTF_tensor_coordinate_sweep_gpu(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP factors0SEXP, SEXP dims_inSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP positiveSEXP, SEXP cyclesSEXP, SEXP mode_selSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type eta0(eta0SEXP);
+    Rcpp::traits::input_parameter< List >::type factors0(factors0SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dims_in(dims_inSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type prices(pricesSEXP);
+    Rcpp::traits::input_parameter< bool >::type positive(positiveSEXP);
+    Rcpp::traits::input_parameter< int >::type cycles(cyclesSEXP);
+    Rcpp::traits::input_parameter< int >::type mode_sel(mode_selSEXP);
+    rcpp_result_gen = Rcpp::wrap(tensor_coordinate_sweep_gpu(y, w, eta0, factors0, dims_in, cfg, prices, positive, cycles, mode_sel));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoGTF_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // tensor_coordinate_sweep
 Rcpp::List tensor_coordinate_sweep(Rcpp::NumericVector y, Rcpp::NumericVector w, Rcpp::NumericVector eta0, Rcpp::List factors0, Rcpp::IntegerVector dims_in, Rcpp::NumericVector cfg, Rcpp::NumericVector prices, bool positive, int cycles, int mode_sel, int ncores, Rcpp::Nullable<Rcpp::IntegerVector> shape_in);
 RcppExport SEXP _autoGTF_tensor_coordinate_sweep(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP factors0SEXP, SEXP dims_inSEXP, SEXP cfgSEXP, SEXP pricesSEXP, SEXP positiveSEXP, SEXP cyclesSEXP, SEXP mode_selSEXP, SEXP ncoresSEXP, SEXP shape_inSEXP) {
@@ -251,6 +312,11 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoGTF_gtf_gpu_available_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_available_cpp, 0},
+    {"_autoGTF_gtf_gpu_info_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_info_cpp, 0},
+    {"_autoGTF_gtf_gpu_clear_cache_cpp", (DL_FUNC) &_autoGTF_gtf_gpu_clear_cache_cpp, 0},
+    {"_autoGTF_tensor_coordinate_sweep_gpu", (DL_FUNC) &_autoGTF_tensor_coordinate_sweep_gpu, 10},
+    {"_autoGTF_hpc_threads_cpp", (DL_FUNC) &_autoGTF_hpc_threads_cpp, 2},
     {"_autoGTF_tensor_coordinate_sweep", (DL_FUNC) &_autoGTF_tensor_coordinate_sweep, 12},
     {"_autoGTF_tensor_reconstruct", (DL_FUNC) &_autoGTF_tensor_reconstruct, 4},
     {"_autoGTF_tensor_fisher_info", (DL_FUNC) &_autoGTF_tensor_fisher_info, 6},

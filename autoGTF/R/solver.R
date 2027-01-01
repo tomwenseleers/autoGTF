@@ -346,6 +346,14 @@
   if (length(d) == 0L) return(list(factors = factors, eta = eta))
   f_in <- .scale_mode1(factors, d)
   sh_id <- if (is.null(P$shape_id)) rep(0L, P$M) else as.integer(P$shape_id)
+  if (isTRUE(P$use_gpu) && all(sh_id == 0L) && !is.null(P$native)) {
+    gpu_res <- tryCatch(
+      tensor_coordinate_sweep_gpu(P$y, P$w, eta, f_in, P$dims, P$cfg, prices, P$nn,
+                                  as.integer(cycles), as.integer(mode_sel)),
+      error = function(e) NULL
+    )
+    if (!is.null(gpu_res)) return(gpu_res)
+  }
   if (!is.null(P$native)) {
     return(P$native(P$y, P$w, eta, f_in, P$dims, P$cfg, prices, P$nn,
                     as.integer(cycles), as.integer(mode_sel), as.integer(P$ncores), sh_id))

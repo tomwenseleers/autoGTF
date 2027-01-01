@@ -51,6 +51,16 @@ install.packages(c("remotes", "RSpectra"))
 remotes::install_github("tomwenseleers/autoGTF", subdir = "autoGTF")
 ```
 
+### Optional Cross-Platform GPU Acceleration (`gpu = TRUE / "auto"`) & HPC Threading
+
+`gtf()` supports optional **OpenCL 1.2+ GPU acceleration** (`gpu = FALSE` default, `gpu = TRUE`, or `gpu = "auto"` for large dense CP/GCP/NTF tensors) with **zero compile-time GPU SDK**, **zero extra R package dependencies**, and **automatic CPU fallback** whenever no GPU is available:
+
+- **Windows:** Works out of the box with standard NVIDIA GeForce/RTX, AMD Radeon, or Intel Arc/Iris graphics drivers (`OpenCL.dll` in `System32`). No CUDA toolkit or Visual Studio is required.
+- **Linux (including HPC clusters such as KU Leuven VSC `wICE`/`mindwell`):** Requires the system OpenCL ICD loader (`ocl-icd-libopencl1`) and your vendor's ICD runtime (`nvidia-opencl-icd` / `rocm-opencl-runtime` / `intel-opencl-icd` / `mesa-opencl-icd`). On VSC GPU nodes, `/usr/lib64/libOpenCL.so.1` and `/etc/OpenCL/vendors/nvidia.icd` are preinstalled system-wide (and `$EBROOTCUDA/lib64/libOpenCL.so.1` is also probed automatically).
+- **macOS:** Uses the preinstalled system `OpenCL.framework`—no extra driver installation needed.
+- **Check locally or on a cluster:** Run `autoGTF::gpu_available()` and `autoGTF::gpu_info()`.
+- **Cluster CPU & BLAS threading:** `autoGTF` automatically respects `SLURM_CPUS_PER_TASK`, `OMP_NUM_THREADS`, `PBS_NUM_PPN`, and Linux cgroup quotas and coordinates FlexiBLAS, OpenBLAS, oneMKL, and BLIS threads dynamically at runtime.
+
 ---
 
 ## Showcase 1: Ecological Multi-Way Tensors & Masked EM-HOOI Tucker Completion

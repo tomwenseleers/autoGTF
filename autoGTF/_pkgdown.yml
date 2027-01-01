@@ -53,6 +53,7 @@ reference:
   - gtf
   - gtf_nb
   - gtf_extended_families
+  - gpu_support
   - predict.autoGTF
   - print.autoGTF
   - summary.autoGTF

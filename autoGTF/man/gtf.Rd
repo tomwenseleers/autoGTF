@@ -35,7 +35,8 @@ gtf(
   compiled = TRUE,
   bounds = NULL,
   ncores = NULL,
-  shape = "none"
+  shape = "none",
+  gpu = FALSE
 )
 }
 \arguments{
@@ -144,6 +145,11 @@ enforces exact \eqn{O(q)} tridiagonal \eqn{\mathrm{LDL}^\top} discrete
 log-concavity (nonnegative on identity/non-log links, or concave on log
 links so \eqn{\exp(u)} is log-concave). Supported on both general
 \code{model = "cp"} and dense or sparse \code{ordered_mode} fits.}
+
+\item{gpu}{Logical or \code{"auto"}: optional cross-platform OpenCL GPU
+acceleration for dense CP/GCP/NTF tensor sweeps (default \code{FALSE};
+see \code{\link{gpu_support}} for Windows/Linux/macOS prerequisites and
+automatic CPU fallback).}
 }
 \value{
 An object of class \code{"autoGTF"}. For CP, \code{k} is the
