@@ -170,7 +170,37 @@ validate_rank(val, predict(fit), ranks = 0:2, dispersion = 1)    # composite CP 
 
 ## Citation
 
-Run `citation("autoGTF")` in R, or see the preliminary manuscript draft (potential target journal: *JMLR*): [autoGTF.pdf](https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source)).
+To cite **autoGTF** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoGTF")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoGTF/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoGTF: Generalised Tensor Factorisation with Automatic Rank Selection*. R package version 0.3.0, <https://tomwenseleers.github.io/autoGTF/>.
+
+```bibtex
+@Manual{autogtf_pkg,
+  title  = {autoGTF: Generalised Tensor Factorisation with Automatic Rank Selection},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.3.0},
+  url    = {https://tomwenseleers.github.io/autoGTF/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoGTF: A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf>.
+
+```bibtex
+@Misc{autogtf_paper,
+  title        = {autoGTF: A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf}
+}
+```
 
 ## Acknowledgements
 

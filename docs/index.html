@@ -335,11 +335,49 @@
 <li>
 <strong><a href="https://tomwenseleers.github.io/autoCluster/" class="external-link">autoCluster</a></strong> — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.</li>
 </ul>
+<div class="section level3">
+<h3 id="optional-cross-platform-gpu-acceleration-gpu--true--auto--hpc-threading">Optional Cross-Platform GPU Acceleration (<code>gpu = TRUE / "auto"</code>) &amp; HPC Threading<a class="anchor" aria-label="anchor" href="#optional-cross-platform-gpu-acceleration-gpu--true--auto--hpc-threading"></a>
+</h3>
+<p><code><a href="reference/gtf.html">gtf()</a></code> support optional <strong>OpenCL 1.2+ GPU acceleration</strong> (<code>gpu = FALSE</code> default, <code>gpu = TRUE</code>, or <code>gpu = "auto"</code>) with <strong>zero compile-time GPU SDK</strong>, <strong>zero extra R dependencies</strong>, and <strong>automatic CPU fallback</strong>:</p>
+<ul>
+<li>
+<strong>Windows:</strong> Works out of the box with standard NVIDIA, AMD, or Intel graphics drivers (<code>OpenCL.dll</code>). No CUDA toolkit or Visual Studio required.</li>
+<li>
+<strong>Linux / HPC clusters (e.g., KU Leuven VSC <code>wICE</code>/<code>mindwell</code>):</strong> Uses the system OpenCL ICD loader (<code>ocl-icd-libopencl1</code> + vendor ICD such as <code>nvidia-opencl-icd</code>); on VSC GPU nodes <code>/usr/lib64/libOpenCL.so.1</code> and <code>/etc/OpenCL/vendors/nvidia.icd</code> are preinstalled system-wide (and <code>$EBROOTCUDA/lib64/libOpenCL.so.1</code> is also probed automatically).</li>
+<li>
+<strong>macOS:</strong> Uses the preinstalled system <code>OpenCL.framework</code>.</li>
+<li>
+<strong>Diagnostics &amp; HPC threading:</strong> Check <code><a href="reference/gpu_support.html">autoGTF::gpu_available()</a></code> / <code><a href="reference/gpu_support.html">autoGTF::gpu_info()</a></code>. All solvers automatically respect <code>SLURM_CPUS_PER_TASK</code>, <code>OMP_NUM_THREADS</code>, <code>PBS_NUM_PPN</code>, and Linux cgroup quotas and dynamically coordinate FlexiBLAS, OpenBLAS, oneMKL, and BLIS threads at runtime.</li>
+</ul>
+</div>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>Run <code>citation("autoGTF")</code> in R, or see the preliminary manuscript draft (potential target journal: <em>JMLR</em>): <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link">autoGTF.pdf</a> (<a href="https://github.com/tomwenseleers/autoGTF/tree/main/autoGTF-paper/source" class="external-link">LaTeX source</a>).</p>
+<p>To cite <strong>autoGTF</strong> in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via <code>citation("autoGTF")</code> in R and on the <a href="https://tomwenseleers.github.io/autoGTF/authors.html#citation">Authors and Citation</a> page):</p>
+<p><strong>Author(s):</strong> Tom Wenseleers (KU Leuven)</p>
+<p><strong>R package:</strong></p>
+<blockquote>
+<p>Wenseleers T (2027). <em>autoGTF: Generalised Tensor Factorisation with Automatic Rank Selection</em>. R package version 0.3.0, <a href="https://tomwenseleers.github.io/autoGTF/" class="uri">https://tomwenseleers.github.io/autoGTF/</a>.</p>
+</blockquote>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="va">@Manual</span>{<span class="ot">autogtf_pkg</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="dt">title</span>  = {autoGTF: Generalised Tensor Factorisation with Automatic Rank Selection},</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="dt">author</span> = {Tom Wenseleers},</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="dt">year</span>   = {2027},</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="dt">note</span>   = {R package version 0.3.0},</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="dt">url</span>    = {https://tomwenseleers.github.io/autoGTF/}</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>}</span></code></pre></div>
+<p><strong>Preliminary manuscript draft (tentative title):</strong></p>
+<blockquote>
+<p>Wenseleers T (2027). <em>autoGTF: A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference</em>. Preliminary manuscript draft, KU Leuven. Available at <a href="https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf" class="external-link uri">https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf</a>.</p>
+</blockquote>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="va">@Misc</span>{<span class="ot">autogtf_paper</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="dt">title</span>        = {autoGTF: A Unified Exponential-Family Tensor Factorisation Framework with Automatic Rank Selection, Tensor Completion, and Universal Inference},</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="dt">author</span>       = {Tom Wenseleers},</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="dt">year</span>         = {2027},</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="dt">howpublished</span> = {Preliminary manuscript draft, KU Leuven},</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="dt">url</span>          = {https://github.com/tomwenseleers/autoGTF/blob/main/autoGTF-paper/autoGTF.pdf}</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>

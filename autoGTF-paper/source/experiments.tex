@@ -145,3 +145,27 @@ Ordered GC/MS PARAFAC ($12\times 1{,}200\times 100$) & 60 & 37.67 & 31.61 & 27.3
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{Cross-platform OpenCL GPU acceleration and HPC FlexiBLAS verification.}
+Table~\ref{tab:gpu_gtf} evaluates the zero-dependency OpenCL GPU backend (\code{gpu = TRUE}) on both a Windows laptop (NVIDIA RTX~A2000, $4$\,GB VRAM) and KU Leuven VSC \code{mindwell} ($8$ SLURM cores on a $192$-core Granite Rapids node vs.\ NVIDIA RTX~5000 Ada, $32$\,GB VRAM, R~4.6.1 / FlexiBLAS~3.5.0 with no CUDA module loaded). On a $300\times 200\times 32$ ($1.92\times 10^6$-entry) Poisson-log 3-way tensor ($k = 8$), GPU sweeps run \textbf{$12.5\times$} faster than $8$-core CPU ($0.110$\,s vs.\ $1.370$\,s), while standalone $88\times 10^6$-entry $10{,}000\times 550\times 16$ MTTKRP sweeps accelerate $4.5\times$ ($0.244$\,s vs.\ $1.090$\,s including PCIe transfers). End-to-end \code{gtf()} on a moderate $180\times 120\times 16$ Poisson cube accelerates $1.5\times$ locally ($3.19$\,s vs.\ $4.83$\,s, exact $\widehat k = 4$, $r = 1.00000$) and runs cleanly out of the box on VSC ($1.144$\,s vs.\ $1.204$\,s against $8$ Granite Rapids cores, $r = 0.99985$), while \code{hpc\_threads.cpp} automatically clamps both OpenMP and FlexiBLAS from $192$ node cores down to the allocated \code{SLURM\_CPUS\_PER\_TASK = 8}.
+
+\begin{table}[t]
+\centering
+\caption{OpenCL GPU (\code{gpu = TRUE}) vs.\ $8$-thread OpenMP CPU benchmarks for \pkg\ across a Windows laptop (RTX~A2000 4\,GB) and VSC \code{mindwell} (RTX~5000 Ada 32\,GB, zero CUDA module loaded).}
+\label{tab:gpu_gtf}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Hardware & Workload & CPU 8t (s) & GPU OCL (s) & Speedup & Match \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Windows Laptop\\RTX A2000 (4\,GB)}}
+ & Poisson-log pure sweep ($300\times 200\times 32$, $1.92$M, $k=8$, 3 cyc) & 1.370 & \textbf{0.110} & \textbf{12.5$\times$} & converged $r > 0.999$ \\
+ & Gaussian NTF pure sweep ($300\times 200\times 32$, $1.92$M, $k=8$, 3 cyc) & 0.200 & \textbf{0.090} & $2.2\times$ & converged $r > 0.999$ \\
+ & 3-Way MTTKRP kernel ($10{,}000\times 550\times 16$, $88$M, $k=32$, 10 sw) & 1.090 & \textbf{0.244} & \textbf{4.5$\times$} & exact FP32 \\
+ & End-to-end \code{gtf()} Poisson ($180\times 120\times 16$, $k=4$) & 4.830 & \textbf{3.190} & $1.5\times$ & $\widehat k=4$, $r=1.00000$ \\
+\midrule
+VSC \code{mindwell} (RTX 5000 Ada) & End-to-end \code{gtf()} Poisson ($180\times 120\times 16$, $k=4$) & 1.204 & \textbf{1.144} & $1.05\times$ & $\widehat k=4$, $r=0.99985$ \\
+\bottomrule
+\end{tabular}
+\end{table}
