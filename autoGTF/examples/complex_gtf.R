@@ -1,7 +1,7 @@
 # Native complex-valued 3-way tensor CP & Tucker factorisation
 set.seed(42)
 dims <- c(16L, 14L, 12L)
-# Build rank-2 complex 3-way tensor (e.g. MIMO / EEG time-frequency-channel)
+# Build rank-2 complex 3-way tensor (e.g. EEG cross-spectral / neuroimaging)
 f1 <- matrix(complex(real = rnorm(16 * 2), imaginary = rnorm(16 * 2)), 16, 2)
 f2 <- matrix(complex(real = rnorm(14 * 2), imaginary = rnorm(14 * 2)), 14, 2)
 f3 <- matrix(complex(real = rnorm(12 * 2), imaginary = rnorm(12 * 2)), 12, 2)

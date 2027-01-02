@@ -106,22 +106,11 @@ Compared with one thread, eight threads gave a 3.83-fold speedup for the nonnega
 Run `Rscript --vanilla benchmarks/check_results.R` from the repository root to verify the saved tables. The [reproduction guide](https://github.com/tomwenseleers/autoGTF/tree/main/benchmarks) lists the separate commands for new fits.
 
 
-## Native Complex-Valued Tensors: 5G/6G Massive MIMO & Real 64-Channel Human EEG CSD
+## Native Complex-Valued Tensors: Real 64-Channel Human EEG CSD & Cocktail-Party Bioacoustics
 
 `autoGTF::gtf()` natively accepts arbitrary-order $M \ge 2$ complex arrays via compiled OpenMP $O(Nk)$ Kronecker sweeps (`model = "cp"`) and Complex HOSVD/HOOI & Masked EM-HOOI (`model = "tucker"`), with $\beta=2$ complex Sudakov--Fernique calibration, mixed real/nonnegative/shape modes, modulus $\ell_0$ sparsity, Complex Student-$t$/Huber IRLS, and exact split-sample complex universal inference (`validate_terms()`).
 
-![Real 64-Channel Human EEG Complex CSD, 5G/6G MIMO, Unphased NMR, and Bat Benchmarks](figures/fig_complex_gtf.png)
-
-### 5G/6G Massive MIMO 3-Way Channel Estimation ($16 \times 32 \times 24$, 4 Multipath Rays)
-
-| Method | Rank | Channel NRMSE | Confirmed | Time (s) |
-| :--- | :---: | :---: | :---: | :---: |
-| `rTensor` CP (Re/Im split, oracle $k=4$) | 4/4 | 0.2496 | --- | 0.39 |
-| `rTensor` Tucker (Re/Im split, oracle 4,4,4) | (4,4,4) | 0.2420 | --- | 0.03 |
-| **`autoGTF` Complex CP (CV-free)** | 5 | **0.0465** ($5.4\times$ lower) | **5/5** | 0.19 |
-| **`autoGTF` Complex Tucker (CV-free)** | (4,3,3) | **0.0365** ($6.6\times$ lower) | --- | **0.02** |
-| `autoGTF` Gaussian CP (2% $15\times$ RF bursts) | 3 | 0.1463 | --- | --- |
-| **`autoGTF` Complex Student-$t$ CP (2% RF bursts)** | **4/4** | **0.0672** ($2.2\times$ lower) | --- | 0.16 |
+![Real 64-Channel Human EEG Complex CSD, Unphased NMR, and Automatic-k Cocktail-Party Bioacoustic Benchmarks](figures/fig_complex_gtf.png)
 
 ### Real 64-Channel Human EEG Hermitian CSD Tensor ($64 \times 64 \times 18$, Train Trials 1--2 vs. Held-Out Trials 3--4)
 
@@ -134,3 +123,13 @@ Run `Rscript --vanilla benchmarks/check_results.R` from the repository root to v
 | Complex `autoGTF` Tucker (CV-free) | (4,4,2) | 0.410 | 0.664 | --- | 0.09 |
 
 Per-subject occipital phase-coherence Alcoholic vs. Control discrimination reaches **$\mathrm{AUC} = 0.780$**.
+
+### Companion 10-Source Overlapping Cocktail-Party Unmixing (`autoGMF::complex_nmf()`, 12-Mic STFT Tensor)
+
+| Method | Selected $\widehat{k}$ | Mean SDR (dB) | Min SDR (dB) | Mean SIR (dB) | Time (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `fastICA` (12-mic time-domain, oracle $k=10$) | 10 | −11.89 | −47.31 | −1.50 | 0.86 |
+| `rTensor` CP (12-mic $|\text{STFT}|$, oracle $k=10$) | 10 | −13.71 | −42.46 | −7.52 | 4.13 |
+| `RcppML` NMF (mono $|\text{STFT}|$, oracle $k=10$) | 10 | −15.73 | −45.38 | −8.11 | 1.01 |
+| `NNLM` KL-NMF (mono $|\text{STFT}|$, oracle $k=10$) | 10 | −18.77 | −81.82 | −9.62 | 0.92 |
+| **`autoGMF` Complex ILRMA (12-mic, AUTO $\widehat{k}$)** | **10 / 10** | **+1.16** | **−6.94** | **+26.84** | 3.58 |
